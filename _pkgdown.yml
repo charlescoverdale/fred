@@ -13,6 +13,17 @@ navbar:
       href: https://github.com/charlescoverdale/fred
       aria-label: GitHub
 
+articles:
+  - title: "Get started"
+    navbar: ~
+    contents:
+      - fred
+  - title: "Guides"
+    contents:
+      - multi-series-workflows
+      - inflation-revisions
+      - nowcasting-with-fred
+
 reference:
   - title: "Data Access"
     desc: "Fetch time series observations from FRED"
