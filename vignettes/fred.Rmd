@@ -79,11 +79,11 @@ library(ggplot2)
 gdp <- load_example("gdp_example.csv")
 
 recessions <- fred_recession_dates()
-recessions <- recessions[recessions$end >= min(gdp$date), ]
+recessions <- recessions[recessions$trough >= min(gdp$date), ]
 
 ggplot(gdp, aes(x = date, y = value)) +
   geom_rect(data = recessions,
-            aes(xmin = start, xmax = end, ymin = -Inf, ymax = Inf),
+            aes(xmin = peak, xmax = trough, ymin = -Inf, ymax = Inf),
             inherit.aes = FALSE, fill = "grey80", alpha = 0.5) +
   geom_line(colour = "#1A3A5C", linewidth = 0.7) +
   scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
