@@ -33,7 +33,7 @@ Other configuration:
 op <- options(fred.cache_dir = tempdir())
 fred_cache_info()
 #> $dir
-#> [1] "/tmp/RtmpCw7QSi"
+#> [1] "/tmp/RtmpN1Sajt"
 #> 
 #> $n_files
 #> [1] 1
@@ -46,7 +46,7 @@ fred_cache_info()
 #> 
 #> $files
 #>      name size_bytes            modified
-#> 1 downlit       4096 2026-12-12 12:30:00
+#> 1 downlit       4096 2026-12-12 16:00:08
 #> 
 options(op)
 # }
