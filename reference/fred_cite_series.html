@@ -21,12 +21,12 @@ fred_info() and use the official series title (requires an API key)."></head><bo
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/fred.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/inflation-revisions.html">Tracking core inflation revisions</a></li>
-    <li><a class="dropdown-item" href="../articles/multi-series-workflows.html">Multi-series macro panels: fetch, transform, widen, plot</a></li>
-    <li><a class="dropdown-item" href="../articles/nowcasting-with-fred.html">Real-time GDP nowcasting with monthly indicators</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -106,7 +106,7 @@ differ materially from the same observation as it appears today.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># BibTeX without an API call</span></span></span>
 <span class="r-in"><span><span class="fu">fred_cite_series</span><span class="op">(</span><span class="st">"GDPC1"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "@misc{FRED_GDPC1_2026,\n  title        = {GDPC1 [GDPC1]},\n  author       = {{Federal Reserve Bank of St. Louis}},\n  publisher    = {Federal Reserve Bank of St. Louis},\n  year         = {2026},\n  url          = {https://fred.stlouisfed.org/series/GDPC1},\n  urldate      = {2026-12-02},\n  note         = {FRED, Federal Reserve Bank of St. Louis}\n}"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "@misc{FRED_GDPC1_2026,\n  title        = {GDPC1 [GDPC1]},\n  author       = {{Federal Reserve Bank of St. Louis}},\n  publisher    = {Federal Reserve Bank of St. Louis},\n  year         = {2026},\n  url          = {https://fred.stlouisfed.org/series/GDPC1},\n  urldate      = {2026-12-12},\n  note         = {FRED, Federal Reserve Bank of St. Louis}\n}"</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Plain-text citation pinned to a vintage date</span></span></span>
 <span class="r-in"><span><span class="fu">fred_cite_series</span><span class="op">(</span><span class="st">"UNRATE"</span>, vintage_date <span class="op">=</span> <span class="st">"2024-06-01"</span>, format <span class="op">=</span> <span class="st">"text"</span><span class="op">)</span></span></span>
