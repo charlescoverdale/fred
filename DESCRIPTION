@@ -37,9 +37,11 @@ Imports:
     tools,
     utils
 Suggests:
+    ggplot2,
     knitr,
     nowcast,
     rmarkdown,
+    scales,
     testthat (>= 3.0.0),
     withr
 VignetteBuilder: knitr

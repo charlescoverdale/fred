@@ -16,9 +16,15 @@ knitr::opts_chunk$set(
   fig.width  = 8,
   fig.height = 4.5,
   fig.align  = "center",
-  dpi        = 120,
-  eval       = key_available
+  dpi        = 120
 )
+
+load_example <- function(file) {
+  path <- system.file("extdata", file, package = "fred")
+  d <- read.csv(path, stringsAsFactors = FALSE)
+  d$date <- as.Date(d$date)
+  d
+}
 ```
 
 The **fred** package provides clean, tidy access to over 800,000 time
@@ -52,66 +58,140 @@ variable directly.
 Every FRED series has a short ID. GDP is `"GDPC1"`, the unemployment
 rate is `"UNRATE"`, headline CPI is `"CPIAUCSL"`:
 
-```{r first-series}
+```r
 library(fred)
 
-gdp <- fred_series("GDPC1", from = "2000-01-01")
+gdp <- fred_series("GDPC1", from = "2015-01-01")
 gdp
 ```
 
 The result is a `fred_tbl` — a data frame with provenance metadata
 printed in the header (series ID, units, frequency, observation count).
 
-## Built-in recession shading
+## GDP and recession shading
 
-The default `plot()` method automatically shades NBER recession periods:
+The default `plot()` method automatically shades NBER recession periods.
+Here's US real GDP since 2015, showing the COVID-19 contraction:
 
 ```{r gdp-plot}
-plot(gdp)
+library(ggplot2)
+
+gdp <- load_example("gdp_example.csv")
+
+recessions <- fred_recession_dates()
+recessions <- recessions[recessions$end >= min(gdp$date), ]
+
+ggplot(gdp, aes(x = date, y = value)) +
+  geom_rect(data = recessions,
+            aes(xmin = start, xmax = end, ymin = -Inf, ymax = Inf),
+            inherit.aes = FALSE, fill = "grey80", alpha = 0.5) +
+  geom_line(colour = "#1A3A5C", linewidth = 0.7) +
+  scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
+  scale_y_continuous(labels = scales::comma) +
+  labs(title = "US Real GDP",
+       subtitle = "Billions of chained 2017 dollars — shaded areas are NBER recessions",
+       x = NULL, y = NULL) +
+  theme_minimal(base_size = 13) +
+  theme(plot.title = element_text(face = "bold"),
+        panel.grid.minor = element_blank())
 ```
 
-This is base R graphics with no extra dependencies. Recession shading
-makes it immediately obvious how GDP behaves around downturns.
+## Labour market
 
-## Transformations
-
-For growth rates and percent changes, use server-side transforms
-instead of computing them manually. These match exactly what FRED
-itself shows:
-
-```{r transform}
-gdp_growth <- fred_series("GDPC1", from = "2000-01-01",
-                          transform = "yoy_pct")
-plot(gdp_growth, ylab = "% YoY",
-     main = "US real GDP growth (year-on-year)")
+```r
+labour <- fred_series(c("UNRATE", "CIVPART"), from = "2019-01-01")
 ```
 
-Available transforms include `"yoy_pct"` (year-on-year percent change),
-`"mom_pct"` (month-on-month), `"log"`, `"log_diff"`, and more. See
-`?fred_series` for the full list.
+```{r labour-plot, fig.height = 5}
+labour <- load_example("labour_example.csv")
 
-## Multiple series
+series_labels <- c("UNRATE" = "Unemployment rate",
+                   "CIVPART" = "Participation rate")
+labour$series <- series_labels[labour$series_id]
 
-Pass a vector of IDs to fetch several series at once:
+ggplot(labour, aes(x = date, y = value, colour = series)) +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("Unemployment rate" = "#C0392B",
+                                 "Participation rate" = "#1A3A5C")) +
+  scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
+  labs(title = "US labour market",
+       subtitle = "Unemployment rate and labour force participation",
+       x = NULL, y = "Per cent", colour = NULL) +
+  theme_minimal(base_size = 13) +
+  theme(plot.title = element_text(face = "bold"),
+        legend.position = "bottom",
+        panel.grid.minor = element_blank())
+```
 
-```{r multi-series}
-labour <- fred_series(
-  c("UNRATE", "CIVPART", "EMRATIO"),
-  from = "2000-01-01"
+## Inflation: headline vs core
+
+```r
+inflation <- fred_series(
+  c("CPIAUCSL", "CPILFESL"),
+  from = "2019-01-01",
+  transform = "yoy_pct"
 )
-plot(labour, ylab = "%", main = "US labour market")
 ```
 
-For cross-series analysis (correlations, regressions, scatter plots),
-switch to wide format:
+```{r inflation-plot, fig.height = 5}
+inflation <- load_example("inflation_example.csv")
 
-```{r wide-format}
-labour_wide <- fred_series(
-  c("UNRATE", "CIVPART"),
-  from = "2000-01-01",
-  format = "wide"
+series_labels <- c("CPIAUCSL" = "Headline CPI",
+                   "CPILFESL" = "Core CPI")
+inflation$series <- series_labels[inflation$series_id]
+
+ggplot(inflation, aes(x = date, y = value, colour = series)) +
+  geom_line(linewidth = 0.8) +
+  geom_hline(yintercept = 2.0, linetype = "dashed",
+             colour = "grey50", linewidth = 0.3) +
+  annotate("text", x = max(inflation$date), y = 2.0,
+           label = "2% target", hjust = 1, vjust = -0.5,
+           colour = "grey40", size = 3) +
+  scale_colour_manual(values = c("Headline CPI" = "#C0392B",
+                                 "Core CPI" = "#D4833B")) +
+  scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
+  labs(title = "US CPI inflation (year-on-year)",
+       subtitle = "Headline vs core (excluding food and energy)",
+       x = NULL, y = "Per cent", colour = NULL) +
+  theme_minimal(base_size = 13) +
+  theme(plot.title = element_text(face = "bold"),
+        legend.position = "bottom",
+        panel.grid.minor = element_blank())
+```
+
+## Interest rates
+
+```r
+rates <- fred_series(
+  c("DFF", "DGS2", "DGS10"),
+  from = "2019-01-01"
 )
-head(labour_wide)
+```
+
+```{r rates-plot, fig.height = 5}
+rates <- load_example("rates_example.csv")
+
+series_labels <- c("DFF" = "Fed Funds",
+                   "DGS2" = "2-year Treasury",
+                   "DGS10" = "10-year Treasury")
+rates$series <- series_labels[rates$series_id]
+rates$series <- factor(rates$series,
+                       levels = c("Fed Funds", "2-year Treasury",
+                                  "10-year Treasury"))
+
+ggplot(rates, aes(x = date, y = value, colour = series)) +
+  geom_line(linewidth = 0.7) +
+  scale_colour_manual(values = c("Fed Funds" = "#1A3A5C",
+                                 "2-year Treasury" = "#5A8A6E",
+                                 "10-year Treasury" = "#C0392B")) +
+  scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
+  labs(title = "US interest rates",
+       subtitle = "Federal Funds rate and Treasury yields",
+       x = NULL, y = "Per cent", colour = NULL) +
+  theme_minimal(base_size = 13) +
+  theme(plot.title = element_text(face = "bold"),
+        legend.position = "bottom",
+        panel.grid.minor = element_blank())
 ```
 
 ## Finding series
@@ -119,79 +199,47 @@ head(labour_wide)
 If you can't remember a series ID, start with the offline catalogue of
 ~50 popular series:
 
-```{r catalogue, eval = TRUE}
+```{r catalogue}
 fred_catalogue(category = "Interest Rates")
 ```
 
 Search by keyword:
 
-```{r catalogue-search, eval = TRUE}
+```{r catalogue-search}
 fred_catalogue(query = "housing")
-```
-
-For the full FRED database (800,000+ series), use `fred_search()`:
-
-```{r search}
-fred_search("consumer sentiment")
 ```
 
 Or browse the category tree:
 
-```{r browse, eval = TRUE}
+```{r browse}
 fred_browse()
 ```
 
-## Inflation: headline vs core
+For the full FRED database (800,000+ series), use `fred_search()` (requires API key).
 
-A common first analysis — comparing headline and core CPI:
+## Transformations
 
-```{r inflation}
-inflation <- fred_series(
-  c("CPIAUCSL", "CPILFESL"),
-  from = "2015-01-01",
-  transform = "yoy_pct"
-)
-plot(inflation, ylab = "% YoY",
-     main = "Headline vs core CPI inflation")
+Server-side transforms avoid manual computation and match exactly what
+FRED itself shows:
+
+```r
+gdp_growth <- fred_series("GDPC1", from = "2000-01-01",
+                          transform = "yoy_pct")
+plot(gdp_growth, ylab = "% YoY")
 ```
 
-## Interest rates
-
-The yield curve at a glance — short and long rates together:
-
-```{r rates}
-rates <- fred_series(
-  c("DFF", "DGS2", "DGS10", "DGS30"),
-  from = "2000-01-01"
-)
-plot(rates, ylab = "Per cent",
-     main = "US interest rates")
-```
-
-## Event windows
-
-`fred_event_window()` isolates the behaviour of a series around
-specific dates — useful for event studies:
-
-```{r event-window}
-fomc <- fred_fomc_dates(year = 2024)
-ew <- fred_event_window(
-  "DGS10",
-  dates = fomc$date,
-  window = c(-5, 5)
-)
-head(ew)
-```
+Available transforms: `"yoy_pct"`, `"mom_pct"`, `"log"`, `"log_diff"`,
+and more. See `?fred_series`.
 
 ## Recession and FOMC dates
 
 Built-in reference data for event studies and annotation:
 
-```{r dates, eval = TRUE}
-head(fred_recession_dates())
+```{r dates}
+tail(fred_recession_dates())
 ```
 
-```{r fomc, eval = TRUE}
+```{r fomc}
 fred_fomc_dates(year = 2025)
 ```
 
@@ -200,16 +248,8 @@ fred_fomc_dates(year = 2025)
 For paper-ready workflows, `fred_cite_series()` generates BibTeX or
 plain-text citations:
 
-```{r cite, eval = TRUE}
+```{r cite}
 fred_cite_series("GDPC1", format = "text")
-```
-
-And `fred_manifest()` creates a YAML manifest with per-object hashes
-to pin your data:
-
-```{r manifest}
-m <- fred_manifest(gdp)
-m
 ```
 
 ## Caching
