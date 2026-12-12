@@ -1,7 +1,8 @@
 Package: fred
 Title: Access 'Federal Reserve Economic Data'
 Version: 0.3.2.9000
-Authors@R: person("Charles", "Coverdale", email = "charlesfcoverdale@gmail.com", role = c("aut", "cre"))
+Authors@R: person("Charles", "Coverdale", email = "charlesfcoverdale@gmail.com", role = c("aut", "cre"),
+    comment = c(ORCID = "0009-0005-0405-6153"))
 Description: Provides clean, tidy access to economic data from the 'Federal
     Reserve Economic Data' ('FRED') API <https://fred.stlouisfed.org/docs/api/fred/>.
     'FRED' is maintained by the 'Federal Reserve Bank of St. Louis' and contains over
