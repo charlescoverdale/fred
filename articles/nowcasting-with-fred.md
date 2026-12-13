@@ -80,7 +80,7 @@ head(quarterly)
 To estimate a bridge equation with `nowcast`, the inputs need to be a
 single data frame with the target series and the indicators side by
 side. The sketch below is illustrative; see
-[`?nowcast::nc_bridge`](https://rdrr.io/pkg/nowcast/man/nc_bridge.html)
+[`?nowcast::nc_bridge`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.html)
 for the actual formula interface.
 
 ``` r
@@ -123,7 +123,7 @@ backtest <- lapply(forecast_dates, function(d) {
 You can now run the same bridge equation per forecast date and compare
 the real-time forecast to the eventual final-vintage GDP value. The
 `nowcast` package has helpers for this; see
-[`nowcast::nc_backtest()`](https://rdrr.io/pkg/nowcast/man/nc_backtest.html).
+[`nowcast::nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.html).
 
 ## Step 4. Honest error
 

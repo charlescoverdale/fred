@@ -61,7 +61,7 @@
                         <h4 data-toc-skip class="author">Charles
 Coverdale</h4>
             
-            <h4 data-toc-skip class="date">12 December 2026</h4>
+            <h4 data-toc-skip class="date">13 December 2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/charlescoverdale/fred/blob/main/vignettes/nowcasting-with-fred.Rmd" class="external-link"><code>vignettes/nowcasting-with-fred.Rmd</code></a></small>
       <div class="d-none name"><code>nowcasting-with-fred.Rmd</code></div>
@@ -92,7 +92,7 @@ Without them, the code is shown but not executed.</p>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/">fred</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/charlescoverdale/nowcast" class="external-link">nowcast</a></span><span class="op">)</span></span></code></pre></div>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/nowcast/" class="external-link">nowcast</a></span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="step-1--the-monthly-indicator-panel">Step 1. The monthly indicator panel<a class="anchor" aria-label="anchor" href="#step-1--the-monthly-indicator-panel"></a>
@@ -136,7 +136,7 @@ use.</p>
 <p>To estimate a bridge equation with <code>nowcast</code>, the inputs
 need to be a single data frame with the target series and the indicators
 side by side. The sketch below is illustrative; see
-<code><a href="https://rdrr.io/pkg/nowcast/man/nc_bridge.html" class="external-link">?nowcast::nc_bridge</a></code> for the actual formula interface.</p>
+<code><a href="https://charlescoverdale.github.io/nowcast/reference/nc_bridge.html" class="external-link">?nowcast::nc_bridge</a></code> for the actual formula interface.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Pseudo-code: build a wide quarterly frame for nc_bridge(formula, data)</span></span>
 <span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span></span>
@@ -147,7 +147,7 @@ side by side. The sketch below is illustrative; see
 <span>  <span class="op">)</span>,</span>
 <span>  by <span class="op">=</span> <span class="st">"date"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">bridge</span> <span class="op">&lt;-</span> <span class="fu">nowcast</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nowcast/man/nc_bridge.html" class="external-link">nc_bridge</a></span><span class="op">(</span><span class="va">value</span> <span class="op">~</span> <span class="va">INDPRO</span> <span class="op">+</span> <span class="va">RSAFS</span> <span class="op">+</span> <span class="va">PAYEMS</span>, data <span class="op">=</span> <span class="va">panel</span><span class="op">)</span></span>
+<span><span class="va">bridge</span> <span class="op">&lt;-</span> <span class="fu">nowcast</span><span class="fu">::</span><span class="fu"><a href="https://charlescoverdale.github.io/nowcast/reference/nc_bridge.html" class="external-link">nc_bridge</a></span><span class="op">(</span><span class="va">value</span> <span class="op">~</span> <span class="va">INDPRO</span> <span class="op">+</span> <span class="va">RSAFS</span> <span class="op">+</span> <span class="va">PAYEMS</span>, data <span class="op">=</span> <span class="va">panel</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">bridge</span><span class="op">)</span></span></code></pre></div>
 <p>The fit looks impressive because we are using <em>revised</em>
 indicator values that were not available in real time.</p>
@@ -171,7 +171,7 @@ published as of that date.</p>
 <p>You can now run the same bridge equation per forecast date and
 compare the real-time forecast to the eventual final-vintage GDP value.
 The <code>nowcast</code> package has helpers for this; see
-<code><a href="https://rdrr.io/pkg/nowcast/man/nc_backtest.html" class="external-link">nowcast::nc_backtest()</a></code>.</p>
+<code><a href="https://charlescoverdale.github.io/nowcast/reference/nc_backtest.html" class="external-link">nowcast::nc_backtest()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="step-4--honest-error">Step 4. Honest error<a class="anchor" aria-label="anchor" href="#step-4--honest-error"></a>
