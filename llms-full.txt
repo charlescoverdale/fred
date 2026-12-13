@@ -2,7 +2,7 @@
 
 > Provides clean, tidy access to economic data from the 'Federal Reserve Economic Data' ('FRED') API.
 
-- Version: 0.3.2
+- Version: 0.3.2.9000
 - Install: `install.packages("fred")`
 - CRAN: https://CRAN.R-project.org/package=fred
 - GitHub: https://github.com/charlescoverdale/fred
