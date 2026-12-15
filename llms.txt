@@ -4,21 +4,30 @@
 
 Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/fred/main/llms-full.txt
 
-Version: 0.2.0. License: MIT.
+Version: 0.3.2.9000. License: MIT.
 
 ## Functions
 
 - [`clear_cache()`](https://charlescoverdale.github.io/fred/reference/clear_cache.html): Clear the fred cache
+- [`fred_aggregate()`](https://charlescoverdale.github.io/fred/reference/fred_aggregate.html): Aggregate FRED observations to a coarser frequency
 - [`fred_all_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_all_vintages.html): Fetch every vintage of a series
 - [`fred_as_of()`](https://charlescoverdale.github.io/fred/reference/fred_as_of.html): Fetch a series as it appeared on a given vintage date
+- [`fred_browse()`](https://charlescoverdale.github.io/fred/reference/fred_browse.html): Browse the FRED category tree
 - [`fred_cache_info()`](https://charlescoverdale.github.io/fred/reference/fred_cache_info.html): Inspect the local fred cache
+- [`fred_catalogue()`](https://charlescoverdale.github.io/fred/reference/fred_catalogue.html): Browse a curated catalogue of popular FRED series
 - [`fred_category()`](https://charlescoverdale.github.io/fred/reference/fred_category.html): Get a FRED category
 - [`fred_category_children()`](https://charlescoverdale.github.io/fred/reference/fred_category_children.html): List child categories
 - [`fred_category_series()`](https://charlescoverdale.github.io/fred/reference/fred_category_series.html): List series in a category
+- [`fred_cite_series()`](https://charlescoverdale.github.io/fred/reference/fred_cite_series.html): Generate a citation for a FRED series
+- [`fred_event_window()`](https://charlescoverdale.github.io/fred/reference/fred_event_window.html): Extract data windows around event dates
 - [`fred_first_release()`](https://charlescoverdale.github.io/fred/reference/fred_first_release.html): Fetch the first-release ("real-time") version of a series
+- [`fred_fomc_dates()`](https://charlescoverdale.github.io/fred/reference/fred_fomc_dates.html): FOMC scheduled meeting dates and decisions
 - [`fred_get_key()`](https://charlescoverdale.github.io/fred/reference/fred_get_key.html): Get the current FRED API key
 - [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.html): Get metadata for a FRED series
+- [`fred_interpolate()`](https://charlescoverdale.github.io/fred/reference/fred_interpolate.html): Fill missing values in a FRED series
+- [`fred_manifest()`](https://charlescoverdale.github.io/fred/reference/fred_manifest.html): Snapshot a session's FRED downloads as a YAML manifest
 - [`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.html): Fetch a real-time panel of a series across selected vintages
+- [`fred_recession_dates()`](https://charlescoverdale.github.io/fred/reference/fred_recession_dates.html): NBER US business-cycle reference dates
 - [`fred_related_tags()`](https://charlescoverdale.github.io/fred/reference/fred_related_tags.html): Find tags related to a given tag
 - [`fred_release_dates()`](https://charlescoverdale.github.io/fred/reference/fred_release_dates.html): Get release dates
 - [`fred_release_series()`](https://charlescoverdale.github.io/fred/reference/fred_release_series.html): List series in a release
@@ -31,6 +40,7 @@ Version: 0.2.0. License: MIT.
 - [`fred_sources()`](https://charlescoverdale.github.io/fred/reference/fred_sources.html): List all FRED data sources
 - [`fred_tags()`](https://charlescoverdale.github.io/fred/reference/fred_tags.html): List or search FRED tags
 - [`fred_updates()`](https://charlescoverdale.github.io/fred/reference/fred_updates.html): List recently updated FRED series
+- [`fred_vintage_revisions()`](https://charlescoverdale.github.io/fred/reference/fred_vintage_revisions.html): Summarise revision behaviour for a FRED series
 - [`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.html): Get vintage dates for a FRED series
 
 ## Documentation
