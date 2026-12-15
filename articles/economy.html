@@ -77,7 +77,9 @@ economists keep reaching for, such as
 with the data running to late 2026. Each starts from the fred calls that
 fetch it. The chart styling is left out to keep the page readable; the
 <a href="https://github.com/charlescoverdale/fred/blob/main/vignettes/articles/economy.Rmd.orig" class="external-link">full
-source</a> has every line.</p>
+source</a> has every line. The data were downloaded from FRED on 15
+December 2026. FRED series are revised with each release, so later
+downloads may differ slightly.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/">fred</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -103,14 +105,17 @@ the most watched charts in finance.</p>
 <span><span class="co">#&gt; 84 2022-07-06 2024-08-26  537</span></span>
 <span><span class="co">#&gt; 2  1978-08-18 1980-05-01  423</span></span>
 <span><span class="co">#&gt; 4  1980-09-12 1981-10-23  278</span></span></code></pre></div>
-<p><img src="figures/economy-curve-chart-1.png" alt="Daily spread between the 10-year and 2-year US Treasury yields, 1976 to 2026, with NBER recessions shaded. The curve inverted before every recession, between 6 and 24 months ahead. Its longest inversion, 537 trading days from July 2022 to August 2024, reached −1.08 percentage points and has not been followed by a recession." width="100%"></p>
-<p>The curve inverted ahead of each of the 6 recessions since 1976,
+<p><img src="figures/economy-curve-chart-1.png" alt="Heat map of the daily spread between the 10-year and 2-year US Treasury yields, one row per year from 1976 to 2026 and one column per week, with NBER recessions outlined. Red marks an inverted curve. Red runs appear before every recession, between 6 and 24 months ahead. The longest, 537 trading days from July 2022 to August 2024, reached −1.08 percentage points and has not been followed by a recession." width="100%"></p>
+<p>The curve inverted ahead of each of the six recessions since 1976,
 between 6 and 24 months before it began (the 1980 and 1981 recessions
-shared one long inversion). Then in July 2022 it inverted for 537
-trading days in a row, the longest run since the series began in 1976,
-and at −1.08 points the deepest since 1981. It turned positive in August
-2024 and no NBER recession has followed. Only one earlier inversion, a
-few weeks in 1998, came to nothing.</p>
+shared one long inversion). The 2020 entry is generous: the curve was
+inverted for only three trading days in August 2019, six months before a
+recession caused by a pandemic rather than by the business cycle. Then
+in July 2022 it inverted for 537 trading days in a row, the longest run
+since the series began in 1976, and at −1.08 points the deepest since
+1981. It turned positive in August 2024 and no NBER recession has
+followed. Only one earlier inversion, a few weeks in 1998, came to
+nothing.</p>
 </div>
 <div class="section level2">
 <h2 id="goods-lit-the-fire-shelter-kept-it-burning">2. Goods lit the fire, shelter kept it burning<a class="anchor" aria-label="anchor" href="#goods-lit-the-fire-shelter-kept-it-burning"></a>
@@ -169,11 +174,13 @@ was 2.6%, the tightest since 2007. It has since eased to 0.6% (October
 </h2>
 <p>Higher rates hit house buyers twice: in the monthly payment, and in
 prices that had been bid up while money was cheap. Combine the median
-sale price, the 30-year mortgage rate and median household income, all
-on FRED, and you get the share of income it takes to pay for the median
-new loan. The income data start in 1984, so the chart does too.</p>
+price of new houses sold, the 30-year mortgage rate and median household
+income, all on FRED, and you get the share of income it takes to pay for
+the median new house. The price series covers new houses only, so this
+tracks a buyer of a new build rather than the whole market. The income
+data start in 1984, so the chart does too.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">price</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"MSPUS"</span><span class="op">)</span>                           <span class="co"># quarterly, USD</span></span>
+<code class="sourceCode R"><span><span class="va">price</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"MSPUS"</span><span class="op">)</span>             <span class="co"># median new house sold, quarterly</span></span>
 <span><span class="va">rate</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"MORTGAGE30US"</span>, frequency <span class="op">=</span> <span class="st">"q"</span><span class="op">)</span>   <span class="co"># weekly to quarterly</span></span>
 <span><span class="va">income</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"MEHOINUSA646N"</span><span class="op">)</span>                   <span class="co"># annual, USD</span></span>
 <span></span>
@@ -190,12 +197,13 @@ new loan. The income data start in 1984, so the chart does too.</p>
 <span><span class="va">h</span><span class="op">$</span><span class="va">share</span> <span class="op">&lt;-</span> <span class="fl">100</span> <span class="op">*</span> <span class="fl">12</span> <span class="op">*</span> <span class="va">h</span><span class="op">$</span><span class="va">payment</span> <span class="op">/</span> <span class="va">h</span><span class="op">$</span><span class="va">income</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">h</span><span class="op">$</span><span class="va">date</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "1984-01-01" "2025-10-01"</span></span></code></pre></div>
-<p><img src="figures/economy-housing-chart-1.png" alt="Quarterly share of median household income needed for principal and interest on a mortgage for the median-priced US home, 1984 to 2025. It was highest at 42% in Q3 1984, soon after the income data begin. It fell to 19.4% in Q3 2020, then rose to 36.6% in Q4 2022, the highest since 1990, and was 27.8% in Q4 2025." width="100%"></p>
-<p>In Q3 2020 the payment on the median home took 19.4% of the median
-household’s income. By Q4 2022 it took 36.6%, the most since 1990: the
-monthly payment had risen 107%, from USD 1,100 to USD 2,280, while
-incomes rose far less. It has eased to 27.8% in Q4 2025, below the 31.3%
-of the 2006 housing bubble but 8 points above the pandemic low.</p>
+<p><img src="figures/economy-housing-chart-1.png" alt="Quarterly share of median household income needed for principal and interest on a mortgage for the median-priced new US house, 1984 to 2025. It was highest at 42% in Q3 1984, soon after the income data begin. It fell to 19.4% in Q3 2020, then rose to 36.6% in Q4 2022, the highest since 1990, and was 27.8% in Q4 2025." width="100%"></p>
+<p>In Q3 2020 the payment on the median new house took 19.4% of the
+median household’s income. By Q4 2022 it took 36.6%, the most since
+1990: the monthly payment had risen 107%, from USD 1,100 to USD 2,280,
+while incomes rose far less. It has eased to 27.8% in Q4 2025, below the
+31.3% of the 2006 housing bubble but 8 points above the pandemic
+low.</p>
 </div>
 <div class="section level2">
 <h2 id="a-recession-rule-that-cried-wolf">5. A recession rule that cried wolf<a class="anchor" aria-label="anchor" href="#a-recession-rule-that-cried-wolf"></a>
@@ -229,28 +237,19 @@ from unrevised data.</p>
 <span><span class="co">#&gt; 8      2007            4</span></span>
 <span><span class="co">#&gt; 9      2020            2</span></span></code></pre></div>
 <p><img src="figures/economy-sahm-chart-1.png" alt="Real-time Sahm rule recession indicator, monthly, 1959 to 2026, with NBER recessions shaded and a line at the 0.5 trigger. It crossed 0.5 within 4 months of the start of all 9 recessions. It also crossed in 1976 and 2024 with no recession, reaching 0.57 in 2024, and was −0.03 in November 2026." width="100%"></p>
-<p>The rule had fired by 4 months into each of the 9 recessions since
-1960, often before the NBER had dated them. In July 2024 it fired again,
-peaking at 0.57, after unemployment drifted up from 3.4% in April 2023
-to 4.2%. No recession followed, and the indicator fell back below the
-trigger within months. A slow, steady rise in unemployment can trip the
-rule without the sudden job losses of a downturn: it is a rule of thumb,
-not a law. The indicator stood at −0.03 in November 2026.</p>
-</div>
-<div class="section level2">
-<h2 id="where-next">Where next<a class="anchor" aria-label="anchor" href="#where-next"></a>
-</h2>
-<ul>
-<li>
-<code><a href="../reference/fred_search.html">fred_search()</a></code> and <code><a href="../reference/fred_browse.html">fred_browse()</a></code> find
-series IDs; <code><a href="../reference/fred_info.html">fred_info()</a></code> gives each one’s units, frequency
-and notes.</li>
-<li>The <a href="inflation-revisions.html">revisions guide</a> uses
-ALFRED vintages to show what forecasters saw at the time, the same idea
-as the real-time Sahm indicator.</li>
-<li>Responses are cached for 24 hours, so re-knitting a page like this
-one costs one API call per series a day.</li>
-</ul>
+<p>The rule had fired by four months into each of the nine recessions
+since 1960, often before the NBER had dated them. It has fired without a
+recession twice. The first was a single month, November 1976, with no
+downturn to follow. Then in July 2024 it fired for three months, peaking
+at 0.57, after unemployment drifted up from 3.4% in April 2023 to 4.2%.
+No recession followed, and the indicator fell back below the trigger
+within months. A slow, steady rise in unemployment can trip the rule
+without the sudden job losses of a downturn: it is a rule of thumb, not
+a law. The indicator stood at −0.03 in November 2026.</p>
+<p>For more, <code><a href="../reference/fred_search.html">fred_search()</a></code> finds any of FRED’s series, and
+the <a href="inflation-revisions.html">revisions guide</a> shows what
+forecasters saw at the time, the same idea as the real-time Sahm
+indicator.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
