@@ -18,6 +18,9 @@ articles:
     navbar: ~
     contents:
       - fred
+  - title: "Showcase"
+    contents:
+      - articles/economy
   - title: "Guides"
     contents:
       - multi-series-workflows

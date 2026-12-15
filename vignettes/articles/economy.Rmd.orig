@@ -1,0 +1,546 @@
+---
+title: "The US economy in five charts"
+description: >
+  The yield curve's longest inversion, the inflation surge and who drove
+  it, the Fed's swing from record-low to 17-year-high real rates, the
+  mortgage squeeze, and a recession rule that cried wolf: five stories from
+  FRED, each told with a few lines of fred.
+---
+
+```{r setup, include = FALSE}
+# Knit from this folder with a FRED API key set:
+#   withr::with_dir("vignettes/articles",
+#     knitr::knit("economy.Rmd.orig", "economy.Rmd"))
+# The article is .Rbuildignored, so it never reaches CRAN.
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 8,
+  fig.height = 4.6,
+  fig.align = "center",
+  fig.path = "figures/economy-",
+  dev = "ragg_png",
+  dpi = 200,
+  out.width = "100%",
+  warning = FALSE,
+  message = FALSE
+)
+
+# Plain full-width images with real alt text, no "plot of chunk" captions.
+knitr::knit_hooks$set(plot = function(x, options) {
+  sprintf('\n<img src="%s" alt="%s" width="100%%" />\n', x,
+          htmltools::htmlEscape(options$fig.alt %||% "", attribute = TRUE))
+})
+
+library(ggplot2)
+
+# House style for every chart in this article.
+ink    <- "#1d2733"
+muted  <- "#6b7684"
+accent <- "#1f5c99"
+warm   <- "#c4442f"
+grid   <- "#e8ebef"
+shade  <- "#eceff3"
+minus  <- function(x) gsub("-", "−", x)
+pct    <- function(x, d = 1) minus(formatC(x, format = "f", digits = d))
+month_year <- function(d) format(d, "%B %Y")
+
+# Wrap subtitles to the figure width.
+wrap <- function(x, width = 92) paste(strwrap(x, width), collapse = "\n")
+
+theme_showcase <- function(base = 11) {
+  theme_minimal(base_size = base, base_family = "Lato") +
+    theme(
+      plot.title = element_text(face = "bold", size = rel(1.35), colour = ink,
+                                margin = margin(b = 4)),
+      plot.subtitle = element_text(colour = muted, margin = margin(b = 14),
+                                   lineheight = 1.15),
+      plot.caption = element_text(colour = muted, size = rel(0.75), hjust = 0,
+                                  margin = margin(t = 12)),
+      plot.title.position = "plot",
+      plot.caption.position = "plot",
+      axis.text = element_text(colour = muted),
+      axis.title = element_text(colour = muted, size = rel(0.85)),
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(colour = grid, linewidth = 0.4),
+      strip.text = element_text(face = "bold", colour = ink, hjust = 0),
+      legend.position = "top",
+      legend.justification = "left",
+      legend.title = element_text(colour = muted, size = rel(0.85)),
+      plot.background = element_rect(fill = "white", colour = NA),
+      plot.margin = margin(18, 22, 14, 18)
+    )
+}
+
+# Grey bands for NBER recessions, from the first to the last month.
+recession_bands <- function(rec) {
+  geom_rect(data = rec, aes(xmin = peak, xmax = trough + 30,
+                            ymin = -Inf, ymax = Inf),
+            inherit.aes = FALSE, fill = shade)
+}
+```
+
+The Federal Reserve Bank of St. Louis's FRED database holds more than
+800,000 US and international time series. fred reaches them with one
+function, `fred_series()`, and adds the reference dates economists keep
+reaching for, such as `fred_recession_dates()` for the NBER business cycle.
+
+This article tells five stories about the US economy since the 1960s, with
+the data running to late 2026. Each starts from the fred calls that fetch
+it. The chart styling is left out to keep the page readable; the
+[full source](https://github.com/charlescoverdale/fred/blob/main/vignettes/articles/economy.Rmd.orig)
+has every line.
+
+```{r libs}
+library(fred)
+```
+
+## 1. The yield curve's false alarm
+
+When the 10-year Treasury yield falls below the 2-year, markets are betting
+that the Fed will soon have to cut rates. That inversion has come before
+every US recession for half a century, which makes it one of the most watched
+charts in finance.
+
+```{r curve-data}
+curve <- fred_series("T10Y2Y")              # daily, 10-year minus 2-year
+curve <- curve[!is.na(curve$value), ]
+recessions <- fred_recession_dates(from = "1976-01-01")
+
+# Runs of consecutive trading days with the curve inverted
+runs <- rle(curve$value < 0)
+last <- cumsum(runs$lengths)
+inversions <- data.frame(start = curve$date[last - runs$lengths + 1],
+                         end = curve$date[last],
+                         days = runs$lengths)[runs$values, ]
+head(inversions[order(-inversions$days), ], 3)
+```
+
+```{r curve-calc, include = FALSE}
+longest <- inversions[which.max(inversions$days), ]
+in_longest <- curve$date >= longest$start & curve$date <= longest$end
+longest_low <- min(curve$value[in_longest])
+# The last time the curve was more inverted than its 2022-24 low
+deeper_before <- max(curve$date[curve$date < longest$start &
+                                curve$value <= longest_low])
+
+# Lead time: months from the first inverted day of each episode (inverted
+# days less than a year apart are one episode) to the next recession.
+inv_days <- curve$date[curve$value < 0]
+episode_start <- inv_days[c(TRUE, diff(inv_days) > 365)]
+lead <- do.call(rbind, lapply(episode_start, function(s) {
+  nxt <- recessions$peak[recessions$peak > s]
+  if (!length(nxt)) return(NULL)
+  p <- min(nxt)
+  months <- 12 * (as.numeric(format(p, "%Y")) - as.numeric(format(s, "%Y"))) +
+    as.numeric(format(p, "%m")) - as.numeric(format(s, "%m"))
+  data.frame(start = s, peak = p, months = months)
+}))
+# Keep the latest warning before each recession
+lead <- lead[!duplicated(lead$peak, fromLast = TRUE), ]
+lead
+stopifnot(nrow(lead) == nrow(recessions) - 1)   # all but 1981, a double dip
+false_alarms <- episode_start[!episode_start %in% lead$start]
+```
+
+```{r curve-chart, echo = FALSE, fig.alt = sprintf("Daily spread between the 10-year and 2-year US Treasury yields, 1976 to 2026, with NBER recessions shaded. The curve inverted before every recession, between %d and %d months ahead. Its longest inversion, %d trading days from %s to %s, reached %s percentage points and has not been followed by a recession.", min(lead$months), max(lead$months), longest$days, month_year(longest$start), month_year(longest$end), pct(longest_low, 2))}
+lead_lab <- merge(lead, recessions)
+lead_lab$mid <- lead_lab$peak + (lead_lab$trough - lead_lab$peak) / 2
+lead_lab$lab <- paste0(lead_lab$months, "\nmonths")
+neg <- curve
+neg$value <- pmin(neg$value, 0)
+
+ggplot(curve, aes(date, value)) +
+  recession_bands(recessions) +
+  geom_hline(yintercept = 0, colour = "#9aa6b3", linewidth = 0.35) +
+  geom_area(data = neg, fill = warm, alpha = 0.85) +
+  geom_line(colour = accent, linewidth = 0.25) +
+  geom_text(data = lead_lab, aes(x = mid, y = 3.55, label = lab),
+            inherit.aes = FALSE, family = "Lato", colour = ink,
+            size = 3, lineheight = 0.9, vjust = 1) +
+  annotate("text", x = as.Date("2016-03-01"), y = -1.35, hjust = 1,
+           family = "Lato", colour = warm, size = 3.5, lineheight = 1.05,
+           fontface = "bold",
+           label = sprintf("Inverted for %d trading days,\n%s to %s.\nNo recession followed.",
+                           longest$days, format(longest$start, "%b %Y"),
+                           format(longest$end, "%b %Y"))) +
+  annotate("segment", x = as.Date("2016-06-01"), xend = as.Date("2022-08-01"),
+           y = -1.1, yend = -0.55, colour = warm, linewidth = 0.4) +
+  scale_y_continuous(labels = function(x) minus(paste0(x, " pp")),
+                     breaks = seq(-2, 3, 1)) +
+  scale_x_date(date_breaks = "5 years", date_labels = "%Y",
+               expand = c(0.01, 0)) +
+  coord_cartesian(ylim = c(-2.5, 3.6)) +
+  labs(x = NULL, y = NULL,
+       title = "The yield curve's longest inversion did not bring a recession",
+       subtitle = wrap(paste0(
+         "10-year minus 2-year Treasury yield, daily, percentage points, with ",
+         "NBER recessions in grey. The curve inverted (red) before each ",
+         "recession since 1976; the figures count the months from the first ",
+         "inverted day to the recession's start.")),
+       caption = "Source: Board of Governors of the Federal Reserve System and NBER, via fred::fred_series() and fred_recession_dates()") +
+  theme_showcase()
+```
+
+The curve inverted ahead of each of the `r nrow(recessions)` recessions since
+1976, between `r min(lead$months)` and `r max(lead$months)` months before it
+began (the 1980 and 1981 recessions shared one long inversion). Then in
+`r month_year(longest$start)` it inverted for `r longest$days` trading days in
+a row, the longest run since the series began in 1976, and at
+`r pct(longest_low, 2)` points the deepest since `r format(deeper_before, "%Y")`.
+It turned positive in `r month_year(longest$end)` and no NBER recession has
+followed. Only one earlier inversion, a few weeks in
+`r format(false_alarms[1], "%Y")`, came to nothing.
+
+## 2. Goods lit the fire, shelter kept it burning
+
+The 2021-22 inflation surge took prices to their fastest rise in four
+decades. Splitting it
+into its parts shows two waves with different causes, and different
+speeds of retreat.
+
+```{r inflation-data}
+prices <- fred_series(
+  c("CPIAUCSL",          # all items
+    "CUSR0000SACL1E",    # goods excluding food and energy
+    "CUSR0000SAH1"),     # shelter
+  from = "2018-01-01", transform = "yoy_pct", format = "wide"
+)
+names(prices) <- c("date", "all", "goods", "shelter")
+peaks <- sapply(prices[-1], function(x) as.character(prices$date[which.max(x)]))
+rbind(peak = round(sapply(prices[-1], max, na.rm = TRUE), 1), peak_month = peaks)
+```
+
+```{r inflation-calc, include = FALSE}
+latest <- prices[!is.na(prices$all), ]
+latest <- latest[nrow(latest), ]
+peak_of <- function(v) prices[which.max(prices[[v]]), c("date", v)]
+p_all <- peak_of("all"); p_goods <- peak_of("goods"); p_shelter <- peak_of("shelter")
+missing_months <- prices$date[is.na(prices$all)]
+jan26 <- prices$all[prices$date == as.Date("2026-01-01")]
+# The last time inflation ran as hot as the 2022 peak
+cpi_all <- fred_series("CPIAUCSL", transform = "yoy_pct")
+hotter_before <- max(cpi_all$date[cpi_all$date < as.Date("2018-01-01") &
+                                  cpi_all$value >= p_all$all], na.rm = TRUE)
+```
+
+```{r inflation-chart, echo = FALSE, fig.alt = sprintf("Year-on-year inflation in the US consumer price index from 2018 to %s: all items, core goods and shelter. Core goods inflation peaked first, at %s%% in %s, and has since fallen to %s%%. Shelter peaked later, at %s%% in %s, and has eased only to %s%%. All-items inflation peaked at %s%% in %s and stood at %s%% in %s.", format(latest$date, "%Y"), pct(p_goods$goods), month_year(p_goods$date), pct(latest$goods), pct(p_shelter$shelter), month_year(p_shelter$date), pct(latest$shelter), pct(p_all$all), month_year(p_all$date), pct(latest$all), month_year(latest$date))}
+long <- rbind(
+  data.frame(date = prices$date, v = prices$all, s = "All items"),
+  data.frame(date = prices$date, v = prices$goods, s = "Core goods"),
+  data.frame(date = prices$date, v = prices$shelter, s = "Shelter")
+)
+cols <- c(`All items` = ink, `Core goods` = warm, Shelter = accent)
+ends <- data.frame(
+  s = c("All items", "Core goods", "Shelter"),
+  v = c(latest$all, latest$goods, latest$shelter),
+  date = latest$date
+)
+ends$lab <- sprintf("%s %s%%", ends$s, pct(ends$v))
+ends$y <- ends$v + c(0.55, 0, -0.45)    # nudge the two lines that end close
+pk <- data.frame(date = c(p_goods$date, p_shelter$date),
+                 v = c(p_goods$goods, p_shelter$shelter),
+                 s = c("Core goods", "Shelter"))
+pk$lab <- sprintf("%s%%, %s", pct(pk$v), format(pk$date, "%b %Y"))
+
+ggplot(long, aes(date, v, colour = s)) +
+  geom_hline(yintercept = 0, colour = "#9aa6b3", linewidth = 0.35) +
+  geom_hline(yintercept = 2, colour = muted, linewidth = 0.3, linetype = "22") +
+  annotate("text", x = as.Date("2024-02-01"), y = 2.4, label = "2%",
+           hjust = 0, colour = muted, family = "Lato", size = 3) +
+  geom_line(aes(linewidth = s == "All items")) +
+  geom_point(data = pk, size = 2) +
+  geom_text(data = pk, aes(label = lab), family = "Lato", size = 3.3,
+            vjust = -0.9, hjust = c(1, 0.5)) +
+  geom_text(data = ends, aes(y = y, label = lab), hjust = 0, nudge_x = 30,
+            family = "Lato", fontface = "bold", size = 3.4) +
+  scale_colour_manual(values = cols, guide = "none") +
+  scale_linewidth_manual(values = c(`TRUE` = 1.1, `FALSE` = 0.7),
+                         guide = "none") +
+  scale_y_continuous(labels = function(x) minus(paste0(x, "%")),
+                     breaks = seq(-2, 12, 2)) +
+  scale_x_date(breaks = as.Date(paste0(seq(2018, 2026, 1), "-01-01")), date_labels = "%Y",
+               expand = expansion(mult = c(0.01, 0.2))) +
+  coord_cartesian(ylim = c(-2, 13.5), clip = "off") +
+  labs(x = NULL, y = NULL,
+       title = "Goods lit the inflation fire, shelter kept it burning",
+       subtitle = wrap(paste0(
+         "US consumer prices, change on a year earlier. Core goods (excluding ",
+         "food and energy) surged first as pandemic spending met snarled supply ",
+         "chains, then fell back. Shelter, which tracks rents signed months ",
+         "earlier, peaked a year later and has come down slowly.")),
+       caption = "Source: US Bureau of Labor Statistics, via fred::fred_series(transform = \"yoy_pct\")") +
+  theme_showcase()
+```
+
+Core goods inflation peaked at `r pct(p_goods$goods)`% in
+`r month_year(p_goods$date)` and is now `r pct(latest$goods)`%. Shelter took
+until `r month_year(p_shelter$date)` to peak, at `r pct(p_shelter$shelter)`%,
+and is still `r pct(latest$shelter)`%. Overall inflation, `r pct(p_all$all)`%
+at its peak in `r month_year(p_all$date)` (the highest since
+`r format(hotter_before, "%Y")`), fell to `r pct(jan26)`% in January
+2026 but has since climbed back to `r pct(latest$all)`%. The gaps in the lines
+are October 2025 and October 2026: the BLS collected no prices in October 2025
+during the federal government shutdown, so neither month has a year-on-year
+change.
+
+## 3. From the lowest real rate on record to a 17-year high
+
+What matters for borrowers is the policy rate after inflation. Subtract core
+PCE inflation, the Fed's preferred gauge, from the federal funds rate and
+the 2021-24 cycle stands out.
+
+```{r real-data}
+ff  <- fred_series("FEDFUNDS")                           # monthly average
+pce <- fred_series("PCEPILFE", transform = "yoy_pct")    # core PCE, y/y
+real <- merge(ff, pce, by = "date", suffixes = c("_ff", "_pce"))
+real$real_rate <- real$value_ff - real$value_pce
+real <- real[!is.na(real$real_rate), c("date", "real_rate")]
+real[c(which.min(real$real_rate), nrow(real)), ]
+```
+
+```{r real-calc, include = FALSE}
+lo <- real[which.min(real$real_rate), ]
+after <- real[real$date > lo$date, ]
+hi <- after[which.max(after$real_rate), ]
+hi_before <- max(real$date[real$date < lo$date & real$real_rate >= hi$real_rate])
+prev_lo <- real[real$date < as.Date("2020-01-01"), ]
+prev_lo <- prev_lo[which.min(prev_lo$real_rate), ]
+now <- real[nrow(real), ]
+ff_recent <- ff[ff$date >= as.Date("2025-01-01"), ]
+ff_trough <- ff_recent[which.min(ff_recent$value), ]
+ff_now <- ff[nrow(ff), ]
+```
+
+```{r real-chart, echo = FALSE, fig.alt = sprintf("Monthly US real policy rate, the federal funds rate minus core PCE inflation, %s to %s, shown as bars above and below zero. It fell to %s%% in %s, the lowest since the series began, then rose to %s%% in %s, the highest since %s. It was %s%% in %s.", format(min(real$date), "%Y"), format(now$date, "%Y"), pct(lo$real_rate), month_year(lo$date), pct(hi$real_rate), month_year(hi$date), format(hi_before, "%Y"), pct(now$real_rate), month_year(now$date))}
+real$sign <- real$real_rate >= 0
+ggplot(real, aes(date, real_rate, fill = sign)) +
+  geom_col(width = 31) +
+  geom_hline(yintercept = 0, colour = "#9aa6b3", linewidth = 0.35) +
+  annotate("text", x = lo$date - 200, y = lo$real_rate + 0.7, hjust = 1,
+           family = "Lato", colour = warm, size = 3.5, fontface = "bold",
+           lineheight = 1.05,
+           label = sprintf("%s%% in %s,\nthe lowest on record", pct(lo$real_rate),
+                           format(lo$date, "%b %Y"))) +
+  annotate("text", x = hi$date - 200, y = hi$real_rate + 1.6, hjust = 1,
+           family = "Lato", colour = accent, size = 3.5, fontface = "bold",
+           lineheight = 1.05,
+           label = sprintf("%s%% in %s,\nhighest since %s", pct(hi$real_rate),
+                           format(hi$date, "%b %Y"), format(hi_before, "%Y"))) +
+  annotate("text", x = as.Date("1982-09-01"), y = 9.6, hjust = 0,
+           family = "Lato", colour = muted, size = 3.3,
+           label = "Volcker's squeeze") +
+  scale_fill_manual(values = c(`TRUE` = accent, `FALSE` = warm), guide = "none") +
+  scale_y_continuous(labels = function(x) minus(paste0(x, "%")),
+                     breaks = seq(-6, 10, 2)) +
+  scale_x_date(breaks = as.Date(paste0(seq(1960, 2020, 10), "-01-01")), date_labels = "%Y",
+               expand = c(0.01, 0)) +
+  labs(x = NULL, y = NULL,
+       title = "The Fed went from the lowest real rate on record to a 17-year high",
+       subtitle = wrap(paste0(
+         "Federal funds rate minus core PCE inflation (change on a year ",
+         "earlier), monthly. The Fed held its rate near zero as inflation ",
+         "took off in 2021, then raised it from near zero to over 5% by mid-",
+         "2023.")),
+       caption = "Source: Board of Governors of the Federal Reserve System and US Bureau of Economic Analysis, via fred::fred_series()") +
+  theme_showcase()
+```
+
+In `r month_year(lo$date)`, with the funds rate still near zero and core
+inflation above 5%, the real rate hit `r pct(lo$real_rate)`%, the lowest
+since the series starts in `r format(min(real$date), "%Y")` and below even the
+`r pct(prev_lo$real_rate)`% of `r month_year(prev_lo$date)`. By
+`r month_year(hi$date)` it was `r pct(hi$real_rate)`%, the tightest since
+`r format(hi_before, "%Y")`. It has since eased to `r pct(now$real_rate)`%
+(`r month_year(now$date)`): the Fed cut to `r pct(ff_trough$value, 2)`% by
+`r month_year(ff_trough$date)` while core inflation stayed near 3%, and the
+funds rate was back up to `r pct(ff_now$value, 2)`% in
+`r month_year(ff_now$date)`.
+
+## 4. The mortgage squeeze
+
+Higher rates hit house buyers twice: in the monthly payment, and in prices
+that had been bid up while money was cheap. Combine the median sale price,
+the 30-year mortgage rate and median household income, all on FRED, and
+you get the share of income it takes to pay for the median new loan. The
+income data start in 1984, so the chart does too.
+
+```{r housing-data}
+price  <- fred_series("MSPUS")                           # quarterly, USD
+rate   <- fred_series("MORTGAGE30US", frequency = "q")   # weekly to quarterly
+income <- fred_series("MEHOINUSA646N")                   # annual, USD
+
+h <- merge(price[, c("date", "value")], rate[, c("date", "value")],
+           by = "date", suffixes = c("_price", "_rate"))
+h$year <- as.integer(format(h$date, "%Y"))
+income$year <- as.integer(format(income$date, "%Y"))
+h <- merge(h, data.frame(year = income$year, income = income$value))
+h <- h[order(h$date), ]
+
+# Principal and interest on a 30-year fixed loan with a 20% deposit
+i <- h$value_rate / 1200
+h$payment <- 0.8 * h$value_price * i / (1 - (1 + i)^-360)
+h$share <- 100 * 12 * h$payment / h$income
+range(h$date)
+```
+
+```{r housing-calc, include = FALSE}
+low <- h[h$date >= as.Date("2015-01-01"), ]
+low <- low[which.min(low$share), ]
+high <- h[h$date > low$date, ]
+high <- high[which.max(high$share), ]
+high_before <- max(h$date[h$date < low$date & h$share >= high$share])
+top <- h[which.max(h$share), ]
+last_h <- h[nrow(h), ]
+bubble <- h[h$year >= 2004 & h$year <= 2007, ]
+bubble <- bubble[which.max(bubble$share), ]
+q_lab <- function(d) paste0("Q", (as.integer(format(d, "%m")) + 2) %/% 3, " ", format(d, "%Y"))
+pay_ratio <- high$payment / low$payment
+```
+
+```{r housing-chart, echo = FALSE, fig.alt = sprintf("Quarterly share of median household income needed for principal and interest on a mortgage for the median-priced US home, %s to %s. It was highest at %s%% in %s, soon after the income data begin. It fell to %s%% in %s, then rose to %s%% in %s, the highest since %s, and was %s%% in %s.", format(min(h$date), "%Y"), format(last_h$date, "%Y"), pct(top$share, 0), q_lab(top$date), pct(low$share), q_lab(low$date), pct(high$share), q_lab(high$date), format(high_before, "%Y"), pct(last_h$share), q_lab(last_h$date))}
+ggplot(h, aes(date, share)) +
+  geom_area(fill = accent, alpha = 0.12) +
+  geom_line(colour = accent, linewidth = 0.9) +
+  geom_point(data = rbind(top, low, high), colour = c(muted, accent, warm),
+             size = 2.2) +
+  annotate("text", x = top$date + 400, y = top$share + 0.6, hjust = 0,
+           family = "Lato", colour = muted, size = 3.4, lineheight = 1.05,
+           label = sprintf("%s%% in %s, with\nmortgage rates near %s%%",
+                           pct(top$share, 0), format(top$date, "%Y"),
+                           round(top$value_rate))) +
+  annotate("text", x = low$date, y = low$share - 2, hjust = 0.5, vjust = 1,
+           family = "Lato", colour = accent, size = 3.4, fontface = "bold",
+           label = sprintf("%s%% in %s", pct(low$share), q_lab(low$date))) +
+  annotate("text", x = high$date - 250, y = high$share + 2.2, hjust = 1,
+           family = "Lato", colour = warm, size = 3.4, fontface = "bold",
+           label = sprintf("%s%% in %s", pct(high$share), q_lab(high$date))) +
+  scale_y_continuous(labels = function(x) paste0(x, "%"),
+                     limits = c(0, 46), expand = c(0, 0)) +
+  scale_x_date(breaks = as.Date(paste0(seq(1960, 2020, 10), "-01-01")), date_labels = "%Y",
+               expand = c(0.01, 0)) +
+  labs(x = NULL, y = NULL,
+       title = "Buying the median home went from a fifth of income to a third",
+       subtitle = wrap(paste0(
+         "Principal and interest on a 30-year fixed mortgage for the median-",
+         "priced US home with a 20% deposit, as a share of median household ",
+         "income, quarterly. Record-low rates in 2020-21 bid prices up; when ",
+         "rates doubled, prices barely fell.")),
+       caption = "Source: US Census Bureau, HUD and Freddie Mac, via fred::fred_series(). Income is annual, so the series ends with the latest income year.") +
+  theme_showcase()
+```
+
+In `r q_lab(low$date)` the payment on the median home took
+`r pct(low$share)`% of the median household's income. By `r q_lab(high$date)`
+it took `r pct(high$share)`%, the most since `r format(high_before, "%Y")`: the
+monthly payment had risen `r round(100 * (pay_ratio - 1))`%, from
+USD `r format(round(low$payment, -1), big.mark = ",")` to
+USD `r format(round(high$payment, -1), big.mark = ",")`, while incomes rose far
+less. It has eased to `r pct(last_h$share)`% in `r q_lab(last_h$date)`, below the
+`r pct(bubble$share)`% of the `r format(bubble$date, "%Y")` housing bubble but
+`r round(last_h$share - low$share)` points above the pandemic low.
+
+## 5. A recession rule that cried wolf
+
+Claudia Sahm's rule says a recession has begun when the three-month average
+unemployment rate rises half a point above its low of the previous year.
+FRED publishes it as it would have been read at the time, from unrevised
+data.
+
+```{r sahm-data}
+sahm <- fred_series("SAHMREALTIME")
+sahm <- sahm[!is.na(sahm$value), ]
+recessions_60 <- fred_recession_dates(from = "1959-01-01")
+
+triggered <- sahm$date[sahm$value >= 0.5]
+# For each recession, the first trigger from six months before its start
+lag <- sapply(seq_len(nrow(recessions_60)), function(k) {
+  hit <- triggered[triggered >= recessions_60$peak[k] - 183 &
+                   triggered <= recessions_60$trough[k]]
+  if (!length(hit)) return(NA)
+  round(as.numeric(min(hit) - recessions_60$peak[k]) / 30.44)
+})
+data.frame(recession = format(recessions_60$peak, "%Y"), months_after = lag)
+```
+
+```{r sahm-calc, include = FALSE}
+stopifnot(!anyNA(lag))
+# Episodes of consecutive months at or above the trigger; a false alarm is
+# one that starts outside every recession window.
+episodes <- split(triggered, cumsum(c(TRUE, diff(triggered) > 40)))
+ep <- data.frame(start = as.Date(sapply(episodes, min)),
+                 months = lengths(episodes))
+in_window <- vapply(ep$start, function(d) {
+  any(d >= recessions_60$peak - 183 & d <= recessions_60$trough)
+}, logical(1))
+wolf_tab <- ep[!in_window, ]
+wolf_tab
+w24 <- wolf_tab[format(wolf_tab$start, "%Y") == "2024", ]
+peak24 <- max(sahm$value[sahm$date >= w24$start & sahm$date < w24$start + 120])
+sahm_now <- sahm[nrow(sahm), ]
+u <- fred_series("UNRATE", from = "2022-01-01", to = w24$start)
+u_low <- u[which.min(u$value), ]
+u_low <- u_low[1, ]
+u_at <- u[nrow(u), ]
+max2020 <- max(sahm$value[format(sahm$date, "%Y") == "2020"])
+```
+
+```{r sahm-chart, echo = FALSE, fig.alt = sprintf("Real-time Sahm rule recession indicator, monthly, %s to %s, with NBER recessions shaded and a line at the 0.5 trigger. It crossed 0.5 within %d months of the start of all %d recessions. It also crossed in %s with no recession, reaching %s in 2024, and was %s in %s.", format(min(sahm$date), "%Y"), format(sahm_now$date, "%Y"), max(lag), nrow(recessions_60), paste(format(wolf_tab$start, "%Y"), collapse = " and "), pct(peak24, 2), pct(sahm_now$value, 2), month_year(sahm_now$date))}
+wolf_lab <- data.frame(date = wolf_tab$start,
+                       lab = ifelse(format(wolf_tab$start, "%Y") == "2024",
+                                    sprintf("2024: %d months\nabove the trigger,\nno recession", w24$months),
+                                    format(wolf_tab$start, "%Y")))
+wolf_lab$y <- 0.5 + c(rep(0.9, nrow(wolf_lab) - 1), 1.2)
+wolf_lab$x <- wolf_lab$date
+wolf_lab$hj <- ifelse(format(wolf_lab$date, "%Y") == "2024", 0.85, 0.5)
+
+ggplot(sahm, aes(date, value)) +
+  recession_bands(recessions_60) +
+  geom_hline(yintercept = 0, colour = "#9aa6b3", linewidth = 0.35) +
+  geom_hline(yintercept = 0.5, colour = warm, linewidth = 0.45,
+             linetype = "22") +
+  geom_line(colour = accent, linewidth = 0.55) +
+  annotate("text", x = as.Date("1993-06-01"), y = 0.5, vjust = -0.5,
+           hjust = 0, label = "Trigger: 0.5", colour = warm, family = "Lato",
+           size = 3.2) +
+  geom_segment(data = wolf_lab, aes(x = date, xend = date, y = y - 0.12,
+                                    yend = 0.6), colour = ink,
+               linewidth = 0.3) +
+  geom_label(data = wolf_lab, aes(x = x, y = y, label = lab, hjust = hj),
+             family = "Lato", colour = ink, size = 3.2, vjust = 0,
+             lineheight = 1.05, fontface = "bold", fill = "white",
+             linewidth = 0, label.padding = unit(0.15, "lines")) +
+  scale_y_continuous(labels = function(x) minus(format(x)),
+                     breaks = seq(0, 10, 1)) +
+  scale_x_date(breaks = as.Date(paste0(seq(1960, 2020, 10), "-01-01")), date_labels = "%Y",
+               expand = c(0.01, 0)) +
+  coord_cartesian(ylim = c(-0.4, 4.2)) +
+  labs(x = NULL, y = NULL,
+       title = "The Sahm rule caught every recession since 1960, then cried wolf in 2024",
+       subtitle = wrap(paste0(
+         "Real-time Sahm rule indicator: three-month average unemployment rate ",
+         "minus its low over the previous 12 months, percentage points, with ",
+         "NBER recessions in grey. The 2020 spike, to ", max2020, ", is cut off.")),
+       caption = "Source: Federal Reserve Bank of St. Louis and NBER, via fred::fred_series() and fred_recession_dates()") +
+  theme_showcase()
+```
+
+The rule had fired by `r max(lag)` months into each of the
+`r nrow(recessions_60)` recessions since 1960, often before the NBER had
+dated them. In `r month_year(w24$start)` it fired again, peaking at
+`r pct(peak24, 2)`, after unemployment drifted up from `r pct(u_low$value)`%
+in `r month_year(u_low$date)` to `r pct(u_at$value)`%. No recession followed,
+and the indicator fell back below the trigger within months. A slow, steady
+rise in unemployment can trip the rule without the sudden job losses of a
+downturn: it is a rule of thumb, not a law. The indicator stood at `r pct(sahm_now$value, 2)` in
+`r month_year(sahm_now$date)`.
+
+## Where next
+
+* `fred_search()` and `fred_browse()` find series IDs; `fred_info()` gives
+  each one's units, frequency and notes.
+* The [revisions guide](inflation-revisions.html) uses ALFRED
+  vintages to show what forecasters saw at the time, the same idea as the
+  real-time Sahm indicator.
+* Responses are cached for 24 hours, so re-knitting a page like this one
+  costs one API call per series a day.

@@ -16,3 +16,4 @@
 ^Meta$
 ^\.gitattributes$
 ^\.[^/]+$
+^vignettes/articles$
