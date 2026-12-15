@@ -18,11 +18,11 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Charles Coverdale \email{charlesfcoverdale@gmail.com}
+\strong{Maintainer}: Charles Coverdale \email{charlesfcoverdale@gmail.com} (\href{https://orcid.org/0009-0005-0405-6153}{ORCID})
 
 Authors:
 \itemize{
-  \item Charles Coverdale \email{charlesfcoverdale@gmail.com}
+  \item Charles Coverdale \email{charlesfcoverdale@gmail.com} (\href{https://orcid.org/0009-0005-0405-6153}{ORCID})
 }
 
 }
