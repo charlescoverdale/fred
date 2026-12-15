@@ -161,16 +161,21 @@ wk <- data.frame(year = as.integer(format(curve$date, "%Y")),
                  week = week_of(curve$date), value = curve$value)
 wk <- aggregate(value ~ year + week, data = wk, FUN = mean)
 
-# Recession spans, split at year ends, in week units
+# One outline per recession: a stepped polygon round the weeks it covers,
+# which may run across several year rows.
 rb <- do.call(rbind, lapply(seq_len(nrow(recessions)), function(k) {
   s <- recessions$peak[k]
   e <- seq(recessions$trough[k], by = "month", length.out = 2)[2] - 1
-  do.call(rbind, lapply(as.integer(format(s, "%Y")):as.integer(format(e, "%Y")),
-                        function(y) {
-    a <- max(s, as.Date(paste0(y, "-01-01")))
-    b <- min(e, as.Date(paste0(y, "-12-31")))
-    data.frame(year = y, x0 = week_of(a) - 0.5, x1 = week_of(b) + 0.5)
-  }))
+  y1 <- as.integer(format(s, "%Y")); yn <- as.integer(format(e, "%Y"))
+  a <- week_of(s) - 0.5; b <- week_of(e) + 0.5
+  if (y1 == yn) {
+    x <- c(a, b, b, a); y <- c(y1 - 0.5, y1 - 0.5, y1 + 0.5, y1 + 0.5)
+  } else {
+    x <- c(a, 52.5, 52.5, b, b, 0.5, 0.5, a)
+    y <- c(y1 - 0.5, y1 - 0.5, yn - 0.5, yn - 0.5, yn + 0.5, yn + 0.5,
+           y1 + 0.5, y1 + 0.5)
+  }
+  data.frame(id = k, x = x, y = y)
 }))
 
 lead_lab <- data.frame(year = as.integer(format(lead$peak, "%Y")),
@@ -179,9 +184,9 @@ lead_lab$lab[1] <- paste(lead_lab$lab[1], "after the curve inverted")
 
 ggplot(wk, aes(week, year, fill = value)) +
   geom_tile(height = 0.9) +
-  geom_rect(data = rb, aes(xmin = x0, xmax = x1, ymin = year - 0.5,
-                           ymax = year + 0.5),
-            inherit.aes = FALSE, fill = NA, colour = ink, linewidth = 0.55) +
+  geom_polygon(data = rb, aes(x, y, group = id), inherit.aes = FALSE,
+               fill = NA, colour = ink, linewidth = 0.55,
+               linejoin = "mitre") +
   geom_text(data = lead_lab, aes(x = 53.2, y = year, label = lab),
             inherit.aes = FALSE, hjust = 0, family = "Lato", colour = ink,
             size = 3.1) +
