@@ -18,7 +18,9 @@ This article tells five stories about the US economy since the 1960s, with
 the data running to late 2026. Each starts from the fred calls that fetch
 it. The chart styling is left out to keep the page readable; the
 [full source](https://github.com/charlescoverdale/fred/blob/main/vignettes/articles/economy.Rmd.orig)
-has every line.
+has every line. The data were downloaded from FRED on 15 December 2026. FRED
+series are revised with each release, so later downloads may differ
+slightly.
 
 
 ``` r
@@ -54,11 +56,14 @@ head(inversions[order(-inversions$days), ], 3)
 
 
 
-<img src="figures/economy-curve-chart-1.png" alt="Daily spread between the 10-year and 2-year US Treasury yields, 1976 to 2026, with NBER recessions shaded. The curve inverted before every recession, between 6 and 24 months ahead. Its longest inversion, 537 trading days from July 2022 to August 2024, reached −1.08 percentage points and has not been followed by a recession." width="100%" />
+<img src="figures/economy-curve-chart-1.png" alt="Heat map of the daily spread between the 10-year and 2-year US Treasury yields, one row per year from 1976 to 2026 and one column per week, with NBER recessions outlined. Red marks an inverted curve. Red runs appear before every recession, between 6 and 24 months ahead. The longest, 537 trading days from July 2022 to August 2024, reached −1.08 percentage points and has not been followed by a recession." width="100%" />
 
-The curve inverted ahead of each of the 6 recessions since
-1976, between 6 and 24 months before it
-began (the 1980 and 1981 recessions shared one long inversion). Then in
+The curve inverted ahead of each of the six recessions
+since 1976, between 6 and 24 months
+before it began (the 1980 and 1981 recessions shared one long inversion).
+The 2020 entry is generous: the curve was inverted for only
+three trading days in August 2019, six months
+before a recession caused by a pandemic rather than by the business cycle. Then in
 July 2022 it inverted for 537 trading days in
 a row, the longest run since the series began in 1976, and at
 −1.08 points the deepest since 1981.
@@ -143,14 +148,16 @@ November 2026.
 ## 4. The mortgage squeeze
 
 Higher rates hit house buyers twice: in the monthly payment, and in prices
-that had been bid up while money was cheap. Combine the median sale price,
-the 30-year mortgage rate and median household income, all on FRED, and
-you get the share of income it takes to pay for the median new loan. The
-income data start in 1984, so the chart does too.
+that had been bid up while money was cheap. Combine the median price of new
+houses sold, the 30-year mortgage rate and median household income, all on
+FRED, and you get the share of income it takes to pay for the median new
+house. The price series covers new houses only, so this tracks a buyer of
+a new build rather than the whole market. The income
+data start in 1984, so the chart does too.
 
 
 ``` r
-price  <- fred_series("MSPUS")                           # quarterly, USD
+price  <- fred_series("MSPUS")             # median new house sold, quarterly
 rate   <- fred_series("MORTGAGE30US", frequency = "q")   # weekly to quarterly
 income <- fred_series("MEHOINUSA646N")                   # annual, USD
 
@@ -172,9 +179,9 @@ range(h$date)
 
 
 
-<img src="figures/economy-housing-chart-1.png" alt="Quarterly share of median household income needed for principal and interest on a mortgage for the median-priced US home, 1984 to 2025. It was highest at 42% in Q3 1984, soon after the income data begin. It fell to 19.4% in Q3 2020, then rose to 36.6% in Q4 2022, the highest since 1990, and was 27.8% in Q4 2025." width="100%" />
+<img src="figures/economy-housing-chart-1.png" alt="Quarterly share of median household income needed for principal and interest on a mortgage for the median-priced new US house, 1984 to 2025. It was highest at 42% in Q3 1984, soon after the income data begin. It fell to 19.4% in Q3 2020, then rose to 36.6% in Q4 2022, the highest since 1990, and was 27.8% in Q4 2025." width="100%" />
 
-In Q3 2020 the payment on the median home took
+In Q3 2020 the payment on the median new house took
 19.4% of the median household's income. By Q4 2022
 it took 36.6%, the most since 1990: the
 monthly payment had risen 107%, from
@@ -223,9 +230,11 @@ data.frame(recession = format(recessions_60$peak, "%Y"), months_after = lag)
 
 <img src="figures/economy-sahm-chart-1.png" alt="Real-time Sahm rule recession indicator, monthly, 1959 to 2026, with NBER recessions shaded and a line at the 0.5 trigger. It crossed 0.5 within 4 months of the start of all 9 recessions. It also crossed in 1976 and 2024 with no recession, reaching 0.57 in 2024, and was −0.03 in November 2026." width="100%" />
 
-The rule had fired by 4 months into each of the
-9 recessions since 1960, often before the NBER had
-dated them. In July 2024 it fired again, peaking at
+The rule had fired by four months into each of the
+nine recessions since 1960, often before the NBER had
+dated them. It has fired without a recession twice. The first was a single
+month, November 1976, with no downturn to follow. Then in July 2024 it fired for
+three months, peaking at
 0.57, after unemployment drifted up from 3.4%
 in April 2023 to 4.2%. No recession followed,
 and the indicator fell back below the trigger within months. A slow, steady
@@ -233,12 +242,6 @@ rise in unemployment can trip the rule without the sudden job losses of a
 downturn: it is a rule of thumb, not a law. The indicator stood at −0.03 in
 November 2026.
 
-## Where next
-
-* `fred_search()` and `fred_browse()` find series IDs; `fred_info()` gives
-  each one's units, frequency and notes.
-* The [revisions guide](inflation-revisions.html) uses ALFRED
-  vintages to show what forecasters saw at the time, the same idea as the
-  real-time Sahm indicator.
-* Responses are cached for 24 hours, so re-knitting a page like this one
-  costs one API call per series a day.
+For more, `fred_search()` finds any of FRED's series, and the
+[revisions guide](inflation-revisions.html) shows what forecasters saw at the
+time, the same idea as the real-time Sahm indicator.
