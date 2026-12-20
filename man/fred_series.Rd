@@ -101,6 +101,8 @@ options(op)
 \seealso{
 Other series:
 \code{\link[=fred_info]{fred_info()}},
+\code{\link[=fred_md]{fred_md()}},
+\code{\link[=fred_qd]{fred_qd()}},
 \code{\link[=fred_search]{fred_search()}},
 \code{\link[=fred_updates]{fred_updates()}},
 \code{\link[=fred_vintages]{fred_vintages()}}

@@ -27,6 +27,8 @@ options(op)
 }
 \seealso{
 Other series:
+\code{\link[=fred_md]{fred_md()}},
+\code{\link[=fred_qd]{fred_qd()}},
 \code{\link[=fred_search]{fred_search()}},
 \code{\link[=fred_series]{fred_series()}},
 \code{\link[=fred_updates]{fred_updates()}},

@@ -45,6 +45,12 @@ reference:
       - fred_vintages
       - fred_vintage_revisions
 
+  - title: "FRED-MD and FRED-QD"
+    desc: "McCracken and Ng's research databases, any vintage, no API key"
+    contents:
+      - fred_md
+      - fred_qd
+
   - title: "Discoverability"
     desc: "Find series and browse the FRED structure"
     contents:

@@ -26,6 +26,8 @@ Version: 0.3.2.9000. License: MIT.
 - [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.html): Get metadata for a FRED series
 - [`fred_interpolate()`](https://charlescoverdale.github.io/fred/reference/fred_interpolate.html): Fill missing values in a FRED series
 - [`fred_manifest()`](https://charlescoverdale.github.io/fred/reference/fred_manifest.html): Snapshot a session's FRED downloads as a YAML manifest
+- [`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.html): FRED-MD monthly database for macroeconomic research
+- [`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.html): FRED-QD quarterly database for macroeconomic research
 - [`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.html): Fetch a real-time panel of a series across selected vintages
 - [`fred_recession_dates()`](https://charlescoverdale.github.io/fred/reference/fred_recession_dates.html): NBER US business-cycle reference dates
 - [`fred_related_tags()`](https://charlescoverdale.github.io/fred/reference/fred_related_tags.html): Find tags related to a given tag

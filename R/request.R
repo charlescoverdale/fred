@@ -1,6 +1,7 @@
 # Internal HTTP helpers for fred
 
 fred_base_url <- "https://api.stlouisfed.org/fred/"
+fred_user_agent <- "fred R package (https://github.com/charlescoverdale/fred)"
 
 #' Make a raw request to the FRED API
 #'
@@ -39,7 +40,7 @@ fred_request <- function(endpoint, ...) {
     is_transient = function(resp) httr2::resp_status(resp) == 429L,
     backoff = ~ 5
   )
-  req <- httr2::req_user_agent(req, "fred R package (https://github.com/charlescoverdale/fred)")
+  req <- httr2::req_user_agent(req, fred_user_agent)
   # Abort a connection that takes over 20 seconds to open, or a transfer
   # that stalls below 1 byte/s for 60 seconds. httr2 sets no timeout of its
   # own, so a stalled FRED server hung the session indefinitely. A stall

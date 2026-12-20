@@ -1,5 +1,25 @@
 # fred (development version)
 
+## FRED-MD and FRED-QD
+
+`fred_md()` and `fred_qd()` download McCracken and Ng's monthly and
+quarterly databases for macroeconomic research from the St. Louis Fed
+website. No API key is needed. Any vintage can be requested, back to August
+1999 for FRED-MD and May 2018 for FRED-QD, for pseudo-real-time forecasting;
+vintages from past years come from zip archives that are downloaded once and
+cached. `transform = TRUE` applies each series' transformation code as the
+authors' MATLAB code does; on the November 2026 vintages the result is
+identical to `BVAR::fred_transform()`. FRED-QD dates are moved to the first
+day of the quarter, so they join with `fred_series()` output.
+
+The latest vintage is read from the list of files on the St. Louis Fed page,
+not from the site's `current.csv`, which on 2026-12-20 still held the October
+2025 vintage.
+
+Wide results with more than 20 columns now print only their first 8 columns
+and 10 rows, and `fred_manifest()` records the dataset and source file of
+FRED-MD and FRED-QD results.
+
 ## Stalled requests no longer hang the session
 
 `fred_request()`, and every function built on it, set no HTTP timeout, so

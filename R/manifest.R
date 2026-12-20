@@ -77,6 +77,9 @@ fred_manifest <- function(..., file = NULL) {
       sprintf("    cols: %d", ncol(obj)),
       sprintf("    md5: %s", h))
 
+    if (!is.null(q$dataset)) {
+      lines <- c(lines, sprintf("    dataset: %s", q$dataset))
+    }
     if (!is.null(q$series_id)) {
       lines <- c(lines,
         sprintf("    series_id: [%s]", paste(q$series_id, collapse = ", ")))
@@ -95,6 +98,9 @@ fred_manifest <- function(..., file = NULL) {
     }
     if (!is.null(q$endpoint)) {
       lines <- c(lines, sprintf("    endpoint: %s", q$endpoint))
+    }
+    if (!is.null(q$source)) {
+      lines <- c(lines, sprintf("    source: %s", q$source))
     }
     if ("date" %in% names(obj) && nrow(obj) > 0L &&
         inherits(obj$date, "Date")) {

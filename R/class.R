@@ -29,6 +29,20 @@ new_fred_tbl <- function(df, query = list()) {
 #' @export
 print.fred_tbl <- function(x, ...) {
   cat(sprintf("# FRED: %s\n", .fred_tbl_header(x)))
+  # A wide panel such as FRED-MD (over 100 columns) would fill the console,
+  # so show a corner of it.
+  if (ncol(x) > 20L) {
+    y <- as.data.frame(x)
+    attr(y, "fred_query") <- NULL
+    n_rows <- min(nrow(y), 10L)
+    print(y[seq_len(n_rows), seq_len(8L), drop = FALSE], ...)
+    cat(sprintf(
+      "# ... %d more columns%s. Use as.data.frame() to print it all.\n",
+      ncol(y) - 8L,
+      if (nrow(y) > n_rows) sprintf(" and %d more rows", nrow(y) - n_rows) else ""
+    ))
+    return(invisible(x))
+  }
   NextMethod()
 }
 
@@ -104,7 +118,16 @@ summary.fred_tbl <- function(object, ...) {
   q <- attr(x, "fred_query")
   parts <- character(0L)
 
-  if (!is.null(q$series_id)) {
+  if (!is.null(q$dataset)) {
+    long <- all(c("series_id", "value") %in% names(x))
+    n_series <- if (long) length(unique(x$series_id)) else ncol(x) - 1L
+    n_dates <- if ("date" %in% names(x)) length(unique(x$date)) else nrow(x)
+    period <- if (identical(q$dataset, "FRED-QD")) "quarters" else "months"
+    parts <- c(parts, q$dataset, paste("vintage", q$vintage),
+               sprintf("%d series", n_series),
+               sprintf("%d %s", n_dates, period))
+    if (!is.null(q$transform)) parts <- c(parts, "transformed")
+  } else if (!is.null(q$series_id)) {
     parts <- c(parts, sprintf("%d series", length(q$series_id)))
     parts <- c(parts, sprintf("%d obs", nrow(x)))
     if (!is.null(q$units) && nzchar(q$units) && q$units != "lin") {
