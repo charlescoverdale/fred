@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Access Federal Reserve Economic Data">
-<meta name="description" content="Provides clean, tidy access to economic data from the Federal Reserve Economic Data (FRED) API &lt;https://fred.stlouisfed.org/docs/api/fred/&gt;. FRED is maintained by the Federal Reserve Bank of St. Louis and contains over 800,000 time series from 118 sources covering GDP, employment, inflation, interest rates, trade, and more. Dedicated functions fetch series observations, search for series, browse categories, releases, and tags, and retrieve series metadata. Multiple series can be fetched in a single call, in long or wide format. Server-side unit transformations (percent change, log, etc.) and frequency aggregation are supported, with readable transform aliases such as yoy_pct and log_diff. Real-time and vintage helpers (built on ALFRED) return a series as it appeared on a given date, the first-release version, every revision, or a panel of selected vintages. The FRED-MD and FRED-QD research databases (McCracken and Ng, 2016 &lt;doi:10.1080/07350015.2015.1086655&gt;) can be downloaded at any vintage, without an API key, with their stationarity transformations applied. An offline curated catalogue of around fifty popular series, NBER recession reference dates, and FOMC meeting dates support discoverability and event-study workflows. Default plot method shades NBER recession periods. Reproducibility helpers produce BibTeX or plain-text citations and YAML manifests with per-object hashes. Data is cached locally for subsequent calls. This product uses the FRED API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.">
-<meta property="og:description" content="Provides clean, tidy access to economic data from the Federal Reserve Economic Data (FRED) API &lt;https://fred.stlouisfed.org/docs/api/fred/&gt;. FRED is maintained by the Federal Reserve Bank of St. Louis and contains over 800,000 time series from 118 sources covering GDP, employment, inflation, interest rates, trade, and more. Dedicated functions fetch series observations, search for series, browse categories, releases, and tags, and retrieve series metadata. Multiple series can be fetched in a single call, in long or wide format. Server-side unit transformations (percent change, log, etc.) and frequency aggregation are supported, with readable transform aliases such as yoy_pct and log_diff. Real-time and vintage helpers (built on ALFRED) return a series as it appeared on a given date, the first-release version, every revision, or a panel of selected vintages. The FRED-MD and FRED-QD research databases (McCracken and Ng, 2016 &lt;doi:10.1080/07350015.2015.1086655&gt;) can be downloaded at any vintage, without an API key, with their stationarity transformations applied. An offline curated catalogue of around fifty popular series, NBER recession reference dates, and FOMC meeting dates support discoverability and event-study workflows. Default plot method shades NBER recession periods. Reproducibility helpers produce BibTeX or plain-text citations and YAML manifests with per-object hashes. Data is cached locally for subsequent calls. This product uses the FRED API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.">
+<meta name="description" content="Provides clean, tidy access to economic data from the Federal Reserve Economic Data (FRED) API &lt;https://fred.stlouisfed.org/docs/api/fred/&gt;. FRED is maintained by the Federal Reserve Bank of St. Louis and contains over 800,000 time series from 128 sources covering GDP, employment, inflation, interest rates, trade, and more. Dedicated functions fetch series observations, search for series, browse categories, releases, and tags, and retrieve series metadata. Multiple series can be fetched in a single call, in long or wide format. Server-side unit transformations (percent change, log, etc.) and frequency aggregation are supported, with readable transform aliases such as yoy_pct and log_diff. Real-time and vintage helpers (built on ALFRED) return a series as it appeared on a given date, the first-release version, every revision, or a panel of selected vintages. The FRED-MD and FRED-QD research databases (McCracken and Ng, 2016 &lt;doi:10.1080/07350015.2015.1086655&gt;) can be downloaded at any vintage, without an API key, with their stationarity transformations applied. An offline curated catalogue of around fifty popular series, NBER recession reference dates, and FOMC meeting dates support discoverability and event-study workflows. Default plot method shades NBER recession periods. Reproducibility helpers produce BibTeX or plain-text citations and YAML manifests with per-object hashes. Data is cached locally for subsequent calls. This product uses the FRED API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.">
+<meta property="og:description" content="Provides clean, tidy access to economic data from the Federal Reserve Economic Data (FRED) API &lt;https://fred.stlouisfed.org/docs/api/fred/&gt;. FRED is maintained by the Federal Reserve Bank of St. Louis and contains over 800,000 time series from 128 sources covering GDP, employment, inflation, interest rates, trade, and more. Dedicated functions fetch series observations, search for series, browse categories, releases, and tags, and retrieve series metadata. Multiple series can be fetched in a single call, in long or wide format. Server-side unit transformations (percent change, log, etc.) and frequency aggregation are supported, with readable transform aliases such as yoy_pct and log_diff. Real-time and vintage helpers (built on ALFRED) return a series as it appeared on a given date, the first-release version, every revision, or a panel of selected vintages. The FRED-MD and FRED-QD research databases (McCracken and Ng, 2016 &lt;doi:10.1080/07350015.2015.1086655&gt;) can be downloaded at any vintage, without an API key, with their stationarity transformations applied. An offline curated catalogue of around fifty popular series, NBER recession reference dates, and FOMC meeting dates support discoverability and event-study workflows. Default plot method shades NBER recession periods. Reproducibility helpers produce BibTeX or plain-text citations and YAML manifests with per-object hashes. Data is cached locally for subsequent calls. This product uses the FRED API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -57,311 +57,58 @@
 <div class="page-header"><h1 id="fred">fred<a class="anchor" aria-label="anchor" href="#fred"></a>
 </h1></div>
 <p><a href="https://CRAN.R-project.org/package=fred" class="external-link"><img src="https://www.r-pkg.org/badges/version/fred" alt="CRAN status"></a> <a href="https://CRAN.R-project.org/package=fred" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/fred" alt="CRAN downloads"></a> <a href="https://CRAN.R-project.org/package=fred" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/fred" alt="Total Downloads"></a> <a href="https://lifecycle.r-lib.org/articles/stages.html#stable" class="external-link"><img src="https://img.shields.io/badge/lifecycle-stable-brightgreen.svg" alt="Lifecycle: stable"></a> <a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a></p>
-<p><strong>fred</strong> provides clean, tidy access to economic data from the <a href="https://fred.stlouisfed.org/" class="external-link">Federal Reserve Economic Data (FRED)</a> API directly from R.</p>
-<div class="section level2">
-<h2 id="what-is-fred">What is FRED?<a class="anchor" aria-label="anchor" href="#what-is-fred"></a>
-</h2>
-<p>The Federal Reserve Economic Data (FRED) database is maintained by the <a href="https://www.stlouisfed.org/" class="external-link">Federal Reserve Bank of St. Louis</a> - one of twelve regional Reserve Banks in the US Federal Reserve System. While the Fed’s Board of Governors in Washington sets monetary policy, the regional banks each developed their own research specialisms. St. Louis carved out a reputation for applied economic research and data dissemination, and FRED launched in 1991 as a dial-up bulletin board before moving to the web in the mid-1990s. It has since grown into arguably the single most important free data platform for macroeconomic research, now hosting over 800,000 time series covering GDP, employment, inflation, interest rates, trade, financial markets, and more.</p>
-<p>What makes FRED unusual is its role as an aggregator. The database doesn’t just publish the St. Louis Fed’s own data - it pulls in series from 118 different sources, including the Bureau of Labor Statistics, Bureau of Economic Analysis, Census Bureau, Treasury Department, World Bank, and dozens of other US and international agencies. Rather than visiting each agency’s website individually and navigating their different data formats, FRED gives you a single, consistent interface to all of them. It’s the closest thing economics has to a universal data catalogue.</p>
-</div>
-<div class="section level2">
-<h2 id="the-fred-api">The FRED API<a class="anchor" aria-label="anchor" href="#the-fred-api"></a>
-</h2>
-<p>FRED provides a <a href="https://fred.stlouisfed.org/docs/api/fred/" class="external-link">free REST API</a> that gives programmatic access to the full database. The API supports searching for series, fetching observations, browsing the category tree, tracking data releases and revisions, and applying server-side transformations like percent change or frequency aggregation - all without needing to visit the website. Anyone can register for a free API key.</p>
-<p>This package wraps the FRED API so you can pull data directly into R with a single function call. Rather than constructing API URLs by hand, <code>fred_series("GDP")</code> fetches the data, parses the response, and returns a tidy data frame. You can fetch multiple series at once, apply transformations, search by keyword, browse categories, and track revisions - all from R. Results are cached locally so repeated calls are instant.</p>
-</div>
-<div class="section level2">
-<h2 id="how-is-this-different-from-fredr">How is this different from fredr?<a class="anchor" aria-label="anchor" href="#how-is-this-different-from-fredr"></a>
-</h2>
-<p>There is an existing R package called <a href="https://cran.r-project.org/package=fredr" class="external-link">fredr</a>, written by Sam Boysel and Davis Vaughan and published on CRAN in 2021. It’s a solid package, but it hasn’t been updated since August 2021.</p>
-<p><strong>What’s better for users:</strong></p>
-<ul>
-<li>
-<strong>Multiple series in one call</strong> - fredr can only fetch one series at a time, so pulling GDP, unemployment, and CPI means three separate requests and manually binding the results. With <strong>fred</strong>, <code>fred_series(c("GDP", "UNRATE", "CPIAUCSL"))</code> returns everything in one tidy data frame.</li>
-<li>
-<strong>Local caching</strong> - fredr downloads data fresh every time you run your script. If you’re knitting a Quarto report and tweaking a chart title, it re-downloads everything from scratch on every render. <strong>fred</strong> caches results locally after the first download, so subsequent calls are instant and don’t touch the API.</li>
-<li>
-<strong>Automatic pagination</strong> - FRED’s API returns results in pages of 1,000. If a category has 2,500 series, fredr gives you the first 1,000 and stops - most users won’t realise they’re getting incomplete data. <strong>fred</strong> automatically fetches all pages and stitches them together.</li>
-</ul>
-<p><strong>What’s better under the hood:</strong></p>
-<ul>
-<li>
-<strong>Modern HTTP stack</strong> - fredr depends on <code>httr</code>, which has been superseded by <code>httr2</code>. <strong>fred</strong> uses <code>httr2</code> with built-in rate-limit retries and graceful error handling when the API is unreachable.</li>
-<li>
-<strong>Fewer dependencies</strong> - <strong>fred</strong> depends on 3 third-party packages (<code>cli</code>, <code>httr2</code>, <code>tools</code>) plus base R. fredr pulls in <code>httr</code>, <code>jsonlite</code>, <code>rlang</code>, <code>tibble</code>, and <code>purrr</code>.</li>
-<li>
-<strong>Research-grade infrastructure</strong> - the FRED-MD and FRED-QD research databases at any vintage, offline catalogue of ~50 popular series, NBER recession reference dates, FOMC meeting reference dates, vintage revision summaries, BibTeX/YAML reproducibility helpers, and a default <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method with NBER recession shading.</li>
-<li>
-<strong>Actively maintained</strong> - fredr has had no updates since August 2021.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
-</h2>
+<p><strong>fred</strong> brings US economic data from <a href="https://fred.stlouisfed.org/" class="external-link">FRED</a>, the St. Louis Fed’s database of about 850,000 series from 128 sources, into R as tidy data frames. It also does three things most FRED wrappers don’t: it returns any series as it stood on a past date, it downloads the FRED-MD and FRED-QD research databases, and it writes the citations and data manifests a paper needs.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fred"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Or install the development version from GitHub</span></span>
-<span><span class="co"># install.packages("devtools")</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"charlescoverdale/fred"</span><span class="op">)</span></span></code></pre></div>
-</div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fred"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="https://charlescoverdale.github.io/fred/articles/figures/economy-curve-chart-1.png" alt="Heat map of the daily spread between the 10-year and 2-year US Treasury yields from 1976 to 2026, with NBER recessions outlined. Inversions, in red, come before every recession." width="100%"></p>
+<p><em>Every inversion of the Treasury yield curve since 1976, made with fred. From <a href="https://charlescoverdale.github.io/fred/articles/economy.html">The US economy in five charts</a>.</em></p>
 <div class="section level2">
-<h2 id="api-key-required">API key (required)<a class="anchor" aria-label="anchor" href="#api-key-required"></a>
+<h2 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
 </h2>
-<p><strong>You need a free API key for everything except <code><a href="reference/fred_md.html">fred_md()</a></code> and <code><a href="reference/fred_qd.html">fred_qd()</a></code>.</strong> The FRED API requires authentication so the St. Louis Fed can manage server load - but the key is completely free and takes about two minutes to set up. You only need to do this once.</p>
-<div class="section level3">
-<h3 id="step-1-create-a-fred-account">Step 1: Create a FRED account<a class="anchor" aria-label="anchor" href="#step-1-create-a-fred-account"></a>
-</h3>
-<ol style="list-style-type: decimal">
-<li>Go to <a href="https://fredaccount.stlouisfed.org/login/secure/" class="external-link uri">https://fredaccount.stlouisfed.org/login/secure/</a>
-</li>
-<li>Click <strong>Create New Account</strong>
-</li>
-<li>Fill in your name, email, and a password, then click <strong>Create Account</strong>
-</li>
-<li>Check your email and click the verification link</li>
-</ol>
-</div>
-<div class="section level3">
-<h3 id="step-2-request-an-api-key">Step 2: Request an API key<a class="anchor" aria-label="anchor" href="#step-2-request-an-api-key"></a>
-</h3>
-<ol style="list-style-type: decimal">
-<li>Once logged in, go to <a href="https://fredaccount.stlouisfed.org/apikeys" class="external-link uri">https://fredaccount.stlouisfed.org/apikeys</a>
-</li>
-<li>Click <strong>Request API Key</strong>
-</li>
-<li>Enter a short description (e.g. “R data analysis”) and agree to the terms</li>
-<li>Your API key will appear on screen - it’s a string of letters and numbers like <code>abcdef1234567890abcdef1234567890</code>
-</li>
-<li>Copy it</li>
-</ol>
-</div>
-<div class="section level3">
-<h3 id="step-3-save-the-key-so-r-can-find-it">Step 3: Save the key so R can find it<a class="anchor" aria-label="anchor" href="#step-3-save-the-key-so-r-can-find-it"></a>
-</h3>
-<p>The best approach is to store your key in a file called <code>.Renviron</code>, which R reads automatically every time it starts. This means you only set it once and never have to think about it again.</p>
-<p><strong>Option A: From RStudio</strong></p>
-<ol style="list-style-type: decimal">
-<li><p>Open RStudio</p></li>
-<li><p>In the console, type <code>file.edit("~/.Renviron")</code> and press Enter - this opens (or creates) the file</p></li>
-<li>
-<p>Add this line, replacing the placeholder with your actual key:</p>
-<pre><code><span><span class="va">FRED_API_KEY</span><span class="op">=</span><span class="va">abcdef1234567890abcdef1234567890</span></span></code></pre>
-</li>
-<li><p>Save the file and close it</p></li>
-<li><p>Restart R (Session → Restart R, or press Ctrl+Shift+F10 / Cmd+Shift+F10)</p></li>
-</ol>
-<p><strong>Option B: From the terminal</strong></p>
-<ol style="list-style-type: decimal">
-<li><p>Open Terminal (Mac/Linux) or Command Prompt (Windows)</p></li>
-<li>
-<p>Run this command, replacing the placeholder with your actual key:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="bu">echo</span> <span class="st">'FRED_API_KEY=abcdef1234567890abcdef1234567890'</span> <span class="op">&gt;&gt;</span> ~/.Renviron</span></code></pre></div>
-</li>
-<li><p>Restart R</p></li>
-</ol>
-<p><strong>Option C: Set it for the current session only</strong></p>
-<p>If you just want to try things out without editing any files, you can set the key temporarily:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/">fred</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/fred_set_key.html">fred_set_key</a></span><span class="op">(</span><span class="st">"abcdef1234567890abcdef1234567890"</span><span class="op">)</span></span></code></pre></div>
-<p>This only lasts until you close R - you’ll need to run it again next session.</p>
-</div>
-<div class="section level3">
-<h3 id="verify-it-works">Verify it works<a class="anchor" aria-label="anchor" href="#verify-it-works"></a>
-</h3>
-<p>After restarting R, check that the key is picked up:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/">fred</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/fred_get_key.html">fred_get_key</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "abcdef1234567890abcdef1234567890"</span></span></code></pre></div>
-<p>If that prints your key, you’re good to go.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="how-do-i-find-the-series-i-need">How do I find the series I need?<a class="anchor" aria-label="anchor" href="#how-do-i-find-the-series-i-need"></a>
-</h2>
-<p>Every dataset in FRED has a short series ID. For example, <code>GDP</code> is US quarterly GDP, <code>UNRATE</code> is the US unemployment rate, and <code>CPIAUCSL</code> is the Consumer Price Index. You need to know the series ID to pull data.</p>
-<p>There are four ways to find it:</p>
-<p><strong>1. Curated offline catalogue</strong> using <code><a href="reference/fred_catalogue.html">fred_catalogue()</a></code>. Around 50 of the most-used series, grouped by category, with no API call needed:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/fred_catalogue.html">fred_catalogue</a></span><span class="op">(</span>category <span class="op">=</span> <span class="st">"Inflation"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: catalogue · 6 rows</span></span>
-<span><span class="co">#&gt;        id                                                     title frequency</span></span>
-<span><span class="co">#&gt;  CPIAUCSL                    CPI for All Urban Consumers: All Items         M</span></span>
-<span><span class="co">#&gt;  CPILFESL         CPI for All Urban Consumers: Less Food and Energy         M</span></span>
-<span><span class="co">#&gt;     PCEPI Personal Consumption Expenditures: Chain-type Price Index         M</span></span>
-<span><span class="co">#&gt; ...</span></span>
-<span></span>
-<span><span class="fu"><a href="reference/fred_catalogue.html">fred_catalogue</a></span><span class="op">(</span>query <span class="op">=</span> <span class="st">"mortgage"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: catalogue · 1 row</span></span>
-<span><span class="co">#&gt;            id                               title frequency   units</span></span>
-<span><span class="co">#&gt;  MORTGAGE30US 30-Year Fixed Rate Mortgage Average         W Percent</span></span>
-<span><span class="co">#&gt;        category                        description</span></span>
-<span><span class="co">#&gt;  Interest Rates Freddie Mac PMMS 30y mortgage rate</span></span></code></pre></div>
-<p><strong>2. Search from R</strong> using <code><a href="reference/fred_search.html">fred_search()</a></code> for the full FRED database (live API):</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/fred_search.html">fred_search</a></span><span class="op">(</span><span class="st">"consumer price index"</span><span class="op">)</span></span></code></pre></div>
-<p><strong>3. Browse the category tree</strong> using <code><a href="reference/fred_browse.html">fred_browse()</a></code> (top-level categories are offline; deeper levels hit the API):</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/fred_browse.html">fred_browse</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; FRED top-level categories</span></span>
-<span><span class="co">#&gt; -------------------------</span></span>
-<span><span class="co">#&gt;   32991  Money, Banking, &amp; Finance</span></span>
-<span><span class="co">#&gt;      10  Population, Employment, &amp; Labor Markets</span></span>
-<span><span class="co">#&gt;   32992  National Accounts</span></span>
-<span><span class="co">#&gt;       1  Production &amp; Business Activity</span></span>
-<span><span class="co">#&gt;   32455  Prices</span></span>
-<span><span class="co">#&gt;      ...</span></span></code></pre></div>
-<p><strong>4. Browse the FRED website</strong> at <a href="https://fred.stlouisfed.org" class="external-link">fred.stlouisfed.org</a>.</p>
-<p>Once you have a series ID, pass it to <code><a href="reference/fred_series.html">fred_series()</a></code>.</p>
-</div>
-<div class="section level2">
-<h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
-</h2>
-<div class="section level3">
-<h3 id="fetch-a-single-series">Fetch a single series<a class="anchor" aria-label="anchor" href="#fetch-a-single-series"></a>
-</h3>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<p>FRED needs a free API key. Request one at <a href="https://fredaccount.stlouisfed.org/apikeys" class="external-link">fredaccount.stlouisfed.org/apikeys</a>, add this line to your <code>~/.Renviron</code> file (open it with <code>file.edit("~/.Renviron")</code>), and restart R:</p>
+<pre><code><span><span class="va">FRED_API_KEY</span><span class="op">=</span><span class="va">your_key_here</span></span></code></pre>
+<p>To try it without editing files, run <code>fred_set_key("your_key_here")</code> instead; it lasts for the session.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/">fred</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># US quarterly GDP</span></span>
-<span><span class="va">gdp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"GDP"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">gdp</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: 1 series · 6 obs</span></span>
-<span><span class="co">#&gt;        date series_id    value</span></span>
-<span><span class="co">#&gt;  2025-04-01       GDP 30630.17</span></span>
-<span><span class="co">#&gt;  2025-07-01       GDP 31180.49</span></span>
-<span><span class="co">#&gt; ...</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="fetch-multiple-series-in-one-call">Fetch multiple series in one call<a class="anchor" aria-label="anchor" href="#fetch-multiple-series-in-one-call"></a>
-</h3>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># GDP, unemployment, and CPI together</span></span>
+<span><span class="co"># GDP, unemployment and CPI in one tidy data frame</span></span>
 <span><span class="va">macro</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GDP"</span>, <span class="st">"UNRATE"</span>, <span class="st">"CPIAUCSL"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Returns a single data frame with a series_id column</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">macro</span><span class="op">$</span><span class="va">series_id</span><span class="op">)</span></span>
-<span><span class="co">#&gt; CPIAUCSL      GDP   UNRATE </span></span>
-<span><span class="co">#&gt;      957      323      945 </span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="growth-rates-and-transformations">Growth rates and transformations<a class="anchor" aria-label="anchor" href="#growth-rates-and-transformations"></a>
-</h3>
-<p>FRED can compute transformations server-side, so you don’t have to calculate them yourself.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Year-on-year percent change in GDP</span></span>
-<span><span class="va">gdp_growth</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"GDP"</span>, units <span class="op">=</span> <span class="st">"pc1"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">gdp_growth</span>, <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: 1 series · 4 obs · units=pc1</span></span>
-<span><span class="co">#&gt;        date series_id   value</span></span>
-<span><span class="co">#&gt;  2025-10-01       GDP 5.12193</span></span>
-<span><span class="co">#&gt;  2026-01-01       GDP 5.74803</span></span>
-<span><span class="co">#&gt;  2026-04-01       GDP 6.31030</span></span>
-<span><span class="co">#&gt;  2026-07-01       GDP 5.86759</span></span>
+<span><span class="co"># Year-on-year inflation, computed by FRED</span></span>
+<span><span class="va">cpi</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"CPIAUCSL"</span>, transform <span class="op">=</span> <span class="st">"yoy_pct"</span>, from <span class="op">=</span> <span class="st">"2020-01-01"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Other options: "pch" (period-on-period %), "chg" (level change),</span></span>
-<span><span class="co"># "log" (natural log), "pca" (annualised rate)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="filter-by-date">Filter by date<a class="anchor" aria-label="anchor" href="#filter-by-date"></a>
-</h3>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># CPI since 2020 only</span></span>
-<span><span class="va">cpi</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"CPIAUCSL"</span>, from <span class="op">=</span> <span class="st">"2020-01-01"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">cpi</span>, <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: 1 series · 4 obs</span></span>
-<span><span class="co">#&gt;        date series_id   value</span></span>
-<span><span class="co">#&gt;  2020-01-01  CPIAUCSL 259.127</span></span>
-<span><span class="co">#&gt;  2020-02-01  CPIAUCSL 259.250</span></span>
-<span><span class="co">#&gt;  2020-03-01  CPIAUCSL 258.076</span></span>
-<span><span class="co">#&gt;  2020-04-01  CPIAUCSL 256.032</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="aggregate-daily-data-to-a-lower-frequency">Aggregate daily data to a lower frequency<a class="anchor" aria-label="anchor" href="#aggregate-daily-data-to-a-lower-frequency"></a>
-</h3>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># The 10-year Treasury yield is published daily.</span></span>
-<span><span class="co"># Aggregate to monthly averages:</span></span>
-<span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"DGS10"</span>, frequency <span class="op">=</span> <span class="st">"m"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">rates</span>, <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: 1 series · 4 obs · freq=m</span></span>
-<span><span class="co">#&gt;        date series_id value</span></span>
-<span><span class="co">#&gt;  2026-07-01     DGS10  4.60</span></span>
-<span><span class="co">#&gt;  2026-08-01     DGS10  4.68</span></span>
-<span><span class="co">#&gt;  2026-09-01     DGS10  4.99</span></span>
-<span><span class="co">#&gt;  2026-10-01     DGS10  5.14</span></span>
+<span><span class="co"># Daily 10-year Treasury yield, averaged to monthly</span></span>
+<span><span class="va">yields</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"DGS10"</span>, frequency <span class="op">=</span> <span class="st">"m"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Or get end-of-period values instead of averages:</span></span>
-<span><span class="va">rates_eop</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"DGS10"</span>, frequency <span class="op">=</span> <span class="st">"m"</span>, aggregation <span class="op">=</span> <span class="st">"eop"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># One column per series, plotted with NBER recessions shaded</span></span>
+<span><span class="va">labour</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, <span class="st">"CIVPART"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"2000-01-01"</span>,</span>
+<span>                      format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">labour</span><span class="op">)</span></span></code></pre></div>
+<p>Results are cached for 24 hours, so re-running a script or re-knitting a report does not download the data again.</p>
 </div>
-<div class="section level3">
-<h3 id="look-up-what-a-series-actually-measures">Look up what a series actually measures<a class="anchor" aria-label="anchor" href="#look-up-what-a-series-actually-measures"></a>
-</h3>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/fred_info.html">fred_info</a></span><span class="op">(</span><span class="st">"UNRATE"</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"title"</span>, <span class="st">"frequency"</span>, <span class="st">"units"</span>, <span class="st">"seasonal_adjustment"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;      id             title frequency   units seasonal_adjustment</span></span>
-<span><span class="co">#&gt;  UNRATE Unemployment Rate   Monthly Percent Seasonally Adjusted</span></span></code></pre></div>
+<div class="section level2">
+<h2 id="the-data-as-it-was-vintages">The data as it was: vintages<a class="anchor" aria-label="anchor" href="#the-data-as-it-was-vintages"></a>
+</h2>
+<p>Economic data gets revised, sometimes by a lot. US GDP growth in the last quarter of 2008 was first published as -3.8% at an annual rate; today’s figure is -8.5%. To backtest a forecast or judge a past decision, you need the data as it stood at the time. FRED’s archive, ALFRED, keeps every vintage, and fred makes each one a single call.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># GDP as it looked on 1 March 2020</span></span>
+<span><span class="fu"><a href="reference/fred_as_of.html">fred_as_of</a></span><span class="op">(</span><span class="st">"GDP"</span>, date <span class="op">=</span> <span class="st">"2020-03-01"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Only the first estimate of each quarter</span></span>
+<span><span class="fu"><a href="reference/fred_first_release.html">fred_first_release</a></span><span class="op">(</span><span class="st">"GDP"</span>, from <span class="op">=</span> <span class="st">"2010-01-01"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Snapshots on chosen dates, side by side</span></span>
+<span><span class="fu"><a href="reference/fred_real_time_panel.html">fred_real_time_panel</a></span><span class="op">(</span><span class="st">"GDP"</span>,</span>
+<span>                     vintages <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2020-04-30"</span>, <span class="st">"2020-07-31"</span>, <span class="st">"2021-01-31"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># How much each observation has been revised since it was first published</span></span>
+<span><span class="fu"><a href="reference/fred_vintage_revisions.html">fred_vintage_revisions</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, from <span class="op">=</span> <span class="st">"2018-01-01"</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level3">
-<h3 id="wide-format">Wide format<a class="anchor" aria-label="anchor" href="#wide-format"></a>
-</h3>
-<p>For multi-series analysis it’s often easier to have one column per series. Pass <code>format = "wide"</code>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">macro</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GDP"</span>, <span class="st">"UNRATE"</span>, <span class="st">"CPIAUCSL"</span><span class="op">)</span>,</span>
-<span>                     from <span class="op">=</span> <span class="st">"2020-01-01"</span>, format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">macro</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: 3 series · 6 obs</span></span>
-<span><span class="co">#&gt;        date      GDP UNRATE CPIAUCSL</span></span>
-<span><span class="co">#&gt;  2020-01-01 21751.24    3.6  259.127</span></span>
-<span><span class="co">#&gt;  2020-02-01       NA    3.5  259.250</span></span>
-<span><span class="co">#&gt;  2020-03-01       NA    4.4  258.076</span></span>
-<span><span class="co">#&gt; ...</span></span></code></pre></div>
-<p>The header at the top is a one-line summary of the query (series count, observations, transform, frequency, vintage). Downstream code can treat the result as a normal data frame.</p>
-</div>
-<div class="section level3">
-<h3 id="readable-transformation-names">Readable transformation names<a class="anchor" aria-label="anchor" href="#readable-transformation-names"></a>
-</h3>
-<p>The raw FRED units codes (<code>pch</code>, <code>pc1</code>, <code>cca</code>, etc.) work fine, but they’re not always memorable. You can pass <code>transform =</code> instead:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Year-on-year percent change in CPI</span></span>
-<span><span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"CPIAUCSL"</span>, transform <span class="op">=</span> <span class="st">"yoy_pct"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Continuously compounded annual rate</span></span>
-<span><span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"GDP"</span>, transform <span class="op">=</span> <span class="st">"log_diff_annualised"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Quarter-on-quarter level change</span></span>
-<span><span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"GDP"</span>, transform <span class="op">=</span> <span class="st">"diff"</span><span class="op">)</span></span></code></pre></div>
-<p>Available aliases: <code>level</code>, <code>raw</code>, <code>diff</code>, <code>change</code>, <code>yoy_diff</code>, <code>qoq_pct</code>, <code>mom_pct</code>, <code>pop_pct</code>, <code>yoy_pct</code>, <code>annualised</code>, <code>qoq_annualised</code>, <code>log</code>, <code>log_diff</code>, <code>log_diff_annualised</code>. The <code>units</code> and <code>transform</code> arguments are mutually exclusive.</p>
-</div>
-<div class="section level3">
-<h3 id="real-time-and-vintage-data">Real-time and vintage data<a class="anchor" aria-label="anchor" href="#real-time-and-vintage-data"></a>
-</h3>
-<p>FRED keeps the full revision history for most series via its sister database, ALFRED. <strong>fred</strong> exposes this through four helpers, all of which add <code>realtime_start</code> and <code>realtime_end</code> columns to the returned data frame.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># 1. The series as it appeared on a specific date</span></span>
-<span><span class="va">gdp_then</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_as_of.html">fred_as_of</a></span><span class="op">(</span><span class="st">"GDP"</span>, date <span class="op">=</span> <span class="st">"2020-03-01"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 2. Only the first release of each observation, never revised</span></span>
-<span><span class="va">gdp_first</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_first_release.html">fred_first_release</a></span><span class="op">(</span><span class="st">"GDP"</span>, from <span class="op">=</span> <span class="st">"2010-01-01"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 3. Every vintage in the revision history</span></span>
-<span><span class="co">#    (potentially large - narrow with from/to for long series)</span></span>
-<span><span class="va">gdp_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_all_vintages.html">fred_all_vintages</a></span><span class="op">(</span><span class="st">"GDP"</span>, from <span class="op">=</span> <span class="st">"2020-01-01"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 4. A panel of selected vintage snapshots</span></span>
-<span><span class="va">gdp_panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_real_time_panel.html">fred_real_time_panel</a></span><span class="op">(</span></span>
-<span>  <span class="st">"GDP"</span>,</span>
-<span>  vintages <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2020-04-30"</span>, <span class="st">"2020-07-31"</span>, <span class="st">"2020-10-31"</span>, <span class="st">"2021-01-31"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>These are the building blocks for pseudo-real-time forecasting backtests and revision studies. They cache separately from the default (latest-vintage) cache, so calling <code>fred_series("GDP")</code> and <code>fred_as_of("GDP", "2020-03-01")</code> keep distinct cache entries.</p>
-</div>
-<div class="section level3">
-<h3 id="fred-md-and-fred-qd-no-api-key-needed">FRED-MD and FRED-QD (no API key needed)<a class="anchor" aria-label="anchor" href="#fred-md-and-fred-qd-no-api-key-needed"></a>
-</h3>
-<p><a href="https://www.stlouisfed.org/research/economists/mccracken/fred-databases" class="external-link">FRED-MD and FRED-QD</a> are McCracken and Ng’s monthly (about 125 series) and quarterly (about 245 series) panels of US macro data, the standard inputs for factor models and macro forecasting. They come from the St. Louis Fed website rather than the API, so they work without an API key.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="section level2">
+<h2 id="fred-md-and-fred-qd-no-api-key-needed">FRED-MD and FRED-QD (no API key needed)<a class="anchor" aria-label="anchor" href="#fred-md-and-fred-qd-no-api-key-needed"></a>
+</h2>
+<p><a href="https://www.stlouisfed.org/research/economists/mccracken/fred-databases" class="external-link">FRED-MD and FRED-QD</a> are McCracken and Ng’s monthly (about 125 series) and quarterly (about 245 series) panels of US macro data, the standard inputs for factor models and macro forecasting. They come from the St. Louis Fed website, not the API, so they work without a key.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Latest vintage, as published</span></span>
 <span><span class="va">md</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_md.html">fred_md</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
@@ -371,369 +118,64 @@
 <span><span class="co"># The database as it stood in April 2020, for a pseudo-real-time backtest</span></span>
 <span><span class="va">md_2020</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_md.html">fred_md</a></span><span class="op">(</span>vintage <span class="op">=</span> <span class="st">"2020-04"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Quarterly database, long format</span></span>
-<span><span class="va">qd</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_qd.html">fred_qd</a></span><span class="op">(</span>format <span class="op">=</span> <span class="st">"long"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Transformation codes, named by series</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">md</span>, <span class="st">"fred_query"</span><span class="op">)</span><span class="op">$</span><span class="va">tcode</span></span></code></pre></div>
+<span><span class="co"># Quarterly database</span></span>
+<span><span class="va">qd</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_qd.html">fred_qd</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Vintages go back to August 1999 (FRED-MD) and May 2018 (FRED-QD). Past years come from zip archives of 20 to 50 MB, downloaded once and kept in the cache.</p>
 </div>
-<div class="section level3">
-<h3 id="inspect-the-local-cache">Inspect the local cache<a class="anchor" aria-label="anchor" href="#inspect-the-local-cache"></a>
-</h3>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/fred_cache_info.html">fred_cache_info</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $dir</span></span>
-<span><span class="co">#&gt; [1] "/Users/.../R/fred/cache"</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; $n_files</span></span>
-<span><span class="co">#&gt; [1] 27</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; $size_bytes</span></span>
-<span><span class="co">#&gt; [1] 422195</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; $size_human</span></span>
-<span><span class="co">#&gt; [1] "412.3 KB"</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; $files</span></span>
-<span><span class="co">#&gt;                     name size_bytes            modified</span></span>
-<span><span class="co">#&gt;      obs_GDP_lin_avg.rds      18234 2026-04-09 11:02:13</span></span>
-<span><span class="co">#&gt;   obs_UNRATE_lin_avg.rds      16711 2026-04-09 11:02:14</span></span>
-<span><span class="co">#&gt;   ...</span></span></code></pre></div>
-<p><code><a href="reference/clear_cache.html">clear_cache()</a></code> wipes everything; <code><a href="reference/fred_cache_info.html">fred_cache_info()</a></code> lets you check what’s there before you do.</p>
-</div>
-<div class="section level3">
-<h3 id="default-plot-with-nber-recession-shading">Default plot with NBER recession shading<a class="anchor" aria-label="anchor" href="#default-plot-with-nber-recession-shading"></a>
-</h3>
-<p>Every <code><a href="reference/fred_series.html">fred_series()</a></code> result is a <code>fred_tbl</code>, so you can call <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> directly and get a sensible default:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, <span class="st">"CIVPART"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"2000-01-01"</span>,</span>
-<span>                     format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">panel</span>, ylab <span class="op">=</span> <span class="st">"%"</span>, main <span class="op">=</span> <span class="st">"US labour market"</span><span class="op">)</span></span></code></pre></div>
-<p>Recession shading uses NBER reference dates from <code><a href="reference/fred_recession_dates.html">fred_recession_dates()</a></code>. Pass <code>recessions = FALSE</code> to switch it off. No <code>ggplot2</code> dependency.</p>
-</div>
-<div class="section level3">
-<h3 id="reference-dates-nber-recessions-and-fomc-meetings">Reference dates: NBER recessions and FOMC meetings<a class="anchor" aria-label="anchor" href="#reference-dates-nber-recessions-and-fomc-meetings"></a>
-</h3>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># All 34 NBER recessions since 1857</span></span>
-<span><span class="fu"><a href="reference/fred_recession_dates.html">fred_recession_dates</a></span><span class="op">(</span><span class="op">)</span></span>
+<div class="section level2">
+<h2 id="finding-a-series">Finding a series<a class="anchor" aria-label="anchor" href="#finding-a-series"></a>
+</h2>
+<p>Every FRED series has a short ID, such as <code>GDP</code>, <code>UNRATE</code> or <code>CPIAUCSL</code>.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># About 50 popular series, offline</span></span>
+<span><span class="fu"><a href="reference/fred_catalogue.html">fred_catalogue</a></span><span class="op">(</span>category <span class="op">=</span> <span class="st">"Inflation"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Modern era only, with duration</span></span>
-<span><span class="fu"><a href="reference/fred_recession_dates.html">fred_recession_dates</a></span><span class="op">(</span>from <span class="op">=</span> <span class="st">"1948-01-01"</span><span class="op">)</span></span>
+<span><span class="co"># Search the whole database</span></span>
+<span><span class="fu"><a href="reference/fred_search.html">fred_search</a></span><span class="op">(</span><span class="st">"consumer price index"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Flag a vector of dates as in/out of recession</span></span>
-<span><span class="fu"><a href="reference/fred_recession_dates.html">fred_recession_dates</a></span><span class="op">(</span>flag <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2007-01-01"</span><span class="op">)</span>,</span>
-<span>                                <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2010-12-01"</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"month"</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># FOMC scheduled meeting dates 2017-2026, with SEP flag</span></span>
-<span><span class="fu"><a href="reference/fred_fomc_dates.html">fred_fomc_dates</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2024</span>, sep_only <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: fomc_dates · 4 rows</span></span>
-<span><span class="co">#&gt;        date    type  sep</span></span>
-<span><span class="co">#&gt;  2024-03-20 regular TRUE</span></span>
-<span><span class="co">#&gt;  2024-06-12 regular TRUE</span></span>
-<span><span class="co">#&gt;  2024-09-18 regular TRUE</span></span>
-<span><span class="co">#&gt;  2024-12-18 regular TRUE</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="workflow-utilities">Workflow utilities<a class="anchor" aria-label="anchor" href="#workflow-utilities"></a>
-</h3>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Aggregate daily to monthly with any summary</span></span>
-<span><span class="va">yields_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_aggregate.html">fred_aggregate</a></span><span class="op">(</span><span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"DGS10"</span>, from <span class="op">=</span> <span class="st">"2023-01-01"</span><span class="op">)</span>,</span>
-<span>                           fun <span class="op">=</span> <span class="st">"mean"</span>, by <span class="op">=</span> <span class="st">"month"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Fill NAs with last-observation-carry-forward or linear interpolation</span></span>
-<span><span class="va">filled</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_interpolate.html">fred_interpolate</a></span><span class="op">(</span><span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"GDPC1"</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"linear"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Extract data inside a window around event dates (e.g. FOMC meetings)</span></span>
-<span><span class="va">ur</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, from <span class="op">=</span> <span class="st">"2023-01-01"</span><span class="op">)</span></span>
-<span><span class="va">sep</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_fomc_dates.html">fred_fomc_dates</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2024</span>, sep_only <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/fred_event_window.html">fred_event_window</a></span><span class="op">(</span><span class="va">ur</span>, events <span class="op">=</span> <span class="va">sep</span><span class="op">$</span><span class="va">date</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">60L</span>, <span class="fl">60L</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="reproducibility-cite-series-and-snapshot-manifests">Reproducibility: cite series and snapshot manifests<a class="anchor" aria-label="anchor" href="#reproducibility-cite-series-and-snapshot-manifests"></a>
-</h3>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># BibTeX citation pinned to a vintage date</span></span>
-<span><span class="fu"><a href="reference/fred_cite_series.html">fred_cite_series</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, vintage_date <span class="op">=</span> <span class="st">"2024-12-18"</span>, format <span class="op">=</span> <span class="st">"bibtex"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Plain text citation</span></span>
-<span><span class="fu"><a href="reference/fred_cite_series.html">fred_cite_series</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, format <span class="op">=</span> <span class="st">"text"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># YAML manifest with MD5 hash per object - save alongside paper code</span></span>
-<span><span class="va">gdp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, from <span class="op">=</span> <span class="st">"2020-01-01"</span><span class="op">)</span></span>
-<span><span class="va">ur</span>  <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, from <span class="op">=</span> <span class="st">"2020-01-01"</span><span class="op">)</span></span>
-<span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_manifest.html">fred_manifest</a></span><span class="op">(</span>gdp <span class="op">=</span> <span class="va">gdp</span>, unrate <span class="op">=</span> <span class="va">ur</span>,</span>
-<span>                   file <span class="op">=</span> <span class="st">"data/manifest.yml"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Per-observation revision statistics</span></span>
-<span><span class="fu"><a href="reference/fred_vintage_revisions.html">fred_vintage_revisions</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, from <span class="op">=</span> <span class="st">"2018-01-01"</span><span class="op">)</span></span></code></pre></div>
-</div>
+<span><span class="co"># Browse the category tree</span></span>
+<span><span class="fu"><a href="reference/fred_browse.html">fred_browse</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="vignettes">Vignettes<a class="anchor" aria-label="anchor" href="#vignettes"></a>
+<h2 id="for-papers-and-reports">For papers and reports<a class="anchor" aria-label="anchor" href="#for-papers-and-reports"></a>
+</h2>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># BibTeX citation pinned to the vintage you used</span></span>
+<span><span class="fu"><a href="reference/fred_cite_series.html">fred_cite_series</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, vintage_date <span class="op">=</span> <span class="st">"2024-12-18"</span>, format <span class="op">=</span> <span class="st">"bibtex"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># YAML manifest with a hash of each dataset, to save alongside your code</span></span>
+<span><span class="va">gdp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, from <span class="op">=</span> <span class="st">"2020-01-01"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/fred_manifest.html">fred_manifest</a></span><span class="op">(</span>gdp <span class="op">=</span> <span class="va">gdp</span>, file <span class="op">=</span> <span class="st">"manifest.yml"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># NBER recession dates and FOMC meeting dates, offline</span></span>
+<span><span class="fu"><a href="reference/fred_recession_dates.html">fred_recession_dates</a></span><span class="op">(</span>from <span class="op">=</span> <span class="st">"1948-01-01"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/fred_fomc_dates.html">fred_fomc_dates</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2024</span>, sep_only <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Unemployment in the 60 days either side of each 2024 projections meeting</span></span>
+<span><span class="va">ur</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, from <span class="op">=</span> <span class="st">"2023-01-01"</span><span class="op">)</span></span>
+<span><span class="va">meetings</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_fomc_dates.html">fred_fomc_dates</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2024</span>, sep_only <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/fred_event_window.html">fred_event_window</a></span><span class="op">(</span><span class="va">ur</span>, events <span class="op">=</span> <span class="va">meetings</span><span class="op">$</span><span class="va">date</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">60L</span>, <span class="fl">60L</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="compared-with-fredr">Compared with fredr<a class="anchor" aria-label="anchor" href="#compared-with-fredr"></a>
+</h2>
+<p><a href="https://cran.r-project.org/package=fredr" class="external-link">fredr</a> has had no CRAN release since 29 January 2021. fred fetches several series in one call, caches results, follows FRED’s 1,000-row pages to the end instead of stopping at the first, and adds the vintage, FRED-MD and citation tools above. It is built on <code>httr2</code>, and its only dependencies outside base R are <code>cli</code> and <code>httr2</code>.</p>
+</div>
+<div class="section level2">
+<h2 id="learn-more">Learn more<a class="anchor" aria-label="anchor" href="#learn-more"></a>
 </h2>
 <ul>
 <li>
-<code><a href="articles/multi-series-workflows.html">vignette("multi-series-workflows", "fred")</a></code> - fetch, transform, widen, plot.</li>
+<a href="https://charlescoverdale.github.io/fred/reference/">Function reference</a>: every function, with examples</li>
 <li>
-<code><a href="articles/nowcasting-with-fred.html">vignette("nowcasting-with-fred", "fred")</a></code> - pseudo-real-time GDP nowcasting with monthly indicators (pairs with the <code>nowcast</code> package).</li>
+<a href="https://charlescoverdale.github.io/fred/articles/economy.html">The US economy in five charts</a>: a worked showcase</li>
 <li>
-<code><a href="articles/inflation-revisions.html">vignette("inflation-revisions", "fred")</a></code> - tracking core inflation revisions across FOMC SEP meeting vintages.</li>
+<a href="https://charlescoverdale.github.io/fred/articles/multi-series-workflows.html">Multi-series workflows</a>: fetch, transform, widen, plot</li>
+<li>
+<a href="https://charlescoverdale.github.io/fred/articles/nowcasting-with-fred.html">Nowcasting with fred</a>: pseudo-real-time GDP nowcasts with the <code>nowcast</code> package</li>
+<li>
+<a href="https://charlescoverdale.github.io/fred/articles/inflation-revisions.html">Inflation revisions</a>: core inflation across FOMC projection vintages</li>
 </ul>
-</div>
-<div class="section level2">
-<h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a>
-</h2>
-<p><strong>Data fetching</strong></p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Function</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/fred_series.html">fred_series()</a></code></td>
-<td>Fetch observations for one or more series (long or wide)</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_info.html">fred_info()</a></code></td>
-<td>Get series metadata</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_request.html">fred_request()</a></code></td>
-<td>Raw API request (power users)</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Research databases (no API key)</strong></p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Function</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/fred_md.html">fred_md()</a></code></td>
-<td>FRED-MD monthly database, any vintage since 1999-08, optional stationarity transforms</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_qd.html">fred_qd()</a></code></td>
-<td>FRED-QD quarterly database, any vintage since 2018-05</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Real-time and vintages (ALFRED)</strong></p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Function</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/fred_as_of.html">fred_as_of()</a></code></td>
-<td>Fetch a series as it appeared on a specific vintage date</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_first_release.html">fred_first_release()</a></code></td>
-<td>Fetch only the initial release of each observation</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_all_vintages.html">fred_all_vintages()</a></code></td>
-<td>Fetch every vintage in the revision history</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_real_time_panel.html">fred_real_time_panel()</a></code></td>
-<td>Fetch a panel of selected vintage snapshots</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_vintages.html">fred_vintages()</a></code></td>
-<td>Get revision dates for a series</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_vintage_revisions.html">fred_vintage_revisions()</a></code></td>
-<td>Per-observation revision summary statistics</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Discoverability</strong></p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Function</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/fred_catalogue.html">fred_catalogue()</a></code></td>
-<td>Curated offline catalogue of ~50 popular series</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_browse.html">fred_browse()</a></code></td>
-<td>Pretty-print the FRED category tree</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_search.html">fred_search()</a></code></td>
-<td>Search for series by keyword or ID</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_recession_dates.html">fred_recession_dates()</a></code></td>
-<td>NBER recession reference dates (1857-2020) + flagger</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_fomc_dates.html">fred_fomc_dates()</a></code></td>
-<td>FOMC scheduled meeting dates 2017-2026 with SEP flags</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Catalogue browsing</strong></p>
-<table class="table">
-<thead><tr>
-<th>Function</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/fred_category.html">fred_category()</a></code></td>
-<td>Get category information</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_category_children.html">fred_category_children()</a></code></td>
-<td>List child categories</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_category_series.html">fred_category_series()</a></code></td>
-<td>List series in a category</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_releases.html">fred_releases()</a></code></td>
-<td>List all data releases</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_release_series.html">fred_release_series()</a></code></td>
-<td>List series in a release</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_release_dates.html">fred_release_dates()</a></code></td>
-<td>Get release publication dates</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_sources.html">fred_sources()</a></code></td>
-<td>List all data sources</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_source_releases.html">fred_source_releases()</a></code></td>
-<td>List releases from a source</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_tags.html">fred_tags()</a></code></td>
-<td>List or search tags</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_related_tags.html">fred_related_tags()</a></code></td>
-<td>Find related tags</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_updates.html">fred_updates()</a></code></td>
-<td>List recently updated series</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Workflow utilities</strong></p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Function</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/fred_event_window.html">fred_event_window()</a></code></td>
-<td>Extract data around event dates</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_aggregate.html">fred_aggregate()</a></code></td>
-<td>Collapse to coarser frequency (week/month/quarter/year)</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_interpolate.html">fred_interpolate()</a></code></td>
-<td>Fill NAs via locf or linear interpolation</td>
-</tr>
-<tr>
-<td><code><a href="reference/plot.fred_tbl.html">plot.fred_tbl()</a></code></td>
-<td>Default plot with NBER recession shading</td>
-</tr>
-<tr>
-<td><code><a href="reference/summary.fred_tbl.html">summary.fred_tbl()</a></code></td>
-<td>Query metadata + dimensions + ranges</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Reproducibility</strong></p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Function</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/fred_cite_series.html">fred_cite_series()</a></code></td>
-<td>BibTeX, plain text, or <code>bibentry</code> citation, vintage-pinned</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_manifest.html">fred_manifest()</a></code></td>
-<td>YAML snapshot with MD5 hash per object</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Configuration</strong></p>
-<table class="table">
-<thead><tr>
-<th>Function</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/fred_set_key.html">fred_set_key()</a></code></td>
-<td>Set API key for session</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_get_key.html">fred_get_key()</a></code></td>
-<td>Get current API key</td>
-</tr>
-<tr>
-<td><code><a href="reference/fred_cache_info.html">fred_cache_info()</a></code></td>
-<td>Inspect the local cache</td>
-</tr>
-<tr>
-<td><code><a href="reference/clear_cache.html">clear_cache()</a></code></td>
-<td>Clear local cache</td>
-</tr>
-</tbody>
-</table>
 </div>
 <div class="section level2">
 <h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
@@ -795,7 +237,7 @@
 <div class="section level2">
 <h2 id="keywords">Keywords<a class="anchor" aria-label="anchor" href="#keywords"></a>
 </h2>
-<p>FRED, Federal Reserve, economic data, macroeconomic data, time series, US economy, interest rates, inflation, GDP, unemployment, monetary policy, St. Louis Fed, API, R package</p>
+<p>FRED, Federal Reserve, economic data, macroeconomic data, time series, US economy, interest rates, inflation, GDP, unemployment, monetary policy, St. Louis Fed, API, R package, ALFRED, real-time data, vintages, FRED-MD, FRED-QD</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
