@@ -309,7 +309,7 @@ generates BibTeX or plain-text citations:
 ``` r
 
 fred_cite_series("GDPC1", format = "text")
-#> [1] "Federal Reserve Bank of St. Louis. (2026). GDPC1 [GDPC1]. FRED, Federal Reserve Bank of St. Louis. https://fred.stlouisfed.org/series/GDPC1. Accessed 15 December 2026."
+#> [1] "Federal Reserve Bank of St. Louis. (2026). GDPC1 [GDPC1]. FRED, Federal Reserve Bank of St. Louis. https://fred.stlouisfed.org/series/GDPC1. Accessed 20 December 2026."
 ```
 
 ## Caching

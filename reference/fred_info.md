@@ -22,6 +22,8 @@ A data frame with one row containing series metadata.
 ## See also
 
 Other series:
+[`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md),
+[`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.md),
 [`fred_search()`](https://charlescoverdale.github.io/fred/reference/fred_search.md),
 [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md),
 [`fred_updates()`](https://charlescoverdale.github.io/fred/reference/fred_updates.md),

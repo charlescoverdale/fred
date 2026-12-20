@@ -22,6 +22,8 @@ A data frame of recently updated series.
 
 Other series:
 [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.md),
+[`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md),
+[`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.md),
 [`fred_search()`](https://charlescoverdale.github.io/fred/reference/fred_search.md),
 [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md),
 [`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md)

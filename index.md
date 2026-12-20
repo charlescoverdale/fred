@@ -89,11 +89,12 @@ but it hasn’t been updated since August 2021.
 - **Fewer dependencies** - **fred** depends on 3 third-party packages
   (`cli`, `httr2`, `tools`) plus base R. fredr pulls in `httr`,
   `jsonlite`, `rlang`, `tibble`, and `purrr`.
-- **Research-grade infrastructure** - offline catalogue of ~50 popular
-  series, NBER recession reference dates, FOMC meeting reference dates,
-  vintage revision summaries, BibTeX/YAML reproducibility helpers, and a
-  default [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
-  method with NBER recession shading.
+- **Research-grade infrastructure** - the FRED-MD and FRED-QD research
+  databases at any vintage, offline catalogue of ~50 popular series,
+  NBER recession reference dates, FOMC meeting reference dates, vintage
+  revision summaries, BibTeX/YAML reproducibility helpers, and a default
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) method with
+  NBER recession shading.
 - **Actively maintained** - fredr has had no updates since August 2021.
 
 ## Installation
@@ -109,10 +110,13 @@ devtools::install_github("charlescoverdale/fred")
 
 ## API key (required)
 
-**You need a free API key to use this package.** The FRED API requires
-authentication so the St. Louis Fed can manage server load - but the key
-is completely free and takes about two minutes to set up. You only need
-to do this once.
+**You need a free API key for everything except
+[`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md)
+and
+[`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.md).**
+The FRED API requires authentication so the St. Louis Fed can manage
+server load - but the key is completely free and takes about two minutes
+to set up. You only need to do this once.
 
 ### Step 1: Create a FRED account
 
@@ -426,6 +430,37 @@ and revision studies. They cache separately from the default
 (latest-vintage) cache, so calling `fred_series("GDP")` and
 `fred_as_of("GDP", "2020-03-01")` keep distinct cache entries.
 
+### FRED-MD and FRED-QD (no API key needed)
+
+[FRED-MD and
+FRED-QD](https://www.stlouisfed.org/research/economists/mccracken/fred-databases)
+are McCracken and Ng’s monthly (about 125 series) and quarterly (about
+245 series) panels of US macro data, the standard inputs for factor
+models and macro forecasting. They come from the St. Louis Fed website
+rather than the API, so they work without an API key.
+
+``` r
+
+# Latest vintage, as published
+md <- fred_md()
+
+# Each series transformed to stationarity by its code, ready for a factor model
+x <- fred_md(transform = TRUE)
+
+# The database as it stood in April 2020, for a pseudo-real-time backtest
+md_2020 <- fred_md(vintage = "2020-04")
+
+# Quarterly database, long format
+qd <- fred_qd(format = "long")
+
+# Transformation codes, named by series
+attr(md, "fred_query")$tcode
+```
+
+Vintages go back to August 1999 (FRED-MD) and May 2018 (FRED-QD). Past
+years come from zip archives of 20 to 50 MB, downloaded once and kept in
+the cache.
+
 ### Inspect the local cache
 
 ``` r
@@ -554,6 +589,13 @@ fred_vintage_revisions("GDPC1", from = "2018-01-01")
 | [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md) | Fetch observations for one or more series (long or wide) |
 | [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.md) | Get series metadata |
 | [`fred_request()`](https://charlescoverdale.github.io/fred/reference/fred_request.md) | Raw API request (power users) |
+
+**Research databases (no API key)**
+
+| Function | Description |
+|----|----|
+| [`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md) | FRED-MD monthly database, any vintage since 1999-08, optional stationarity transforms |
+| [`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.md) | FRED-QD quarterly database, any vintage since 2018-05 |
 
 **Real-time and vintages (ALFRED)**
 

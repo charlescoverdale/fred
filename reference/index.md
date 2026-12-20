@@ -28,6 +28,15 @@ Real-time and vintage data via ALFRED
 - [`fred_vintage_revisions()`](https://charlescoverdale.github.io/fred/reference/fred_vintage_revisions.md)
   : Summarise revision behaviour for a FRED series
 
+## FRED-MD and FRED-QD
+
+McCracken and Ng’s research databases, any vintage, no API key
+
+- [`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md)
+  : FRED-MD monthly database for macroeconomic research
+- [`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.md)
+  : FRED-QD quarterly database for macroeconomic research
+
 ## Discoverability
 
 Find series and browse the FRED structure

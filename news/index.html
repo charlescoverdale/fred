@@ -41,6 +41,12 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="fred-development-version">fred (development version)<a class="anchor" aria-label="anchor" href="#fred-development-version"></a></h2>
 <div class="section level3">
+<h3 id="fred-md-and-fred-qd-development-version">FRED-MD and FRED-QD<a class="anchor" aria-label="anchor" href="#fred-md-and-fred-qd-development-version"></a></h3>
+<p><code><a href="../reference/fred_md.html">fred_md()</a></code> and <code><a href="../reference/fred_qd.html">fred_qd()</a></code> download McCracken and Ng’s monthly and quarterly databases for macroeconomic research from the St. Louis Fed website. No API key is needed. Any vintage can be requested, back to August 1999 for FRED-MD and May 2018 for FRED-QD, for pseudo-real-time forecasting; vintages from past years come from zip archives that are downloaded once and cached. <code>transform = TRUE</code> applies each series’ transformation code as the authors’ MATLAB code does; on the November 2026 vintages the result is identical to <code>BVAR::fred_transform()</code>. FRED-QD dates are moved to the first day of the quarter, so they join with <code><a href="../reference/fred_series.html">fred_series()</a></code> output.</p>
+<p>The latest vintage is read from the list of files on the St. Louis Fed page, not from the site’s <code>current.csv</code>, which on 2026-12-20 still held the October 2025 vintage.</p>
+<p>Wide results with more than 20 columns now print only their first 8 columns and 10 rows, and <code><a href="../reference/fred_manifest.html">fred_manifest()</a></code> records the dataset and source file of FRED-MD and FRED-QD results.</p>
+</div>
+<div class="section level3">
 <h3 id="stalled-requests-no-longer-hang-the-session-development-version">Stalled requests no longer hang the session<a class="anchor" aria-label="anchor" href="#stalled-requests-no-longer-hang-the-session-development-version"></a></h3>
 <p><code><a href="../reference/fred_request.html">fred_request()</a></code>, and every function built on it, set no HTTP timeout, so a FRED server that accepted the connection and then stalled hung the R session indefinitely (and would hang a CRAN check). Requests now give up if the connection takes over 20 seconds to open or the transfer stalls for 60 seconds, and report the usual “Failed to connect to the FRED API” error. Slow but progressing downloads are unaffected.</p>
 </div>
