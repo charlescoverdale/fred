@@ -1,7 +1,33 @@
+# The files in the cache folder that this package wrote. The default folder
+# is the package's own. A folder set with options(fred.cache_dir = ) may
+# also hold the user's work, so there only files with the names this package
+# gives them count.
+.fred_cache_files <- function(dir) {
+  files <- list.files(dir, full.names = TRUE)
+  own <- tools::R_user_dir("fred", "cache")
+  if (normalizePath(dir, mustWork = FALSE) == normalizePath(own, mustWork = FALSE)) {
+    return(files)
+  }
+  pattern <- paste0(
+    "^(obs_.+_(lin|chg|ch1|pch|pc1|pca|cch|cca|",
+    "log)(_.*)?\\.rds|fred_(db_index|md_.+|qd_.+)\\.rds|",
+    ".*fred-(md|qd).*\\.zip)$"
+  )
+  files[grepl(pattern, basename(files)) & !dir.exists(files)]
+}
+
+# How many other files and folders are in the cache folder.
+.fred_cache_others <- function(dir) {
+  length(setdiff(list.files(dir), basename(.fred_cache_files(dir))))
+}
+
 #' Clear the fred cache
 #'
 #' Deletes all locally cached FRED data files. The next call to any data
 #' function will re-download from the FRED API.
+#'
+#' In a folder set with `options(fred.cache_dir = )`, only files that fred
+#' downloaded are deleted. Anything else there is left alone.
 #'
 #' @return Invisible `NULL`.
 #'
@@ -9,16 +35,20 @@
 #' @export
 #' @examples
 #' \donttest{
-#' op <- options(fred.cache_dir = tempdir())
+#' op <- options(fred.cache_dir = file.path(tempdir(), "fred"))
 #' clear_cache()
 #' options(op)
 #' }
 clear_cache <- function() {
   cache_dir <- fred_cache_dir()
   if (dir.exists(cache_dir)) {
-    files <- list.files(cache_dir, full.names = TRUE)
+    files <- .fred_cache_files(cache_dir)
+    others <- .fred_cache_others(cache_dir)
     if (length(files)) unlink(files, recursive = TRUE)
     cli::cli_inform("Cache cleared.")
+    if (others > 0L) {
+      cli::cli_inform("Left {others} other file{?s} or folder{?s} there alone.")
+    }
   } else {
     cli::cli_inform("No cache to clear.")
   }
@@ -41,7 +71,7 @@ clear_cache <- function() {
 #' @export
 #' @examples
 #' \donttest{
-#' op <- options(fred.cache_dir = tempdir())
+#' op <- options(fred.cache_dir = file.path(tempdir(), "fred"))
 #' fred_cache_info()
 #' options(op)
 #' }
@@ -62,7 +92,7 @@ fred_cache_info <- function() {
       files = empty_files
     ))
   }
-  paths <- list.files(cache_dir, full.names = TRUE)
+  paths <- .fred_cache_files(cache_dir)
   if (length(paths) == 0L) {
     return(list(
       dir = cache_dir,

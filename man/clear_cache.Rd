@@ -13,9 +13,13 @@ Invisible \code{NULL}.
 Deletes all locally cached FRED data files. The next call to any data
 function will re-download from the FRED API.
 }
+\details{
+In a folder set with \code{options(fred.cache_dir = )}, only files that fred
+downloaded are deleted. Anything else there is left alone.
+}
 \examples{
 \donttest{
-op <- options(fred.cache_dir = tempdir())
+op <- options(fred.cache_dir = file.path(tempdir(), "fred"))
 clear_cache()
 options(op)
 }

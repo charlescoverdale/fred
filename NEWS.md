@@ -1,5 +1,13 @@
 # fred (development version)
 
+## Bug fixes
+
+* `clear_cache()` deletes only files that fred downloaded. If you had
+  pointed `options(fred.cache_dir = )` at a folder that held your own work,
+  it deleted everything in it, including subfolders. The default cache
+  folder was never affected. `fred_cache_info()` counts the same files. The
+  package's tests no longer clear your own cache.
+
 ## FRED-MD and FRED-QD
 
 `fred_md()` and `fred_qd()` download McCracken and Ng's monthly and

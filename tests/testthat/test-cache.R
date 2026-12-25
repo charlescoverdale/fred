@@ -1,4 +1,5 @@
 test_that("clear_cache runs without error", {
+  withr::local_options(fred.cache_dir = withr::local_tempdir())
   expect_no_error(clear_cache())
 })
 

@@ -19,7 +19,7 @@ debugging stale results or deciding whether to call \code{\link[=clear_cache]{cl
 }
 \examples{
 \donttest{
-op <- options(fred.cache_dir = tempdir())
+op <- options(fred.cache_dir = file.path(tempdir(), "fred"))
 fred_cache_info()
 options(op)
 }
