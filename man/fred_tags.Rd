@@ -4,28 +4,37 @@
 \alias{fred_tags}
 \title{List or search FRED tags}
 \usage{
-fred_tags(query = NULL, limit = 1000L)
+fred_tags(query = NULL, limit = Inf)
 }
 \arguments{
 \item{query}{Character. Optional search string to filter tags.}
 
-\item{limit}{Integer. Maximum number of results. Default 1000.}
+\item{limit}{Maximum number of results, those with the most series first.
+Default \code{Inf}: every tag FRED sends, or every match for \code{query}.}
 }
 \value{
 A data frame of tags with columns including \code{name},
-\code{group_id}, \code{notes}, \code{popularity}, and \code{series_count}.
+\code{group_id}, \code{notes}, \code{popularity}, and \code{series_count}, with the largest
+\code{series_count} first.
 }
 \description{
 Returns FRED tags, optionally filtered by a search query. Tags are
 keywords used to categorise series (e.g. "gdp", "monthly", "usa",
 "seasonally adjusted").
 }
+\details{
+FRED's replies are not quite the same from one call to the next: counts of
+series move by a fraction of a percent, and a long list can lack a few tags
+(about 1\%) that another call has. Lists of series do not have this problem.
+}
 \examples{
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  fred_tags()
   fred_tags("inflation")
+
+  # The 20 tags with the most series
+  fred_tags(limit = 20)
 })
 options(op)
 }

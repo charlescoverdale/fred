@@ -208,38 +208,20 @@ fred_db <- function(db, vintage, transform, format, cache) {
 #' matching browser fingerprint, so keep the package's own user agent.
 #' @noRd
 .fred_db_fetch <- function(url) {
-  req <- httr2::request(url)
-  req <- httr2::req_user_agent(req, fred_user_agent)
-  req <- httr2::req_retry(
-    req,
-    max_tries = 3L,
-    is_transient = function(resp) httr2::resp_status(resp) %in% c(429L, 503L),
-    backoff = ~ 5
-  )
-  req <- httr2::req_options(
-    req,
-    connecttimeout = 20L,
-    low_speed_limit = 1L,
-    low_speed_time = 60L
-  )
-  req <- httr2::req_error(req, is_error = function(resp) FALSE)
-
-  resp <- tryCatch(
-    httr2::req_perform(req),
-    error = function(e) {
-      cli::cli_abort(c(
-        "Failed to reach the St. Louis Fed website.",
-        "i" = "Check your internet connection or try again later.",
-        "i" = "Original error: {conditionMessage(e)}"
-      ))
-    }
-  )
+  resp <- fred_perform(httr2::request(url), "the St. Louis Fed website")
   status <- httr2::resp_status(resp)
   if (status >= 400L) {
+    kind <- if (status %in% c(404L, 410L)) "fred_error_not_found" else "fred_error_upstream"
     cli::cli_abort(c(
       "The St. Louis Fed website returned HTTP {status}.",
       "i" = "URL: {.url {url}}"
-    ))
+    ), class = c(kind, "fred_error"), call = NULL)
+  }
+  if (!httr2::resp_has_body(resp)) {
+    cli::cli_abort(c(
+      "The St. Louis Fed website sent an empty reply. Try again later.",
+      "i" = "URL: {.url {url}}"
+    ), class = c("fred_error_upstream", "fred_error"), call = NULL)
   }
   httr2::resp_body_raw(resp)
 }
@@ -251,12 +233,8 @@ fred_db <- function(db, vintage, transform, format, cache) {
 #' month.
 #' @noRd
 .fred_db_index <- function(cache = TRUE) {
-  cache_dir <- fred_cache_dir()
-  cache_file <- file.path(cache_dir, "fred_db_index.rds")
-  if (isTRUE(cache) && file.exists(cache_file)) {
-    age <- difftime(Sys.time(), file.info(cache_file)$mtime, units = "hours")
-    if (as.numeric(age) < fred_cache_ttl()) return(readRDS(cache_file))
-  }
+  hit <- fred_cache_read("fred_db_index", cache)
+  if (!is.null(hit)) return(hit)
 
   page <- rawToChar(.fred_db_fetch(fred_db_page))
   idx <- .fred_db_parse_index(page)
@@ -265,12 +243,9 @@ fred_db <- function(db, vintage, transform, format, cache) {
       "Found no FRED-MD or FRED-QD files on the St. Louis Fed page.",
       "i" = "The page may have changed: {.url {fred_db_page}}",
       "i" = "Please report this at {.url https://github.com/charlescoverdale/fred/issues}."
-    ))
+    ), class = c("fred_error_upstream", "fred_error"), call = NULL)
   }
-  if (isTRUE(cache)) {
-    dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
-    saveRDS(idx, cache_file)
-  }
+  if (isTRUE(cache)) fred_cache_write(idx, "fred_db_index")
   idx
 }
 
@@ -373,11 +348,9 @@ fred_db <- function(db, vintage, transform, format, cache) {
 #' Read a vintage, from the cache or the website, and parse it
 #' @noRd
 .fred_db_load <- function(db, src, cache) {
-  cache_dir <- fred_cache_dir()
-  cache_file <- file.path(cache_dir, sprintf(
-    "fred_%s_%s%s.rds", db, src$vintage, if (isTRUE(src$rev)) "_rev" else ""
-  ))
-  if (isTRUE(cache) && file.exists(cache_file)) return(readRDS(cache_file))
+  key <- sprintf("fred_%s_%s%s", db, src$vintage, if (isTRUE(src$rev)) "_rev" else "")
+  hit <- fred_cache_read(key, cache, ttl = Inf)
+  if (!is.null(hit)) return(hit)
 
   if (isTRUE(src$zip)) {
     lines <- .fred_db_from_zip(src, cache)
@@ -386,10 +359,7 @@ fred_db <- function(db, vintage, transform, format, cache) {
   }
   parsed <- .fred_db_parse(lines, db)
 
-  if (isTRUE(cache)) {
-    dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
-    saveRDS(parsed, cache_file)
-  }
+  if (isTRUE(cache)) fred_cache_write(parsed, key)
   parsed
 }
 
@@ -404,7 +374,8 @@ fred_db <- function(db, vintage, transform, format, cache) {
 #' Extract one vintage from a historical zip archive
 #'
 #' Member names vary between archives: `2015-01.csv`, `FRED-MD_2025m12.csv`,
-#' `FRED-MD-2025m08.csv`, `FRED-QD_2018m05.csv`, sometimes inside a folder.
+#' `FRED-MD-2025m08.csv`, `FRED-QD_2018m05.csv`, `FRED-QD_2019m1.csv`,
+#' sometimes inside a folder.
 #' @noRd
 .fred_db_from_zip <- function(src, cache) {
   name <- basename(sub("[?#].*$", "", src$url))
@@ -420,6 +391,12 @@ fred_db <- function(db, vintage, transform, format, cache) {
       " " = if (isTRUE(cache)) "It is kept in the cache, so this happens once."
     ))
     body <- .fred_db_fetch(src$url)
+    if (!identical(body[1:2], charToRaw("PK"))) {
+      cli::cli_abort(c(
+        "The St. Louis Fed website did not send a zip archive. Try again later.",
+        "i" = "URL: {.url {src$url}}"
+      ), class = c("fred_error_upstream", "fred_error"), call = NULL)
+    }
     dir.create(dirname(zipfile), recursive = TRUE, showWarnings = FALSE)
     # Write to a temporary name first so an interrupted download never
     # leaves a broken archive in the cache.
@@ -428,9 +405,18 @@ fred_db <- function(db, vintage, transform, format, cache) {
     file.rename(partial, zipfile)
   }
 
-  members <- utils::unzip(zipfile, list = TRUE)$Name
+  members <- tryCatch(
+    utils::unzip(zipfile, list = TRUE)$Name,
+    error = function(e) {
+      unlink(zipfile)
+      cli::cli_abort(c(
+        "The archive {.file {name}} is damaged, and has been deleted.",
+        "i" = "Try again to download a new copy."
+      ), class = c("fred_error_upstream", "fred_error"), call = NULL)
+    }
+  )
   yyyy <- substr(src$vintage, 1L, 4L)
-  mm <- substr(src$vintage, 6L, 7L)
+  mm <- sub("^0", "0?", substr(src$vintage, 6L, 7L))
   pattern <- sprintf("(^|[^0-9])%s[-m]%s\\.csv$", yyyy, mm)
   hit <- grep(pattern, members, value = TRUE)
   if (length(hit) == 0L) {

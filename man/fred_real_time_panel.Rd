@@ -18,28 +18,36 @@ fred_real_time_panel(
 \arguments{
 \item{series_id}{Character. One or more FRED series IDs.}
 
-\item{vintages}{Character or Date vector. Vintage dates to fetch.}
+\item{vintages}{Character or Date vector. Vintage dates to fetch. They need
+not be release dates.}
 
 \item{from, to}{Optional observation date range.}
 
 \item{units}{Character. Raw FRED units code. Default \code{"lin"}.}
 
 \item{frequency, aggregation}{Optional frequency aggregation arguments
-(see \code{\link[=fred_series]{fred_series()}}).}
+(see \code{\link[=fred_series]{fred_series()}}). With \code{frequency}, FRED is asked once for each
+vintage.}
 
 \item{cache}{Logical. Cache results locally for 24 hours (see the
 \code{cache} argument of \code{\link[=fred_series]{fred_series()}}). Default \code{TRUE}.}
 }
 \value{
 A \code{fred_tbl} with columns \code{date}, \code{series_id}, \code{value},
-\code{realtime_start}, \code{realtime_end}.
+\code{vintage_date}, \code{realtime_start} and \code{realtime_end}. \code{vintage_date} says
+which snapshot a row belongs to; the last two repeat it, as in
+\code{\link[=fred_as_of]{fred_as_of()}}.
 }
 \description{
-Returns the values that were available on each of a chosen set of
-vintage dates. This is the FRED API's \code{vintage_dates} parameter:
-instead of asking for every revision (potentially huge), you ask for
-only the snapshots you care about, e.g. quarterly vintages aligned to
-GDP release dates.
+Returns the series as it stood on each of a chosen set of dates: the same
+as calling \code{\link[=fred_as_of]{fred_as_of()}} once for each date and stacking the results.
+Instead of asking for every revision (potentially huge), you ask for only
+the snapshots you care about, e.g. quarterly vintages aligned to GDP
+release dates.
+}
+\details{
+Every snapshot is complete. An observation that was the same on two of the
+dates appears twice, once for each.
 }
 \examples{
 \donttest{
@@ -47,8 +55,8 @@ op <- options(fred.cache_dir = tempdir())
 try({
   # GDP as published at three quarterly snapshots
   gdp_panel <- fred_real_time_panel(
-  "GDP",
-  vintages = c("2023-04-30", "2023-07-31", "2023-10-31")
+    "GDP",
+    vintages = c("2023-04-30", "2023-07-31", "2023-10-31")
   )
 })
 options(op)

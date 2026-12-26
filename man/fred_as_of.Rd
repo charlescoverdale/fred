@@ -22,7 +22,9 @@ fred_as_of(
 
 \item{from, to}{Optional observation date range.}
 
-\item{units}{Character. Raw FRED units code. Default \code{"lin"}.}
+\item{units}{Character. Raw FRED units code. Default \code{"lin"} (levels). See
+\code{\link[=fred_series]{fred_series()}} for the codes. Growth rates use only the data of the same
+vintage.}
 
 \item{frequency, aggregation}{Optional frequency aggregation arguments
 (see \code{\link[=fred_series]{fred_series()}}).}
@@ -32,20 +34,20 @@ fred_as_of(
 }
 \value{
 A \code{fred_tbl} with columns \code{date}, \code{series_id}, \code{value},
-\code{realtime_start}, \code{realtime_end}.
+\code{realtime_start}, \code{realtime_end}. The last two both hold the vintage
+date.
 }
 \description{
 Returns the values that were available in FRED on \code{date}, before any
-subsequent revisions. This is the standard real-time data access pattern:
-set \code{realtime_start = realtime_end = date}. Useful for backtesting
-forecasting models against the data that was actually available at the
-time, not the revised series we see today.
+subsequent revisions. This is the standard real-time data access pattern.
+Useful for backtesting forecasting models against the data that was
+actually available at the time, not the revised series we see today.
 }
 \details{
-Underneath, this calls the \code{series/observations} endpoint with the
-realtime parameters set. Results are cached separately from the
-default (latest-vintage) cache, so calling \code{fred_series("GDP")} and
-\code{fred_as_of("GDP", "2020-01-15")} keep distinct cache entries.
+A date between two releases gives the series as the earlier one left it.
+Dates before FRED's archive of a series begins are an error; see
+\code{\link[=fred_vintages]{fred_vintages()}}. Results are cached separately from the latest vintage,
+so \code{fred_series("GDP")} and \code{fred_as_of("GDP", "2020-01-15")} never mix.
 }
 \examples{
 \donttest{

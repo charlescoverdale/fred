@@ -1,5 +1,5 @@
 test_that("fred_category returns expected structure", {
-  skip_if(Sys.getenv("FRED_API_KEY") == "", "FRED_API_KEY not set")
+  skip_without_key()
 
   df <- fred_category()
   expect_s3_class(df, "data.frame")
@@ -8,7 +8,7 @@ test_that("fred_category returns expected structure", {
 })
 
 test_that("fred_category_children returns expected structure", {
-  skip_if(Sys.getenv("FRED_API_KEY") == "", "FRED_API_KEY not set")
+  skip_without_key()
 
   df <- fred_category_children()
   expect_s3_class(df, "data.frame")
@@ -17,7 +17,7 @@ test_that("fred_category_children returns expected structure", {
 })
 
 test_that("fred_category_series returns expected structure", {
-  skip_if(Sys.getenv("FRED_API_KEY") == "", "FRED_API_KEY not set")
+  skip_without_key()
 
   df <- fred_category_series(32992)
   expect_s3_class(df, "data.frame")

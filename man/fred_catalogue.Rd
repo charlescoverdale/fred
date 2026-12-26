@@ -13,11 +13,17 @@ fred_catalogue(category = NULL, query = NULL)
 \code{"Government & Fiscal"}. Multiple categories may be passed.}
 
 \item{query}{Character. Optional free-text filter (e.g. \code{"unemployment"},
-\code{"mortgage"}).}
+\code{"mortgage"}).
+
+Titles and units were copied from FRED on 26 December 2026. FRED changes them
+now and then, for instance when an index gets a new base year; \code{\link[=fred_info]{fred_info()}}
+gives them as they are now.}
 }
 \value{
 A \code{fred_tbl} (a \code{data.frame} subclass) with columns \code{id}, \code{title},
-\code{frequency}, \code{units}, \code{category}, \code{description}.
+\code{frequency} (\code{"D"}, \code{"W"}, \code{"M"}, \code{"Q"} or \code{"A"}), \code{units},
+\code{seasonal_adjustment} (\code{"SA"} adjusted, \code{"SAAR"} adjusted and at an annual
+rate, \code{"NSA"} not adjusted), \code{category} and \code{description}.
 }
 \description{
 Returns a data frame of around 50 of the most widely used FRED series

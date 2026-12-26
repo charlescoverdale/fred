@@ -1,0 +1,108 @@
+---
+title: "Working with several series at once"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Working with several series at once}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+source("setup.R")
+```
+
+How to fetch several series, put them on the same frequency, and plot them. The
+results below were downloaded on `r day(Sys.Date())`.
+
+## One call, several series
+
+```{r panel}
+library(fred)
+
+panel <- fred_series(c("GDPC1", "UNRATE", "CPIAUCSL"), from = "2000-01-01")
+head(panel, 3)
+table(panel$series_id)
+```
+
+The long format has a row for each value, one series after another. If FRED does not have one of the
+series, the call stops and says which.
+
+With `transform`, FRED does the arithmetic. It applies to every series in the
+call:
+
+```{r growth, fig.alt = "Line chart of US real GDP growth and CPI inflation since 2000, in percent on a year earlier, with recessions shaded."}
+growth <- fred_series(c("GDPC1", "CPIAUCSL"), from = "2000-01-01",
+                      transform = "yoy_pct")
+plot(growth, main = "US real GDP growth and CPI inflation", ylab = "% on a year earlier")
+```
+
+## Series of different frequencies
+
+In the wide format each date has one row. GDP is quarterly and unemployment
+monthly, so two months in three have no GDP:
+
+```{r mixed}
+mixed <- fred_series(c("GDPC1", "UNRATE"), from = "2025-01-01", format = "wide")
+head(mixed, 5)
+```
+
+To compare them, move both to the lower frequency. FRED can do it:
+
+```{r quarterly}
+quarterly <- fred_series(c("GDPC1", "UNRATE"), from = "2025-01-01",
+                         frequency = "q", format = "wide")
+head(quarterly, 4)
+```
+
+or `fred_aggregate()` can, on data you already have:
+
+```{r aggregate}
+monthly <- fred_series("UNRATE", from = "2025-01-01")
+head(fred_aggregate(monthly, fun = "mean", by = "quarter"), 4)
+```
+
+FRED rounds its averages to the precision of the series, and this function does
+not. The two also differ on a quarter that is not complete: FRED leaves it
+missing, and `fred_aggregate()` averages the months there are.
+
+Going the other way, `fred_interpolate(by = "month")` turns a quarterly series
+into a monthly one by drawing a straight line between the values. Those months
+are estimates, not data.
+
+## Wide data for a regression or a scatter plot
+
+Monthly changes in unemployment and participation since 2000, leaving out 2020:
+
+```{r regression}
+wide <- fred_series(c("UNRATE", "CIVPART"), from = "2000-01-01",
+                    transform = "change", format = "wide")
+wide <- wide[format(wide$date, "%Y") != "2020", ]
+round(coef(lm(UNRATE ~ CIVPART, data = wide)), 2)
+```
+
+```{r regression-numbers, include = FALSE}
+slope <- coef(lm(UNRATE ~ CIVPART, data = wide))[["CIVPART"]]
+stopifnot(slope > 0)
+```
+
+In a month when participation rises by a point, unemployment rises by
+`r two(slope)` points on average. One reason is that people who start to look
+for work count as unemployed until they find it.
+
+## Plots
+
+`plot()` takes long or wide data and shades recessions. `recessions = FALSE`
+leaves the shading out, and `col` sets the colours:
+
+```{r labour-plot, fig.alt = "Line chart of the US participation rate and the share of adults in work since 2000, in percent, with recessions shaded."}
+labour <- fred_series(c("CIVPART", "EMRATIO"), from = "2000-01-01", format = "wide")
+plot(labour, main = "Participation and employment", ylab = "% of adults",
+     col = c("#1f5c99", "#c4442f"))
+```
+
+## Next
+
+- `vignette("inflation-revisions")`: how much inflation figures change after
+  they are published.
+- `vignette("nowcasting-with-fred")`: testing a forecast on the data there were
+  at the time.

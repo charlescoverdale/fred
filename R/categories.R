@@ -10,7 +10,8 @@
 #'
 #' @param category_id Integer. The category ID. Default `0` (root).
 #'
-#' @return A data frame with category metadata.
+#' @return A data frame with one row: `id`, `name` and `parent_id`. The root is
+#'   its own parent.
 #'
 #' @family categories
 #' @export
@@ -27,9 +28,10 @@
 #' options(op)
 #' }
 fred_category <- function(category_id = 0L) {
-  resp <- fred_request("category", category_id = as.integer(category_id))
-  new_fred_tbl(list_to_df(resp[["categories"]]), query = list(
-    endpoint = "category", category_id = as.integer(category_id)
+  category_id <- check_id(category_id, "category_id")
+  resp <- fred_request("category", category_id = category_id)
+  new_fred_tbl(list_to_df(resp[["categories"]], fred_cols$category), query = list(
+    endpoint = "category", category_id = category_id
   ))
 }
 
@@ -40,7 +42,8 @@ fred_category <- function(category_id = 0L) {
 #'
 #' @param category_id Integer. The parent category ID. Default `0` (root).
 #'
-#' @return A data frame of child categories.
+#' @return A data frame of child categories: `id`, `name` and `parent_id`. It
+#'   has no rows if the category has no children.
 #'
 #' @family categories
 #' @export
@@ -54,22 +57,25 @@ fred_category <- function(category_id = 0L) {
 #' options(op)
 #' }
 fred_category_children <- function(category_id = 0L) {
-  resp <- fred_request("category/children", category_id = as.integer(category_id))
-  new_fred_tbl(list_to_df(resp[["categories"]]), query = list(
-    endpoint = "category/children", category_id = as.integer(category_id)
+  category_id <- check_id(category_id, "category_id")
+  resp <- fred_request("category/children", category_id = category_id)
+  new_fred_tbl(list_to_df(resp[["categories"]], fred_cols$category), query = list(
+    endpoint = "category/children", category_id = category_id
   ))
 }
 
 
 #' List series in a category
 #'
-#' Returns all series belonging to a given category. Automatically paginates
-#' through all results.
+#' Returns the series that sit directly in a category. Series in its child
+#' categories are not included; find those with [fred_category_children()].
 #'
 #' @param category_id Integer. The category ID.
-#' @param limit Integer. Maximum number of results to return. Default 1000.
+#' @param limit Maximum number of results to return, in order of series ID.
+#'   Default `Inf`: every series, however many pages FRED needs.
 #'
-#' @return A data frame of series metadata.
+#' @return A data frame of series metadata, one row per series, with the
+#'   columns of [fred_info()].
 #'
 #' @family categories
 #' @export
@@ -77,18 +83,18 @@ fred_category_children <- function(category_id = 0L) {
 #' \donttest{
 #' op <- options(fred.cache_dir = tempdir())
 #' try({
-#'   fred_category_series(32992)
+#'   # Series on real GDP and its components (category 106)
+#'   fred_category_series(106, limit = 20)
 #' })
 #' options(op)
 #' }
-fred_category_series <- function(category_id, limit = 1000L) {
-  items <- fred_fetch_all(
-    "category/series",
-    result_key = "seriess",
-    page_limit = min(as.integer(limit), 1000L),
-    category_id = as.integer(category_id)
-  )
-  new_fred_tbl(list_to_df(items), query = list(
-    endpoint = "category/series", category_id = as.integer(category_id)
+fred_category_series <- function(category_id, limit = Inf) {
+  category_id <- check_id(category_id, "category_id")
+  items <- fred_fetch_all("category/series", "seriess", category_id = category_id,
+                          order_by = "series_id", limit = check_limit(limit))
+  # FRED answers an unknown category with an empty list
+  if (!length(items)) fred_request("category", category_id = category_id)
+  new_fred_tbl(list_to_df(items, fred_cols$series), query = list(
+    endpoint = "category/series", category_id = category_id
   ))
 }

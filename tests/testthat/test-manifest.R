@@ -81,7 +81,7 @@ test_that("fred_vintage_revisions validates inputs", {
 })
 
 test_that("fred_vintage_revisions returns expected structure (live)", {
-  skip_if(Sys.getenv("FRED_API_KEY") == "", "FRED_API_KEY not set")
+  skip_without_key()
   withr::with_options(list(fred.cache_dir = tempdir()), {
     rev <- fred_vintage_revisions("GDPC1", from = "2020-01-01")
     expect_s3_class(rev, "fred_tbl")
@@ -91,4 +91,48 @@ test_that("fred_vintage_revisions returns expected structure (live)", {
                     names(rev)))
     expect_gt(nrow(rev), 0L)
   })
+})
+
+test_that("a hash depends on the data alone, and on all of them", {
+  x <- data.frame(date = as.Date(c("2024-01-01", "2024-04-01")), series_id = "GDPC1",
+                  value = c(100, NA))
+  # The text that is hashed, written out by hand
+  file <- withr::local_tempfile()
+  writeBin(charToRaw(paste0("column date\n2024-01-01\n2024-04-01\ncolumn series_id\n",
+                            "GDPC1\nGDPC1\ncolumn value\n100\nNA\n")), file)
+  expect_equal(.fred_hash_object(x), unname(tools::md5sum(file)))
+  expect_equal(.fred_hash_object(new_fred_tbl(x, query = list(units = "lin"))), .fred_hash_object(x))
+  for (change in list(list(1L, 3L, 100.001), list(2L, 3L, 0), list(1L, 2L, "GDP"))) {
+    y <- x
+    y[change[[1L]], change[[2L]]] <- change[[3L]]
+    expect_false(.fred_hash_object(y) == .fred_hash_object(x))
+  }
+  expect_false(.fred_hash_object(x[2:1, ]) == .fred_hash_object(x))
+})
+
+test_that("a name that YAML would misread is quoted", {
+  m <- fred_manifest("real gdp: 2024" = make_tbl(), no = make_tbl())
+  expect_match(m, 'name: "real gdp: 2024"', fixed = TRUE)
+  expect_match(m, 'name: "no"', fixed = TRUE)
+})
+
+test_that("revisions are measured from the first number published", {
+  local_archive("GDPC1", gdp_archive)
+  r <- fred_vintage_revisions("GDPC1", from = "2022-01-01")
+  expect_equal(r$n_vintages, c(4L, 3L, 1L))
+  expect_equal(r$first_value, c(19735.895, 19681.682, 20021.721))
+  expect_equal(r$final_value, c(19924.088, 19895.271, 20021.721))
+  expect_equal(r$revision_total, c(188.193, 213.589, 0))
+  expect_equal(r$revision_total_pct, 100 * c(188.193, 213.589, 0) / r$first_value)
+  expect_equal(r$revision_mean, c(188.193 / 3, 213.589 / 2, NA))
+  expect_equal(r$revision_sd, c(sd(c(-4.776, -3.201, 196.170)), sd(c(17.783, 195.806)), NA))
+  expect_equal(r$days_to_final, c(154L, 63L, 0L))
+})
+
+test_that("the size of a revision to a negative number has the right sign", {
+  local_archive("X", data.frame(date = "2020-04-01", value = c(-32.9, -31.4),
+                                published = c("2020-07-30", "2020-09-30"),
+                                replaced = c("2020-09-30", NA)))
+  r <- quiet(fred_vintage_revisions("X"))
+  expect_equal(r$revision_total_pct, 100 * 1.5 / 32.9)
 })

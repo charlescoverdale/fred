@@ -39,24 +39,16 @@ transform_to_units <- function(transform) {
 
 #' Pivot a long-format observations data frame to wide
 #'
-#' Base R reshape, no tidyr dependency.
-#'
 #' @param df Long data frame with columns date, series_id, value.
+#' @param series_id The series asked for, in order. One with no observations
+#'   still gets a column, of `NA`.
 #' @return Wide data frame keyed on date with one column per series_id.
 #' @noRd
-pivot_to_wide <- function(df) {
-  if (nrow(df) == 0L) {
-    return(data.frame(date = as.Date(character(0L)),
-                      stringsAsFactors = FALSE))
+pivot_to_wide <- function(df, series_id = unique(df$series_id)) {
+  wide <- data.frame(date = sort(unique(df$date)))
+  for (sid in series_id) {
+    one <- df[df$series_id == sid, , drop = FALSE]
+    wide[[sid]] <- one$value[match(wide$date, one$date)]
   }
-  wide <- stats::reshape(
-    df[, c("date", "series_id", "value")],
-    idvar = "date",
-    timevar = "series_id",
-    direction = "wide"
-  )
-  names(wide) <- sub("^value\\.", "", names(wide))
-  rownames(wide) <- NULL
-  wide <- wide[order(wide$date), , drop = FALSE]
   wide
 }

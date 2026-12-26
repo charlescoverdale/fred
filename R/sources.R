@@ -20,9 +20,9 @@
 #' options(op)
 #' }
 fred_sources <- function() {
-  items <- fred_fetch_all("sources", result_key = "sources",
-                          page_limit = 1000L)
-  new_fred_tbl(list_to_df(items), query = list(endpoint = "sources"))
+  items <- fred_fetch_all("sources", "sources", order_by = "source_id")
+  new_fred_tbl(list_to_df(items, fred_cols$source),
+               query = list(endpoint = "sources"))
 }
 
 
@@ -30,7 +30,7 @@ fred_sources <- function() {
 #'
 #' Returns all releases published by a given data source.
 #'
-#' @param source_id Integer. The source ID.
+#' @param source_id Integer. The source ID, as in [fred_sources()].
 #'
 #' @return A data frame of releases.
 #'
@@ -46,13 +46,12 @@ fred_sources <- function() {
 #' options(op)
 #' }
 fred_source_releases <- function(source_id) {
-  items <- fred_fetch_all(
-    "source/releases",
-    result_key = "releases",
-    page_limit = 1000L,
-    source_id = as.integer(source_id)
-  )
-  new_fred_tbl(list_to_df(items), query = list(
-    endpoint = "source/releases", source_id = as.integer(source_id)
+  source_id <- check_id(source_id, "source_id")
+  items <- fred_fetch_all("source/releases", "releases", source_id = source_id,
+                          order_by = "release_id")
+  # FRED answers an unknown source with an empty list
+  if (!length(items)) fred_request("source", source_id = source_id)
+  new_fred_tbl(list_to_df(items, fred_cols$release), query = list(
+    endpoint = "source/releases", source_id = source_id
   ))
 }

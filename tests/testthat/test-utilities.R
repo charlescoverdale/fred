@@ -117,3 +117,74 @@ test_that("fred_interpolate validates method", {
   expect_error(fred_interpolate(make_long(), method = "magic"),
                "should be one of")
 })
+
+test_that("weeks start on Monday, across a year end", {
+  # 30 December 2024 is a Monday
+  d <- data.frame(date = as.Date("2024-12-28") + 0:9, series_id = "A", value = 1:10)
+  w <- fred_aggregate(d, fun = "sum", by = "week")
+  expect_equal(format(w$date), c("2024-12-23", "2024-12-30", "2025-01-06"))
+  expect_equal(w$value, c(1 + 2, sum(3:9), 10))
+})
+
+test_that("a period with no values is NA whatever the function", {
+  d <- data.frame(date = as.Date(c("2024-01-05", "2024-01-20", "2024-02-05")),
+                  series_id = "A", value = c(NA, NA, 3))
+  for (fun in c("mean", "sum", "first", "last", "median", "min", "max")) {
+    expect_no_warning(m <- fred_aggregate(d, fun = fun))
+    expect_equal(m$value, c(NA, 3), info = fun)
+  }
+})
+
+test_that("first and last go by date, not by row", {
+  d <- data.frame(date = as.Date(c("2024-01-31", "2024-01-01", "2024-01-15")),
+                  series_id = "A", value = c(31, 1, 15))
+  expect_equal(fred_aggregate(d, "last")$value, 31)
+  expect_equal(fred_aggregate(d, "first")$value, 1)
+})
+
+test_that("series and vintages are aggregated apart", {
+  g <- expand.grid(date = as.Date(c("2024-01-01", "2024-02-01")), series_id = c("B", "A"),
+                   vintage_date = as.Date(c("2024-06-01", "2024-03-01")),
+                   stringsAsFactors = FALSE)
+  g$value <- seq_len(nrow(g))
+  q <- fred_aggregate(g, "sum", "quarter")
+  expect_equal(q$series_id, c("A", "A", "B", "B"))
+  expect_equal(format(q$vintage_date), rep(c("2024-03-01", "2024-06-01"), 2L))
+  expect_equal(q$value, c(7 + 8, 3 + 4, 5 + 6, 1 + 2))
+  expect_error(fred_aggregate(g[setdiff(names(g), "vintage_date")]), "more than one value")
+})
+
+test_that("linear interpolation goes by date", {
+  # 31 days to 1 February, 29 more to 1 March 2024
+  d <- data.frame(date = as.Date(c("2024-01-01", "2024-02-01", "2024-03-01")),
+                  series_id = "A", value = c(0, NA, 60))
+  expect_equal(fred_interpolate(d, "linear")$value, c(0, 31, 60))
+  shuffled <- fred_interpolate(d[c(3, 1, 2), ], "linear")
+  expect_equal(shuffled$value, c(0, 31, 60))
+})
+
+test_that("by adds the months between quarterly observations", {
+  q <- data.frame(date = as.Date(c("2024-01-01", "2024-04-01", "2024-07-01")),
+                  series_id = "Q", value = c(100, 109, 100))
+  m <- fred_interpolate(q, "locf", by = "month")
+  expect_equal(format(m$date, "%m"), sprintf("%02d", 1:7))
+  expect_equal(m$value, c(100, 100, 100, 109, 109, 109, 100))
+  expect_equal(unique(m$series_id), "Q")
+  linear <- fred_interpolate(q, "linear", by = "month")
+  expect_equal(linear$value[2:3], 100 + 9 * c(31, 60) / 91)
+  days <- fred_interpolate(q, "linear", by = "day")
+  expect_equal(nrow(days), 183L)
+})
+
+test_that("empty and all-missing data come back as they went in", {
+  none <- data.frame(date = as.Date(character(0L)), series_id = character(0L), value = numeric(0L))
+  expect_equal(nrow(fred_aggregate(none)), 0L)
+  expect_equal(nrow(fred_interpolate(none, "linear", by = "month")), 0L)
+  gone <- data.frame(date = as.Date("2024-01-01") + 0:1, series_id = "A", value = NA_real_)
+  expect_equal(fred_interpolate(gone, "locf")$value, c(NA_real_, NA_real_))
+})
+
+test_that("dates typed the wrong way round are refused", {
+  d <- data.frame(date = c("01/02/2024", "15/02/2024"), series_id = "A", value = 1:2)
+  expect_error(fred_aggregate(d), "date")
+})

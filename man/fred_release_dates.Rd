@@ -7,14 +7,16 @@
 fred_release_dates(release_id)
 }
 \arguments{
-\item{release_id}{Integer. The release ID.}
+\item{release_id}{Integer. The release ID, as in \code{\link[=fred_releases]{fred_releases()}}.}
 }
 \value{
-A data frame with columns \code{release_id} and \code{date}.
+A data frame with columns \code{release_id} and \code{date} (a \code{Date}),
+earliest first.
 }
 \description{
-Returns the dates on which data for a release were published. Useful for
-understanding the data calendar and when revisions occurred.
+Returns the past dates on which data for a release were published. Useful
+for understanding the data calendar and when revisions occurred. Dates still
+to come are not included.
 }
 \examples{
 \donttest{

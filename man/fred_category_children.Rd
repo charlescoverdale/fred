@@ -10,7 +10,8 @@ fred_category_children(category_id = 0L)
 \item{category_id}{Integer. The parent category ID. Default \code{0} (root).}
 }
 \value{
-A data frame of child categories.
+A data frame of child categories: \code{id}, \code{name} and \code{parent_id}. It
+has no rows if the category has no children.
 }
 \description{
 Returns the child categories for a given parent category.

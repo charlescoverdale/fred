@@ -1,36 +1,23 @@
 # Series observation and metadata functions
 
+#' Coalesce helper (avoids importing magrittr)
 #' @noRd
-fred_cache_dir <- function() {
-  getOption("fred.cache_dir", default = tools::R_user_dir("fred", "cache"))
-}
-
-
-#' Cache lifetime in hours, respecting the fred.cache_ttl option
-#'
-#' FRED series gain observations and are revised with every release, so a
-#' cached copy older than this is fetched again. The default is 24 hours.
-#' @noRd
-fred_cache_ttl <- function() {
-  ttl <- getOption("fred.cache_ttl", default = 24)
-  if (!is.numeric(ttl) || length(ttl) != 1L || is.na(ttl) || ttl < 0) {
-    cli::cli_abort("Option {.code fred.cache_ttl} must be a single non-negative number of hours.")
-  }
-  ttl
-}
+`%||%` <- function(a, b) if (is.null(a)) b else a
 
 
 #' Build a cache key for one observation request
 #'
 #' Backwards compatible with v0.1.x: when realtime/output_type/vintage_dates
 #' are not set, the key matches the old format so existing caches keep
-#' working after upgrade.
+#' working after upgrade. A list of vintage dates goes in as its MD5 sum:
+#' its length, first and last date are the same for many different lists.
 #'
 #' @noRd
 fred_cache_key <- function(sid, units, aggregation, frequency, from, to,
                            realtime_start = NULL, realtime_end = NULL,
                            output_type = NULL, vintage_dates = NULL) {
-  key <- paste0("obs_", sid, "_", units, "_", aggregation,
+  key <- paste0("obs_", utils::URLencode(sid, reserved = TRUE),
+                "_", units, "_", aggregation,
                 if (!is.null(frequency)) paste0("_", frequency),
                 if (!is.null(from)) paste0("_from_", from),
                 if (!is.null(to))   paste0("_to_", to))
@@ -41,88 +28,181 @@ fred_cache_key <- function(sid, units, aggregation, frequency, from, to,
     key <- paste0(key, "_ot", output_type)
   }
   if (!is.null(vintage_dates)) {
-    vd <- if (is.character(vintage_dates) && length(vintage_dates) == 1L) {
-      strsplit(vintage_dates, ",", fixed = TRUE)[[1L]]
-    } else {
-      as.character(vintage_dates)
-    }
-    key <- paste0(key, "_vd", length(vd), "-", vd[1L], "-", vd[length(vd)])
+    vd <- unlist(strsplit(as.character(vintage_dates), ",", fixed = TRUE))
+    key <- paste0(key, "_vd", length(vd), "-", .fred_md5(vd))
   }
   key
 }
 
 
-#' Coalesce helper (avoids importing magrittr)
+#' Check one or more series IDs and return them as FRED writes them
+#'
+#' FRED finds a series whatever the case of its ID, so `"gdp"` works. IDs are
+#' returned in capitals, so that results, column names and cached files do not
+#' depend on how the ID was typed.
 #' @noRd
-`%||%` <- function(a, b) if (is.null(a)) b else a
+check_series_id <- function(series_id, single = FALSE, call = parent.frame()) {
+  if (single && (!is.character(series_id) || length(series_id) != 1L)) {
+    cli::cli_abort("{.arg series_id} must be a single character string.",
+                   call = call)
+  }
+  if (!is.character(series_id) || length(series_id) == 0L || anyNA(series_id) ||
+      !all(nzchar(trimws(series_id)))) {
+    cli::cli_abort("{.arg series_id} must be a non-empty character vector.",
+                   call = call)
+  }
+  unique(toupper(trimws(series_id)))
+}
+
+
+#' Check a single date and return it as "YYYY-MM-DD", or `NULL`
+#' @noRd
+check_date <- function(x, arg, call = parent.frame()) {
+  if (is.null(x)) return(NULL)
+  d <- if (length(x) != 1L || is.na(x)) {
+    NA
+  } else if (inherits(x, "Date")) {
+    x
+  } else if (inherits(x, "POSIXt")) {
+    as.Date(format(x, "%Y-%m-%d"))
+  } else if (is.character(x) && grepl("^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$", trimws(x))) {
+    as.Date(trimws(x), format = "%Y-%m-%d")
+  } else {
+    NA
+  }
+  if (is.na(d)) {
+    cli::cli_abort(c(
+      "{.arg {arg}} must be a single date.",
+      "i" = "Give a {.cls Date} or a {.val YYYY-MM-DD} string that is a real day."
+    ), call = call)
+  }
+  format(d, "%Y-%m-%d")
+}
+
+
+#' Check that `from` is not after `to`
+#' @noRd
+check_range <- function(from, to, call = parent.frame()) {
+  if (!is.null(from) && !is.null(to) && as.Date(from) > as.Date(to)) {
+    cli::cli_abort("{.arg from} ({from}) is after {.arg to} ({to}).", call = call)
+  }
+}
+
+
+#' Check the arguments that every observation function shares
+#' @noRd
+check_choice <- function(x, valid, arg, null = FALSE, call = parent.frame()) {
+  if (null && is.null(x)) return(invisible())
+  if (!is.character(x) || length(x) != 1L || is.na(x) || !x %in% valid) {
+    cli::cli_abort(c("{.arg {arg}} must be one of {.val {valid}}.",
+                     "i" = if (null) "Or {.code NULL} for the series' own frequency."),
+                   call = call)
+  }
+}
+
+fred_units <- c("lin", "chg", "ch1", "pch", "pc1", "pca", "cch", "cca", "log")
+
+check_obs_args <- function(units, aggregation, frequency, call = parent.frame()) {
+  check_choice(units, fred_units, "units", call = call)
+  check_choice(aggregation, c("avg", "sum", "eop"), "aggregation", call = call)
+  check_choice(frequency, c("d", "w", "bw", "m", "q", "sa", "a"), "frequency",
+               null = TRUE, call = call)
+}
+
+
+#' Name the series in an error from FRED
+#'
+#' FRED says only "The series does not exist", which is no help when ten were
+#' asked for.
+#' @noRd
+with_series <- function(sid, expr) {
+  tryCatch(expr, fred_error_not_found = function(e) stop_series(e, sid),
+           fred_error_request = function(e) stop_series(e, sid))
+}
+
+stop_series <- function(e, sid) {
+  detail <- e$detail %||% "FRED gave no reason."
+  no_vintages <- grepl("does not exist in ALFRED", detail, fixed = TRUE)
+  missing <- inherits(e, "fred_error_not_found") && !no_vintages
+  cli::cli_abort(
+    c("FRED could not return series {.val {sid}}.",
+      "x" = if (no_vintages) {
+        "FRED's archive has no copy of it for the dates asked for."
+      } else {
+        "{detail}"
+      },
+      "i" = if (no_vintages) {
+        "{.code fred_vintages(\"{sid}\")} lists the dates it has. Some series, such as {.val SP500}, have none."
+      },
+      "i" = if (missing) {
+        "{.code fred_search(\"{sid}\", type = \"series_id\")} looks for similar IDs."
+      }),
+    class = c(if (no_vintages) "fred_error_no_vintage", class(e)[startsWith(class(e), "fred_error")]),
+    call = NULL, detail = detail
+  )
+}
+
+
+#' Ask FRED for observations, however many there are
+#'
+#' FRED gives at most 100,000 observations in one reply.
+#' @noRd
+fred_observations <- function(sid, ...) {
+  with_series(sid, fred_fetch_all("series/observations", "observations",
+                                  series_id = sid, ..., page_limit = 100000L))
+}
+
+
+#' Turn FRED's text values into numbers; "." means missing
+#' @noRd
+fred_number <- function(x) {
+  x[x == "."] <- NA_character_
+  num <- suppressWarnings(as.numeric(x))
+  odd <- unique(x[is.na(num) & !is.na(x)])
+  if (length(odd)) {
+    cli::cli_abort("FRED sent {length(odd)} value{?s} that {?is/are} not a number: {.val {odd}}.",
+                   class = c("fred_error_upstream", "fred_error"), call = NULL)
+  }
+  num
+}
 
 
 #' Fetch observations for a single FRED series with caching.
 #'
-#' Internal worker shared by `fred_series()` and the vintage helpers.
+#' One value per date: the series as it stands today, or as it stood on one
+#' day in the past (`realtime_start` equal to `realtime_end`).
 #'
 #' @noRd
 fred_obs_one <- function(sid, units = "lin", aggregation = "avg",
                          frequency = NULL, from = NULL, to = NULL,
                          realtime_start = NULL, realtime_end = NULL,
-                         output_type = NULL, vintage_dates = NULL,
                          cache = TRUE) {
-  cache_dir <- fred_cache_dir()
-  cache_key <- fred_cache_key(sid, units, aggregation, frequency, from, to,
-                              realtime_start, realtime_end,
-                              output_type, vintage_dates)
-  cache_file <- file.path(cache_dir, paste0(cache_key, ".rds"))
+  key <- fred_cache_key(sid, units, aggregation, frequency, from, to,
+                        realtime_start, realtime_end)
+  hit <- fred_cache_read(key, cache)
+  if (!is.null(hit)) return(hit)
 
-  if (isTRUE(cache) && file.exists(cache_file)) {
-    age <- difftime(Sys.time(), file.info(cache_file)$mtime, units = "hours")
-    if (as.numeric(age) < fred_cache_ttl()) return(readRDS(cache_file))
-  }
-
-  params <- list(
-    series_id = sid,
-    units = units,
-    aggregation_method = aggregation
+  obs <- fred_observations(
+    sid, units = units, aggregation_method = aggregation,
+    frequency = frequency, observation_start = from, observation_end = to,
+    realtime_start = realtime_start, realtime_end = realtime_end
   )
-  if (!is.null(from))           params$observation_start <- from
-  if (!is.null(to))             params$observation_end   <- to
-  if (!is.null(frequency))      params$frequency         <- frequency
-  if (!is.null(realtime_start)) params$realtime_start    <- realtime_start
-  if (!is.null(realtime_end))   params$realtime_end      <- realtime_end
-  if (!is.null(output_type))    params$output_type       <- output_type
-  if (!is.null(vintage_dates))  params$vintage_dates     <- vintage_dates
-
-  resp <- do.call(fred_request, c(list(endpoint = "series/observations"), params))
-  obs <- resp[["observations"]]
-
-  if (is.null(obs) || length(obs) == 0L) {
-    cli::cli_warn("No observations found for series {.val {sid}}.")
+  if (length(obs) == 0L) {
+    cli::cli_warn("FRED has no observations of {.val {sid}} for the dates asked for.")
     return(NULL)
   }
-
-  has_rt <- !is.null(realtime_start) || !is.null(realtime_end) ||
-            !is.null(output_type) || !is.null(vintage_dates)
 
   df <- data.frame(
     date = as.Date(vapply(obs, `[[`, character(1L), "date")),
     series_id = sid,
-    value = as.numeric(vapply(obs, function(o) {
-      v <- o[["value"]]
-      if (is.null(v) || v == ".") NA_character_ else v
-    }, character(1L))),
+    value = fred_number(vapply(obs, `[[`, character(1L), "value")),
     stringsAsFactors = FALSE
   )
-
-  if (has_rt) {
-    df$realtime_start <- as.Date(vapply(obs, function(o) {
-      v <- o[["realtime_start"]]; if (is.null(v)) NA_character_ else v
-    }, character(1L)))
-    df$realtime_end <- as.Date(vapply(obs, function(o) {
-      v <- o[["realtime_end"]]; if (is.null(v)) NA_character_ else v
-    }, character(1L)))
+  if (!is.null(realtime_start)) {
+    df$realtime_start <- as.Date(vapply(obs, `[[`, character(1L), "realtime_start"))
+    df$realtime_end <- as.Date(vapply(obs, `[[`, character(1L), "realtime_end"))
   }
-
-  dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
-  saveRDS(df, cache_file)
+  fred_cache_write(df, key)
   df
 }
 
@@ -137,21 +217,29 @@ fred_obs_one <- function(sid, units = "lin", aggregation = "avg",
 #' This avoids the need to compute growth rates or log transforms locally.
 #' For readability you can pass `transform` instead of `units`:
 #' \itemize{
-#'   \item `"level"`, `"raw"` -levels (the default)
-#'   \item `"diff"`, `"change"` -change from previous period
-#'   \item `"yoy_diff"` -change from one year ago
-#'   \item `"qoq_pct"`, `"mom_pct"`, `"pop_pct"` -percent change from previous period
-#'   \item `"yoy_pct"` -percent change from one year ago
-#'   \item `"annualised"`, `"qoq_annualised"` -compounded annual rate of change
-#'   \item `"log"` -natural log
-#'   \item `"log_diff"` -continuously compounded rate of change
-#'   \item `"log_diff_annualised"` -continuously compounded annual rate
+#'   \item `"level"`, `"raw"`: levels (the default)
+#'   \item `"diff"`, `"change"`: change from the previous period
+#'   \item `"yoy_diff"`: change from one year ago
+#'   \item `"qoq_pct"`, `"mom_pct"`, `"pop_pct"`: percent change from the
+#'     previous period. The three are the same: on a daily series all give the
+#'     change from the day before.
+#'   \item `"yoy_pct"`: percent change from one year ago
+#'   \item `"annualised"`, `"qoq_annualised"`: compounded annual rate of change
+#'   \item `"log"`: natural log
+#'   \item `"log_diff"`: continuously compounded rate of change
+#'   \item `"log_diff_annualised"`: continuously compounded annual rate of
+#'     change
 #' }
 #' Raw FRED `units` codes (`"lin"`, `"chg"`, `"ch1"`, `"pch"`, `"pc1"`,
-#' `"pca"`, `"cch"`, `"cca"`, `"log"`) are also accepted.
+#' `"pca"`, `"cch"`, `"cca"`, `"log"`) are also accepted. FRED rounds
+#' transformed values to five decimal places.
+#'
+#' If FRED does not have one of the series, the call stops and says which. A
+#' series with no observations in the date range gives a warning.
 #'
 #' @param series_id Character. One or more FRED series IDs (e.g. `"GDP"`,
-#'   `c("GDP", "UNRATE", "CPIAUCSL")`).
+#'   `c("GDP", "UNRATE", "CPIAUCSL")`). Case does not matter; results use
+#'   capitals, as FRED does.
 #' @param from Optional start date. Character (`"YYYY-MM-DD"`) or Date.
 #' @param to Optional end date. Character (`"YYYY-MM-DD"`) or Date.
 #' @param units Character. Raw FRED units code. Default `"lin"` (levels).
@@ -160,12 +248,14 @@ fred_obs_one <- function(sid, units = "lin", aggregation = "avg",
 #' @param frequency Character. Frequency aggregation. One of `"d"` (daily),
 #'   `"w"` (weekly), `"bw"` (biweekly), `"m"` (monthly), `"q"` (quarterly),
 #'   `"sa"` (semiannual), `"a"` (annual), or `NULL` (native frequency,
-#'   the default).
+#'   the default). It must not be finer than the series' own frequency.
 #' @param aggregation Character. Aggregation method when `frequency` is
 #'   specified. One of `"avg"` (default), `"sum"`, or `"eop"` (end of period).
 #' @param format Character. `"long"` (default) returns one row per
 #'   `(series_id, date)`. `"wide"` returns one row per date with one column
-#'   per series.
+#'   per series, and `NA` where a series has no value for that date. Series of
+#'   different frequencies are not aligned: a quarterly series has a value only
+#'   in the first month of each quarter.
 #' @param cache Logical. If `TRUE` (the default), results are cached locally
 #'   and returned from the cache on subsequent calls for 24 hours, after
 #'   which they are downloaded again (set `options(fred.cache_ttl = )` to a
@@ -175,7 +265,7 @@ fred_obs_one <- function(sid, units = "lin", aggregation = "avg",
 #' @return A `fred_tbl` (a `data.frame` subclass that prints with a
 #'   one-line provenance header). In long format, columns are `date`,
 #'   `series_id`, `value`. In wide format, columns are `date` plus one
-#'   numeric column per series.
+#'   numeric column per series. Values FRED marks as missing are `NA`.
 #'
 #' @family series
 #' @export
@@ -205,10 +295,7 @@ fred_series <- function(series_id, from = NULL, to = NULL,
                         frequency = NULL, aggregation = "avg",
                         format = c("long", "wide"),
                         cache = TRUE) {
-  if (!is.character(series_id) || length(series_id) == 0L) {
-    cli::cli_abort("{.arg series_id} must be a non-empty character vector.")
-  }
-
+  series_id <- check_series_id(series_id)
   format <- match.arg(format)
 
   if (!is.null(transform)) {
@@ -220,55 +307,49 @@ fred_series <- function(series_id, from = NULL, to = NULL,
     }
     units <- transform_to_units(transform)
   }
+  check_obs_args(units, aggregation, frequency)
+  from <- check_date(from, "from")
+  to <- check_date(to, "to")
+  check_range(from, to)
 
-  valid_units <- c("lin", "chg", "ch1", "pch", "pc1", "pca", "cch", "cca", "log")
-  if (!units %in% valid_units) {
-    cli::cli_abort("{.arg units} must be one of {.val {valid_units}}.")
-  }
+  long <- fred_each(series_id, function(sid) {
+    fred_obs_one(sid, units = units, aggregation = aggregation,
+                 frequency = frequency, from = from, to = to, cache = cache)
+  })
 
-  valid_agg <- c("avg", "sum", "eop")
-  if (!aggregation %in% valid_agg) {
-    cli::cli_abort("{.arg aggregation} must be one of {.val {valid_agg}}.")
-  }
-
-  valid_freq <- c("d", "w", "bw", "m", "q", "sa", "a")
-  if (!is.null(frequency) && !frequency %in% valid_freq) {
-    cli::cli_abort("{.arg frequency} must be one of {.val {valid_freq}} or {.val NULL}.")
-  }
-
-  if (!is.null(from)) from <- as.character(from)
-  if (!is.null(to))   to   <- as.character(to)
-
-  results <- list()
-  for (sid in series_id) {
-    df <- fred_obs_one(sid, units = units, aggregation = aggregation,
-                       frequency = frequency, from = from, to = to,
-                       cache = cache)
-    if (!is.null(df)) results[[sid]] <- df
-  }
-
-  if (length(results) == 0L) {
-    empty <- data.frame(date = as.Date(character(0L)),
-                        series_id = character(0L),
-                        value = numeric(0L),
-                        stringsAsFactors = FALSE)
-    return(new_fred_tbl(empty, query = list(series_id = series_id, units = units,
-                                            transform = transform,
-                                            frequency = frequency)))
-  }
-
-  long <- do.call(rbind, results)
-  rownames(long) <- NULL
-
-  out <- if (format == "wide") pivot_to_wide(long) else long
-
+  out <- if (format == "wide") pivot_to_wide(long, series_id) else long
   new_fred_tbl(out, query = list(
     series_id = series_id,
     units = units,
     transform = transform,
     frequency = frequency,
+    aggregation = if (!is.null(frequency)) aggregation,
+    from = from,
+    to = to,
     format = format
   ))
+}
+
+
+#' Fetch each series in turn and stack the results
+#'
+#' @param extra Names of `Date` columns that an empty result needs too.
+#' @noRd
+fred_each <- function(series_id, fetch, extra = character(0L)) {
+  results <- lapply(series_id, fetch)
+  results <- results[!vapply(results, is.null, logical(1L))]
+  if (length(results) == 0L) {
+    empty <- data.frame(date = as.Date(character(0L)),
+                        series_id = character(0L),
+                        value = numeric(0L),
+                        stringsAsFactors = FALSE)
+    empty[extra] <- rep(list(as.Date(character(0L))), length(extra))
+    return(empty)
+  }
+  long <- do.call(rbind, results)
+  rownames(long) <- NULL
+  attr(long, "archive_start") <- NULL
+  long
 }
 
 
@@ -279,7 +360,10 @@ fred_series <- function(series_id, from = NULL, to = NULL,
 #'
 #' @param series_id Character. A single FRED series ID.
 #'
-#' @return A data frame with one row containing series metadata.
+#' @return A data frame with one row: `id`, `title`, `observation_start` and
+#'   `observation_end` (dates), `frequency`, `units`, `seasonal_adjustment`,
+#'   `last_updated` (a time, US Central), `popularity` (a number from 0 to
+#'   100), `notes` and others, named as in FRED's reply.
 #'
 #' @family series
 #' @export
@@ -292,22 +376,21 @@ fred_series <- function(series_id, from = NULL, to = NULL,
 #' options(op)
 #' }
 fred_info <- function(series_id) {
-  if (!is.character(series_id) || length(series_id) != 1L) {
-    cli::cli_abort("{.arg series_id} must be a single character string.")
+  series_id <- check_series_id(series_id, single = TRUE)
+  resp <- with_series(series_id, fred_request("series", series_id = series_id))
+  if (length(resp[["seriess"]]) == 0L) {
+    cli::cli_abort("Series {.val {series_id}} not found.",
+                   class = c("fred_error_not_found", "fred_error"))
   }
-  resp <- fred_request("series", series_id = series_id)
-  serieses <- resp[["seriess"]]
-  if (is.null(serieses) || length(serieses) == 0L) {
-    cli::cli_abort("Series {.val {series_id}} not found.")
-  }
-  list_to_df(serieses)
+  list_to_df(resp[["seriess"]])
 }
 
 
 #' Get vintage dates for a FRED series
 #'
-#' Returns the dates on which data for a series were revised. This is useful
-#' for real-time analysis and understanding data revisions.
+#' Returns the dates on which FRED received new or revised data for a series:
+#' the dates [fred_as_of()] can tell apart. The first is the start of FRED's
+#' archive for the series, which is often long after the series itself began.
 #'
 #' @param series_id Character. A single FRED series ID.
 #'
@@ -324,19 +407,14 @@ fred_info <- function(series_id) {
 #' options(op)
 #' }
 fred_vintages <- function(series_id) {
-  if (!is.character(series_id) || length(series_id) != 1L) {
-    cli::cli_abort("{.arg series_id} must be a single character string.")
-  }
-  resp <- fred_request("series/vintagedates", series_id = series_id)
-  dates <- resp[["vintage_dates"]]
-  if (is.null(dates) || length(dates) == 0L) {
-    return(data.frame(series_id = character(0L),
-                      vintage_date = as.Date(character(0L)),
-                      stringsAsFactors = FALSE))
-  }
+  series_id <- check_series_id(series_id, single = TRUE)
+  dates <- with_series(series_id, fred_fetch_all(
+    "series/vintagedates", "vintage_dates", series_id = series_id,
+    page_limit = 10000L
+  ))
   data.frame(
-    series_id = series_id,
-    vintage_date = as.Date(unlist(dates)),
+    series_id = rep(series_id, length(dates)),
+    vintage_date = as.Date(as.character(unlist(dates))),
     stringsAsFactors = FALSE
   )
 }

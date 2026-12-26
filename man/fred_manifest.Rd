@@ -26,21 +26,32 @@ the manifest still hashes to the same values, the data underlying the
 analysis has not changed.
 }
 \details{
+The hash covers the column names and every value, with numbers to 15
+significant digits. It does not cover the query, the version of R or the
+computer, so the same data gives the same hash anywhere. Hashes from fred
+0.3.2 and earlier did depend on the version of R, and cannot be compared
+with these.
+
+A manifest shows that data have changed, but not what they were. FRED
+revises its series, so to be able to fetch the same data again, use
+\code{\link[=fred_as_of]{fred_as_of()}} with a fixed date.
+
 Pass \code{fred_tbl} objects positionally, named, or as a list. If passed a
 bare list, names from the list are used; otherwise objects are labelled
 \code{obj_1}, \code{obj_2}, ...
 }
 \examples{
+x <- data.frame(date = as.Date("2024-01-01") + 0:2, value = c(1.5, 2, NA))
+fred_manifest(x = x)
+
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  \dontrun{
+  # Needs an API key
   gdp <- fred_series("GDPC1", from = "2020-01-01")
   un  <- fred_series("UNRATE", from = "2020-01-01")
-  m <- fred_manifest(gdp = gdp, unrate = un)
-  print(m)
+  fred_manifest(gdp = gdp, unrate = un)
   fred_manifest(gdp = gdp, file = file.path(tempdir(), "manifest.yml"))
-  }
 })
 options(op)
 }

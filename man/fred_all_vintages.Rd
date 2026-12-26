@@ -19,35 +19,46 @@ fred_all_vintages(
 
 \item{from, to}{Optional observation date range.}
 
-\item{units}{Character. Raw FRED units code. Default \code{"lin"}.}
+\item{units}{Character. Raw FRED units code. Default \code{"lin"} (levels). See
+\code{\link[=fred_series]{fred_series()}} for the codes. Growth rates use only the data of the same
+vintage.}
 
-\item{frequency, aggregation}{Optional frequency aggregation arguments
-(see \code{\link[=fred_series]{fred_series()}}).}
+\item{frequency}{Not available here, because FRED changes frequency one
+vintage at a time. Anything but \code{NULL} is an error. Use \code{\link[=fred_as_of]{fred_as_of()}} or
+\code{\link[=fred_real_time_panel]{fred_real_time_panel()}} with \code{frequency}.}
+
+\item{aggregation}{Not used.}
 
 \item{cache}{Logical. Cache results locally for 24 hours (see the
 \code{cache} argument of \code{\link[=fred_series]{fred_series()}}). Default \code{TRUE}.}
 }
 \value{
 A \code{fred_tbl} with columns \code{date}, \code{series_id}, \code{value},
-\code{realtime_start}, \code{realtime_end}. The \code{realtime_start} and
-\code{realtime_end} columns identify the vintage window for each row.
+\code{realtime_start} and \code{realtime_end}, sorted by date and then by when each
+value was published.
 }
 \description{
-Returns the full revision history: one row per (observation date,
-realtime range) combination. This is the FRED API's \code{output_type = 2}
-mode. The result can be reshaped into a vintage matrix or used to
-compute revision statistics.
+Returns the full revision history: one row for each value an observation
+has had, with the days between which that value stood. The rows whose
+\code{realtime_end} is \code{9999-12-31} are the series as it is today.
 }
 \details{
-Be aware that some series have hundreds of thousands of vintage rows,
-so consider narrowing the date range with \code{from}/\code{to} for long-running
-indicators like GDP.
+The history starts with FRED's archive of the series (see
+\code{\link[=fred_vintages]{fred_vintages()}}), which is often long after the series began.
+
+A long history can be large. FRED is slowest for \code{units} other than
+\code{"lin"}, where a daily series can take several minutes. Narrow the dates
+with \code{from} and \code{to}.
+
+For levels, a change of base year counts as a new value. The whole of
+\code{GDPC1} changed in September 2023, when it moved from 2012 to 2017 dollars.
+Growth rates (\code{units = "pch"}, \code{"pc1"} or \code{"pca"}) are not affected.
 }
 \examples{
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  # All vintages of recent GDP releases
+  # Every value published for each quarter since 2020
   gdp_vint <- fred_all_vintages("GDP", from = "2020-01-01")
 })
 options(op)

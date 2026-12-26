@@ -1,5 +1,5 @@
 test_that("fred_sources returns expected structure", {
-  skip_if(Sys.getenv("FRED_API_KEY") == "", "FRED_API_KEY not set")
+  skip_without_key()
 
   df <- fred_sources()
   expect_s3_class(df, "data.frame")
@@ -9,7 +9,7 @@ test_that("fred_sources returns expected structure", {
 })
 
 test_that("fred_source_releases returns expected structure", {
-  skip_if(Sys.getenv("FRED_API_KEY") == "", "FRED_API_KEY not set")
+  skip_without_key()
 
   df <- fred_source_releases(22)
   expect_s3_class(df, "data.frame")

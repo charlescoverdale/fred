@@ -10,26 +10,36 @@ fred_aggregate(data, fun = "mean", by = "month")
 \item{data}{A \code{fred_tbl} or \code{data.frame} with a \code{date} column.}
 
 \item{fun}{Character. Aggregation function. One of \code{"mean"}, \code{"sum"},
-\code{"first"}, \code{"last"}, \code{"median"}, \code{"min"}, \code{"max"}. Default \code{"mean"}.}
+\code{"first"}, \code{"last"}, \code{"median"}, \code{"min"}, \code{"max"}. Default \code{"mean"}.
+\code{"first"} and \code{"last"} go by date, not by the order of the rows.}
 
 \item{by}{Character. Target frequency. One of \code{"week"}, \code{"month"},
 \code{"quarter"}, \code{"year"}. Default \code{"month"}.}
 }
 \value{
-A \code{fred_tbl} with the same columns as the input, with \code{date}
-collapsed to period start.
+A \code{fred_tbl} with \code{date} set to the first day of each period (for
+weeks, the Monday), sorted by series and date. Long format keeps
+\code{series_id}, \code{value} and \code{vintage_date} if there is one; wide format keeps
+the numeric columns.
 }
 \description{
 Aggregates a long-format \code{fred_tbl} (with \code{date}, \code{series_id}, \code{value}) or
 a wide-format \code{fred_tbl} (date plus one column per series) to a coarser
 calendar frequency. For long format, aggregation is performed per
-\code{series_id}; for wide format, per numeric column.
+\code{series_id}; for wide format, per numeric column. A panel from
+\code{\link[=fred_real_time_panel]{fred_real_time_panel()}} is aggregated within each vintage.
 }
 \details{
 Use this when you have, say, daily Treasury yields and need a monthly
-average, or weekly initial claims aggregated to monthly totals. For
-server-side aggregation that mirrors FRED's own interpolation conventions,
-pass \code{frequency = "m"} to \code{\link[=fred_series]{fred_series()}} instead.
+average, or weekly initial claims aggregated to monthly totals. To have FRED
+do it, pass \code{frequency = "m"} to \code{\link[=fred_series]{fred_series()}} instead; for a daily series
+the monthly average, sum and last value are the same up to FRED's rounding.
+
+Missing values are left out. A period with no values at all is \code{NA},
+whatever the function. A period for which the data have only just begun, or
+stop part way, is aggregated from the values there are: check the first and
+last rows. Each weekly value goes to the period its date falls in, and
+weekly FRED series are dated by the day the week ends.
 }
 \examples{
 # Synthetic example: aggregate daily synthetic data to monthly means
@@ -44,10 +54,9 @@ fred_aggregate(wide, fun = "sum", by = "quarter")
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  \dontrun{
+  # Needs an API key
   daily_yields <- fred_series("DGS10", from = "2023-01-01")
   monthly_yields <- fred_aggregate(daily_yields, fun = "mean", by = "month")
-  }
 })
 options(op)
 }

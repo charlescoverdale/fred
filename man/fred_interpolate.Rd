@@ -2,9 +2,9 @@
 % Please edit documentation in R/utilities.R
 \name{fred_interpolate}
 \alias{fred_interpolate}
-\title{Fill missing values in a FRED series}
+\title{Fill missing values in a FRED series, or move it to a higher frequency}
 \usage{
-fred_interpolate(data, method = c("locf", "linear"))
+fred_interpolate(data, method = c("locf", "linear"), by = NULL)
 }
 \arguments{
 \item{data}{A \code{fred_tbl} or \code{data.frame} with a \code{date} column.}
@@ -12,23 +12,37 @@ fred_interpolate(data, method = c("locf", "linear"))
 \item{method}{Character. \code{"locf"} (default) carries the last observed
 value forward. \code{"linear"} does linear interpolation between adjacent
 non-\code{NA} values.}
+
+\item{by}{Character. Optional higher frequency to add rows for: \code{"day"},
+\code{"week"} (Mondays), \code{"month"} or \code{"quarter"}. \code{NULL} (the default) fills
+only the rows already there.}
 }
 \value{
-A \code{fred_tbl} with interior \code{NA}s filled (see boundary note above).
+A \code{fred_tbl} with interior \code{NA}s filled (see the boundary note
+above), sorted by series and date. In rows added by \code{by}, columns other
+than the date, the series, the vintage and the values are \code{NA}.
 }
 \description{
 Fills \code{NA} values in the \code{value} column (long format) or in numeric columns
 (wide format). Two methods are supported: last-observation-carry-forward
 (\code{"locf"}) and linear interpolation between adjacent observed values
-(\code{"linear"}). Use this for mixed-frequency analysis where a low-frequency
-series needs to be interpolated to a higher frequency.
+(\code{"linear"}). With \code{by}, rows are first added for the periods in between, so
+a quarterly series becomes a monthly one.
 }
 \details{
+Linear interpolation goes by date: a value a third of the way between two
+observations gets a third of the change, however many rows lie between.
+
 Boundary behaviour: with \code{method = "locf"}, leading \code{NA}s remain \code{NA}
 because there is no prior observation to carry forward. With
-\code{method = "linear"}, neither leading nor trailing \code{NA}s are filled
-because \code{stats::approx()} is called with \code{rule = 1} (no extrapolation).
-If you need extrapolation, post-process the result.
+\code{method = "linear"}, neither leading nor trailing \code{NA}s are filled, because
+that would be extrapolation.
+
+With \code{by}, rows run from the first to the last observation date of each
+series, so quarterly data ending with the third quarter, dated 1 July, stop
+at July. FRED dates a quarter by its first day; an average for the quarter
+belongs in the middle of it, so monthly values made this way run about a
+month early. Filled values are estimates, not data.
 }
 \examples{
 # Synthetic example: fill interior NAs
@@ -38,13 +52,17 @@ df <- data.frame(date = d, series_id = "X",
 fred_interpolate(df, method = "locf")
 fred_interpolate(df, method = "linear")
 
+# Quarterly to monthly
+q <- data.frame(date = as.Date(c("2024-01-01", "2024-04-01")),
+                series_id = "Q", value = c(100, 109))
+fred_interpolate(q, method = "linear", by = "month")
+
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  \dontrun{
+  # Needs an API key
   gdp <- fred_series("GDPC1", from = "2020-01-01")
-  gdp_monthly <- fred_interpolate(gdp, method = "linear")
-  }
+  gdp_monthly <- fred_interpolate(gdp, method = "linear", by = "month")
 })
 options(op)
 }

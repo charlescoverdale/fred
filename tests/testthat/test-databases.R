@@ -251,6 +251,42 @@ test_that("past vintages are read from the archive and the archive is cached", {
 })
 
 
+test_that("every way the archives name a month is found", {
+  # As in the archives themselves; 2019 has one-digit months
+  for (name in c("2015-01.csv", "FRED-MD_2015m01.csv", "FRED-MD-2015m01.csv",
+                 "FRED-QD_2015m1.csv", "old/FRED-QD_2015m1.csv")) {
+    dir <- withr::local_tempdir()
+    dir.create(file.path(dir, "old"))
+    skip_if(!nzchar(Sys.which("zip")), "no zip program")
+    decoys <- c("FRED-MD_2015m11.csv", "2015-10.csv")
+    for (f in decoys) writeLines(sub("5.25", "9.99", md_lines), file.path(dir, f))
+    writeLines(md_lines, file.path(dir, name))
+    zipfile <- withr::local_tempfile(fileext = ".zip")
+    withr::with_dir(dir, utils::zip(zipfile, c(decoys, name), flags = "-q"))
+    bytes <- readBin(zipfile, "raw", file.size(zipfile))
+    withr::local_options(fred.cache_dir = withr::local_tempdir())
+    httr2::local_mocked_responses(mock_db_site(list("fred-md-2015-01-to-2025-12.zip" = bytes)))
+    md <- quiet(fred_md(vintage = "2015-01"))
+    expect_equal(md$UNRATE, c(5, 5.5, 5.25, 6), info = name)
+  }
+})
+
+test_that("a page sent in place of the archive is not kept", {
+  withr::local_options(fred.cache_dir = withr::local_tempdir())
+  httr2::local_mocked_responses(mock_db_site(list(
+    "fred-md-2015-01-to-2025-12.zip" = "<html>Maintenance</html>"
+  )))
+  expect_error(quiet(fred_md(vintage = "2020-04")), "zip", class = "fred_error_upstream")
+  expect_length(list.files(fred_cache_dir(), pattern = "zip$"), 0L)
+})
+
+test_that("an empty reply from the website is an error", {
+  withr::local_options(fred.cache_dir = withr::local_tempdir())
+  httr2::local_mocked_responses(function(req) httr2::response(200L))
+  expect_error(fred_md(), "empty reply", class = "fred_error_upstream")
+})
+
+
 # Printing -------------------------------------------------------------
 
 test_that("a wide panel prints only a corner", {

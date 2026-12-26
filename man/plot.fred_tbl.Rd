@@ -45,21 +45,28 @@ graphics so no extra dependencies are pulled in.
 }
 \details{
 For long-format input (\code{date}, \code{series_id}, \code{value}), one line per
-\code{series_id}. For wide-format input (\code{date} plus one numeric column per
-series), one line per numeric column.
+\code{series_id}, or one per series and vintage for the result of
+\code{\link[=fred_real_time_panel]{fred_real_time_panel()}}. For wide-format input (\code{date} plus one numeric
+column per series), one line per numeric column. The result of
+\code{\link[=fred_all_vintages]{fred_all_vintages()}} has many values for each date, so it cannot be drawn
+as it is.
+
+Recessions are shaded from the end of the peak month to the end of the
+trough month, the days that \code{\link[=fred_recession_dates]{fred_recession_dates()}} flags. Series with
+missing values in between are drawn with gaps, except where a series of lower
+frequency shares a wide table with one of higher frequency.
 }
 \examples{
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  \dontrun{
+  # Needs an API key
   gdp <- fred_series("GDPC1", from = "2000-01-01")
   plot(gdp)
 
   panel <- fred_series(c("UNRATE", "CIVPART"), from = "2000-01-01",
-  format = "wide")
+                       format = "wide")
   plot(panel)
-  }
 })
 options(op)
 }

@@ -15,17 +15,27 @@
 #'
 #' Source: NBER Business Cycle Dating Committee
 #' (\url{https://www.nber.org/research/data/us-business-cycle-expansions-and-contractions}).
-#' Dates are ISO month-start (peak = first month of recession, trough =
-#' last month of recession).
+#' `peak` and `trough` are months, given by their first day.
+#' `duration_months` counts from peak to trough, as the NBER does: the
+#' recession of 2020, with its peak in February and its trough in April, lasted
+#' two months.
+#'
+#' The peak month is the last month of the expansion. So with `flag`, a
+#' recession runs from the day after the peak month ends to the end of the
+#' trough month. FRED's series `USREC` (monthly) and `USRECD` (daily) use the
+#' same rule, and `flag` gives the same answers. A quarterly date is judged by
+#' its first day, which differs from FRED's quarterly `USRECQ` in two quarters
+#' since 1947: the third quarter of 1953 and the first of 2020.
 #'
 #' @param from Optional character or Date. Filter to recessions whose peak
 #'   is on or after this date.
 #' @param to Optional character or Date. Filter to recessions whose trough
 #'   is on or before this date.
-#' @param flag Optional Date vector. If supplied, returns a data frame
+#' @param flag Optional vector of dates. If supplied, returns a data frame
 #'   `data.frame(date, in_recession)` indicating whether each date falls
 #'   within an NBER recession. Useful as a regression covariate or for
-#'   plotting.
+#'   plotting. The latest dates may change: the NBER announces a peak or
+#'   trough months after it happens.
 #'
 #' @return A `fred_tbl`. Default columns: `peak`, `trough`, `duration_months`.
 #'   With `flag`: `date`, `in_recession`.
@@ -45,20 +55,18 @@
 fred_recession_dates <- function(from = NULL, to = NULL, flag = NULL) {
   rec <- .fred_nber_recessions()
 
-  if (!is.null(from)) {
-    from <- as.Date(from)
-    rec <- rec[rec$peak >= from, , drop = FALSE]
-  }
-  if (!is.null(to)) {
-    to <- as.Date(to)
-    rec <- rec[rec$trough <= to, , drop = FALSE]
-  }
+  from <- check_date(from, "from")
+  to <- check_date(to, "to")
+  check_range(from, to)
+  if (!is.null(from)) rec <- rec[rec$peak >= as.Date(from), , drop = FALSE]
+  if (!is.null(to)) rec <- rec[rec$trough <= as.Date(to), , drop = FALSE]
 
   if (!is.null(flag)) {
-    flag <- as.Date(flag)
-    in_rec <- vapply(flag, function(d) {
-      any(d >= rec$peak & d <= rec$trough)
-    }, logical(1L))
+    flag <- as_dates(flag, "flag")
+    # How many recessions had started, and how many had ended, by each day
+    started <- findInterval(flag, .next_month(rec$peak))
+    ended <- findInterval(flag, .next_month(rec$trough))
+    in_rec <- started > ended
     out <- data.frame(date = flag, in_recession = in_rec,
                       stringsAsFactors = FALSE)
     return(new_fred_tbl(out, query = list(
@@ -66,9 +74,7 @@ fred_recession_dates <- function(from = NULL, to = NULL, flag = NULL) {
     )))
   }
 
-  rec$duration_months <- as.integer(
-    round(as.numeric(rec$trough - rec$peak) / 30.4375) + 1L
-  )
+  rec$duration_months <- .month_count(rec$trough) - .month_count(rec$peak)
   rownames(rec) <- NULL
   new_fred_tbl(rec, query = list(
     endpoint = "recession_dates", n = nrow(rec)
@@ -78,21 +84,26 @@ fred_recession_dates <- function(from = NULL, to = NULL, flag = NULL) {
 
 #' FOMC scheduled meeting dates and decisions
 #'
-#' Returns scheduled regular FOMC meeting decision dates from 2017 to 2026,
-#' plus selected unscheduled meetings during stress periods (e.g. March 2020).
-#' Each row carries the decision date, meeting type, and a flag for whether
-#' a Summary of Economic Projections (SEP) was released. Useful as a left
-#' table for event-study windows around monetary-policy decisions.
+#' Returns the dates of FOMC decisions from 2017 to 2027: the last day of each
+#' scheduled meeting, when the statement is released, and the two unscheduled
+#' rate cuts of 3 and 15 March 2020. Each row also has the meeting type and a
+#' flag for whether a Summary of Economic Projections (SEP) was, or is due to
+#' be, released. Useful as a left table for event-study windows around
+#' monetary-policy decisions.
 #'
-#' Source: Federal Reserve Board press release calendars
-#' (\url{https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm}).
-#' Curated and embedded; not auto-synced.
+#' Source: the Federal Reserve Board's calendars
+#' (\url{https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm}),
+#' read on 26 December 2026. The table is part of the package and does not
+#' update itself. The Fed calls dates in the future tentative. Notation votes
+#' and other unscheduled meetings are left out, as is the scheduled meeting of
+#' 17 and 18 March 2020, which was cancelled.
 #'
 #' @param from Optional character or Date. Filter to meetings on or after
 #'   this date.
 #' @param to Optional character or Date. Filter to meetings on or before
 #'   this date.
-#' @param year Optional integer vector. Filter to specific calendar years.
+#' @param year Optional integer vector. Filter to specific calendar years. A
+#'   year the table does not cover gives a warning.
 #' @param sep_only Logical. If `TRUE`, return only meetings that released
 #'   an SEP (typically four per year). Default `FALSE`.
 #'
@@ -107,22 +118,34 @@ fred_recession_dates <- function(from = NULL, to = NULL, flag = NULL) {
 #' # 2022 hiking cycle
 #' fred_fomc_dates(year = 2022)
 #'
-#' # SEP meetings only (Mar/Jun/Sep/Dec)
+#' # Meetings with projections only
 #' fred_fomc_dates(year = 2024, sep_only = TRUE)
 fred_fomc_dates <- function(from = NULL, to = NULL, year = NULL,
                             sep_only = FALSE) {
   meetings <- .fred_fomc_meetings()
+  yr <- as.integer(format(meetings$date, "%Y"))
+  covered <- range(yr)
 
-  if (!is.null(from)) {
-    meetings <- meetings[meetings$date >= as.Date(from), , drop = FALSE]
+  from <- check_date(from, "from")
+  to <- check_date(to, "to")
+  check_range(from, to)
+  if (!is.null(year) && (!is.numeric(year) || anyNA(year) || any(year != round(year)))) {
+    cli::cli_abort("{.arg year} must be a vector of whole years, such as {.code 2024:2026}.")
   }
-  if (!is.null(to)) {
-    meetings <- meetings[meetings$date <= as.Date(to), , drop = FALSE]
+  asked <- c(year, as.integer(substr(c(from, to), 1L, 4L)))
+  outside <- sort(unique(asked[asked < covered[1L] | asked > covered[2L]]))
+  if (length(outside)) {
+    cli::cli_warn(c(
+      "The table of FOMC meetings covers {covered[1L]} to {covered[2L]}, not {outside}.",
+      "i" = "Later meetings are at {.url https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm}."
+    ))
   }
-  if (!is.null(year)) {
-    yr <- as.integer(format(meetings$date, "%Y"))
-    meetings <- meetings[yr %in% as.integer(year), , drop = FALSE]
-  }
+
+  keep <- rep(TRUE, nrow(meetings))
+  if (!is.null(from)) keep <- keep & meetings$date >= as.Date(from)
+  if (!is.null(to)) keep <- keep & meetings$date <= as.Date(to)
+  if (!is.null(year)) keep <- keep & yr %in% year
+  meetings <- meetings[keep, , drop = FALSE]
   if (isTRUE(sep_only)) {
     meetings <- meetings[meetings$sep, , drop = FALSE]
   }
@@ -223,7 +246,12 @@ fred_fomc_dates <- function(from = NULL, to = NULL, year = NULL,
     list("2026-01-28", "regular", FALSE), list("2026-03-18", "regular", TRUE),
     list("2026-04-29", "regular", FALSE), list("2026-06-17", "regular", TRUE),
     list("2026-07-29", "regular", FALSE), list("2026-09-16", "regular", TRUE),
-    list("2026-10-28", "regular", FALSE), list("2026-12-09", "regular", TRUE)
+    list("2026-10-28", "regular", FALSE), list("2026-12-09", "regular", TRUE),
+    # 2027
+    list("2027-01-27", "regular", FALSE), list("2027-03-17", "regular", TRUE),
+    list("2027-04-28", "regular", FALSE), list("2027-06-09", "regular", TRUE),
+    list("2027-07-28", "regular", FALSE), list("2027-09-15", "regular", TRUE),
+    list("2027-10-27", "regular", FALSE), list("2027-11-17", "regular", TRUE)
   )
 
   data.frame(
@@ -231,5 +259,43 @@ fred_fomc_dates <- function(from = NULL, to = NULL, year = NULL,
     type = vapply(raw, `[[`, character(1L), 2L),
     sep  = vapply(raw, `[[`, logical(1L), 3L),
     stringsAsFactors = FALSE
+  )
+}
+
+
+#' Months since year 0
+#' @noRd
+.month_count <- function(d) {
+  lt <- as.POSIXlt(d)
+  as.integer((lt$year + 1900L) * 12L + lt$mon)
+}
+
+
+#' The first day of the month after each date
+#' @noRd
+.next_month <- function(d) {
+  m <- .month_count(d) + 1L
+  as.Date(sprintf("%04d-%02d-01", m %/% 12L, m %% 12L + 1L))
+}
+
+
+#' Read a vector as dates, or say that it cannot be read
+#'
+#' `as.Date()` reads "01/02/2020" as the year 1 and stops, or not, depending on
+#' the first element.
+#' @noRd
+as_dates <- function(x, arg, call = parent.frame()) {
+  if (inherits(x, "Date")) return(x)
+  if (inherits(x, "POSIXt")) return(as.Date(format(x, "%Y-%m-%d")))
+  if (is.factor(x)) x <- as.character(x)
+  if (all(is.na(x))) return(as.Date(rep(NA_character_, length(x))))
+  if (is.character(x)) {
+    ok <- is.na(x) | grepl("^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}", x)
+    d <- as.Date(ifelse(ok, substr(x, 1L, 10L), NA_character_), format = "%Y-%m-%d")
+    if (!any(is.na(d) & !is.na(x))) return(d)
+  }
+  cli::cli_abort(
+    "{.arg {arg}} must hold dates: {.cls Date} values or {.val YYYY-MM-DD} strings.",
+    call = call
   )
 }

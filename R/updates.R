@@ -2,11 +2,14 @@
 
 #' List recently updated FRED series
 #'
-#' Returns series that have been recently updated or revised.
+#' Returns the series that FRED updated or revised most recently, latest first.
 #'
-#' @param limit Integer. Maximum number of results. Default 100, maximum 100.
+#' @param limit Maximum number of results. Default 100, maximum 1000. FRED's
+#'   list changes as it is read, so more than one page would repeat some series
+#'   and miss others.
 #'
-#' @return A data frame of recently updated series.
+#' @return A data frame of series metadata, with the columns of
+#'   [fred_info()]. `last_updated` is a time, US Central.
 #'
 #' @family series
 #' @export
@@ -19,10 +22,8 @@
 #' options(op)
 #' }
 fred_updates <- function(limit = 100L) {
-  resp <- fred_request("series/updates", limit = min(as.integer(limit), 100L))
-  serieses <- resp[["seriess"]]
-  if (is.null(serieses) || length(serieses) == 0L) {
-    return(new_fred_tbl(data.frame(), query = list(endpoint = "series/updates")))
-  }
-  new_fred_tbl(list_to_df(serieses), query = list(endpoint = "series/updates"))
+  limit <- check_limit(limit, max = 1000)
+  resp <- fred_request("series/updates", limit = as.integer(limit))
+  new_fred_tbl(list_to_df(resp[["seriess"]], fred_cols$series),
+               query = list(endpoint = "series/updates"))
 }

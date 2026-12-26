@@ -55,6 +55,29 @@ test_that("fred_browse top-level data has the correct shape", {
 })
 
 test_that("fred_browse rejects bad arguments", {
-  expect_error(fred_browse(category_id = NA), "single integer")
+  expect_error(fred_browse(category_id = NA), "single whole number")
   expect_error(fred_browse(category_id = 1L, depth = 0L), "positive integer")
+})
+
+test_that("the catalogue is one row per series with nothing missing", {
+  x <- fred_catalogue()
+  expect_false(anyDuplicated(x$id) > 0L)
+  expect_false(anyNA(as.data.frame(x)))
+  expect_true(all(x$frequency %in% c("D", "W", "M", "Q", "A")))
+})
+
+test_that("fred_browse prints as many levels as asked, and reports a failure", {
+  children <- function(q) {
+    kids <- switch(q$category_id, "32991" = list(list(id = 22L, name = "Interest Rates", parent_id = 32991L)),
+                   "22" = list(list(id = 115L, name = "Treasury Constant Maturity", parent_id = 22L)))
+    if (is.null(kids)) return(500L)
+    list(categories = kids)
+  }
+  asked <- local_fred("category/children" = children)
+  out <- capture.output(x <- fred_browse(32991, depth = 2))
+  expect_true(any(grepl("Treasury Constant Maturity", out)))
+  expect_equal(x$id, 22L)
+  expect_length(asked(), 2L)
+  # A download that fails once looked like a category with nothing in it
+  capture.output(expect_error(fred_browse(32991, depth = 3), class = "fred_error_upstream"))
 })

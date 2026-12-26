@@ -4,25 +4,28 @@
 \alias{fred_category_series}
 \title{List series in a category}
 \usage{
-fred_category_series(category_id, limit = 1000L)
+fred_category_series(category_id, limit = Inf)
 }
 \arguments{
 \item{category_id}{Integer. The category ID.}
 
-\item{limit}{Integer. Maximum number of results to return. Default 1000.}
+\item{limit}{Maximum number of results to return, in order of series ID.
+Default \code{Inf}: every series, however many pages FRED needs.}
 }
 \value{
-A data frame of series metadata.
+A data frame of series metadata, one row per series, with the
+columns of \code{\link[=fred_info]{fred_info()}}.
 }
 \description{
-Returns all series belonging to a given category. Automatically paginates
-through all results.
+Returns the series that sit directly in a category. Series in its child
+categories are not included; find those with \code{\link[=fred_category_children]{fred_category_children()}}.
 }
 \examples{
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  fred_category_series(32992)
+  # Series on real GDP and its components (category 106)
+  fred_category_series(106, limit = 20)
 })
 options(op)
 }

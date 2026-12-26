@@ -74,7 +74,7 @@ test_that("print.fred_tbl emits a header", {
 })
 
 test_that("fred_series wide format works (live)", {
-  skip_if(Sys.getenv("FRED_API_KEY") == "", "FRED_API_KEY not set")
+  skip_without_key()
 
   df <- fred_series(c("GDP", "UNRATE"),
                     from = "2020-01-01", to = "2020-12-31",
@@ -85,7 +85,7 @@ test_that("fred_series wide format works (live)", {
 })
 
 test_that("fred_series transform aliases route to units (live)", {
-  skip_if(Sys.getenv("FRED_API_KEY") == "", "FRED_API_KEY not set")
+  skip_without_key()
 
   df <- fred_series("GDP", from = "2020-01-01", to = "2021-12-31",
                     transform = "yoy_pct")

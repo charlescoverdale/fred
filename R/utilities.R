@@ -24,7 +24,7 @@
 #' @family utilities
 #' @export
 #' @examples
-#' # Synthetic example — works offline
+#' # Synthetic example, works offline
 #' d <- seq(as.Date("2024-01-01"), as.Date("2024-12-31"), by = "month")
 #' df <- data.frame(date = d, value = seq_along(d))
 #' events <- as.Date(c("2024-03-15", "2024-09-15"))
@@ -33,12 +33,10 @@
 #' \donttest{
 #' op <- options(fred.cache_dir = tempdir())
 #' try({
-#'   # With live FRED data: UNRATE around 2024 SEP meetings (needs API key)
-#'   \dontrun{
+#'   # Unemployment around the 2024 projection meetings (needs an API key)
 #'   ur <- fred_series("UNRATE", from = "2023-01-01")
 #'   sep <- fred_fomc_dates(year = 2024, sep_only = TRUE)
 #'   fred_event_window(ur, events = sep$date, window = c(-60L, 60L))
-#'   }
 #' })
 #' options(op)
 #' }
@@ -55,19 +53,19 @@ fred_event_window <- function(data, events, window = c(-30L, 90L)) {
   if (length(window) != 2L) {
     cli::cli_abort("{.arg window} must be a length-2 integer vector.")
   }
-  events <- as.Date(events)
-  window <- as.integer(window)
-  if (any(is.na(events))) {
-    cli::cli_abort("{.arg events} contains values that cannot be coerced to Date.")
+  events <- as_dates(events, "events")
+  if (anyNA(events)) {
+    cli::cli_abort("{.arg events} contains missing dates.")
   }
+  if (!is.numeric(window) || anyNA(window)) {
+    cli::cli_abort("{.arg window} must be a length-2 integer vector.")
+  }
+  window <- as.integer(window)
   if (window[1L] > window[2L]) {
     cli::cli_abort("{.arg window}: first element must be <= second element.")
   }
 
-  date_col <- data$date
-  if (!inherits(date_col, "Date")) {
-    date_col <- as.Date(date_col)
-  }
+  date_col <- as_dates(data$date, "data$date")
 
   pieces <- lapply(events, function(ev) {
     in_win <- !is.na(date_col) &
@@ -101,21 +99,31 @@ fred_event_window <- function(data, events, window = c(-30L, 90L)) {
 #' Aggregates a long-format `fred_tbl` (with `date`, `series_id`, `value`) or
 #' a wide-format `fred_tbl` (date plus one column per series) to a coarser
 #' calendar frequency. For long format, aggregation is performed per
-#' `series_id`; for wide format, per numeric column.
+#' `series_id`; for wide format, per numeric column. A panel from
+#' [fred_real_time_panel()] is aggregated within each vintage.
 #'
 #' Use this when you have, say, daily Treasury yields and need a monthly
-#' average, or weekly initial claims aggregated to monthly totals. For
-#' server-side aggregation that mirrors FRED's own interpolation conventions,
-#' pass `frequency = "m"` to [fred_series()] instead.
+#' average, or weekly initial claims aggregated to monthly totals. To have FRED
+#' do it, pass `frequency = "m"` to [fred_series()] instead; for a daily series
+#' the monthly average, sum and last value are the same up to FRED's rounding.
+#'
+#' Missing values are left out. A period with no values at all is `NA`,
+#' whatever the function. A period for which the data have only just begun, or
+#' stop part way, is aggregated from the values there are: check the first and
+#' last rows. Each weekly value goes to the period its date falls in, and
+#' weekly FRED series are dated by the day the week ends.
 #'
 #' @param data A `fred_tbl` or `data.frame` with a `date` column.
 #' @param fun Character. Aggregation function. One of `"mean"`, `"sum"`,
 #'   `"first"`, `"last"`, `"median"`, `"min"`, `"max"`. Default `"mean"`.
+#'   `"first"` and `"last"` go by date, not by the order of the rows.
 #' @param by Character. Target frequency. One of `"week"`, `"month"`,
 #'   `"quarter"`, `"year"`. Default `"month"`.
 #'
-#' @return A `fred_tbl` with the same columns as the input, with `date`
-#'   collapsed to period start.
+#' @return A `fred_tbl` with `date` set to the first day of each period (for
+#'   weeks, the Monday), sorted by series and date. Long format keeps
+#'   `series_id`, `value` and `vintage_date` if there is one; wide format keeps
+#'   the numeric columns.
 #'
 #' @family utilities
 #' @export
@@ -132,101 +140,105 @@ fred_event_window <- function(data, events, window = c(-30L, 90L)) {
 #' \donttest{
 #' op <- options(fred.cache_dir = tempdir())
 #' try({
-#'   \dontrun{
+#'   # Needs an API key
 #'   daily_yields <- fred_series("DGS10", from = "2023-01-01")
 #'   monthly_yields <- fred_aggregate(daily_yields, fun = "mean", by = "month")
-#'   }
 #' })
 #' options(op)
 #' }
 fred_aggregate <- function(data, fun = "mean", by = "month") {
-  if (!is.data.frame(data)) {
-    cli::cli_abort("{.arg data} must be a data frame.")
-  }
-  if (!"date" %in% names(data)) {
-    cli::cli_abort("{.arg data} must have a {.code date} column.")
-  }
-  valid_fun <- c("mean", "sum", "first", "last", "median", "min", "max")
-  if (!fun %in% valid_fun) {
-    cli::cli_abort("{.arg fun} must be one of {.val {valid_fun}}.")
-  }
-  valid_by <- c("week", "month", "quarter", "year")
-  if (!by %in% valid_by) {
-    cli::cli_abort("{.arg by} must be one of {.val {valid_by}}.")
-  }
+  check_data(data)
+  check_choice(fun, c("mean", "sum", "first", "last", "median", "min", "max"), "fun")
+  check_choice(by, c("week", "month", "quarter", "year"), "by")
 
-  fun_call <- switch(fun,
-    mean   = function(x) mean(x, na.rm = TRUE),
-    sum    = function(x) sum(x, na.rm = TRUE),
-    first  = function(x) { x <- x[!is.na(x)]; if (length(x)) x[1L] else NA_real_ },
-    last   = function(x) { x <- x[!is.na(x)]; if (length(x)) x[length(x)] else NA_real_ },
-    median = function(x) stats::median(x, na.rm = TRUE),
-    min    = function(x) suppressWarnings(min(x, na.rm = TRUE)),
-    max    = function(x) suppressWarnings(max(x, na.rm = TRUE))
+  pick <- switch(fun,
+    mean = mean, sum = sum, median = stats::median, min = min, max = max,
+    first = function(x) x[1L],
+    last = function(x) x[length(x)]
   )
+  one <- function(x) {
+    x <- x[!is.na(x)]
+    if (length(x)) as.numeric(pick(x)) else NA_real_
+  }
 
-  d <- data$date
-  if (!inherits(d, "Date")) d <- as.Date(d)
-  period <- .period_floor(d, by)
+  query <- attr(data, "fred_query") %||% list()
+  data <- as.data.frame(data)
+  data$date <- as_dates(data$date, "data$date")
+  if (anyNA(data$date)) cli::cli_abort("{.arg data} has rows with no date.")
+  data <- data[order(data$date), , drop = FALSE]
 
-  if ("series_id" %in% names(data) && "value" %in% names(data)) {
-    keys <- paste(format(period), data$series_id, sep = "@@")
-    splits <- split(data$value, keys)
-    agg <- vapply(splits, fun_call, numeric(1L))
-    parts <- strsplit(names(agg), "@@", fixed = TRUE)
-    out <- data.frame(
-      date = as.Date(vapply(parts, `[`, character(1L), 1L)),
-      series_id = vapply(parts, `[`, character(1L), 2L),
-      value = as.numeric(agg),
-      stringsAsFactors = FALSE
-    )
-    out <- out[order(out$series_id, out$date), , drop = FALSE]
+  long <- all(c("series_id", "value") %in% names(data))
+  if (long) {
+    if (!is.numeric(data$value)) {
+      cli::cli_abort("{.code value} must be numeric.")
+    }
+    keys <- intersect(c("series_id", "vintage_date"), names(data))
+    check_one_value(data[c("date", keys)])
+    value_cols <- "value"
   } else {
-    other <- setdiff(names(data), "date")
-    is_num <- vapply(data[other], is.numeric, logical(1L))
-    num_cols <- other[is_num]
-    if (length(num_cols) == 0L) {
+    keys <- character(0L)
+    if (anyDuplicated(data$date)) {
+      cli::cli_abort("{.arg data} has more than one row for some dates.")
+    }
+    value_cols <- setdiff(names(data), "date")
+    value_cols <- value_cols[vapply(data[value_cols], is.numeric, logical(1L))]
+    if (length(value_cols) == 0L) {
       cli::cli_abort("{.arg data} has no numeric columns to aggregate.")
     }
-    grouped <- split(data, period)
-    out <- do.call(rbind, lapply(names(grouped), function(p) {
-      g <- grouped[[p]]
-      vals <- vapply(num_cols, function(col) fun_call(g[[col]]), numeric(1L))
-      out_row <- as.data.frame(c(list(date = as.Date(p)), as.list(vals)),
-                               stringsAsFactors = FALSE)
-      names(out_row) <- c("date", num_cols)
-      out_row
-    }))
-    out <- out[order(out$date), , drop = FALSE]
   }
 
+  data$date <- .period_floor(data$date, by)
+  cols <- c("date", keys)
+  group <- .group_id(data[cols])
+  first <- !duplicated(group)
+  out <- data[first, cols, drop = FALSE]
+  for (col in value_cols) {
+    out[[col]] <- unname(vapply(split(data[[col]], group), one, numeric(1L)))[group[first]]
+  }
+  out <- out[, c("date", intersect("series_id", keys), value_cols,
+                 intersect("vintage_date", keys)), drop = FALSE]
+  o <- do.call(order, c(unname(as.list(out[c(keys, "date")])), list(method = "radix")))
+  out <- out[o, , drop = FALSE]
   rownames(out) <- NULL
-  q <- attr(data, "fred_query") %||% list()
-  q$aggregation <- list(by = by, fun = fun)
-  new_fred_tbl(out, query = q)
+
+  query$aggregation <- list(by = by, fun = fun)
+  new_fred_tbl(out, query = query)
 }
 
 
-#' Fill missing values in a FRED series
+#' Fill missing values in a FRED series, or move it to a higher frequency
 #'
 #' Fills `NA` values in the `value` column (long format) or in numeric columns
 #' (wide format). Two methods are supported: last-observation-carry-forward
 #' (`"locf"`) and linear interpolation between adjacent observed values
-#' (`"linear"`). Use this for mixed-frequency analysis where a low-frequency
-#' series needs to be interpolated to a higher frequency.
+#' (`"linear"`). With `by`, rows are first added for the periods in between, so
+#' a quarterly series becomes a monthly one.
+#'
+#' Linear interpolation goes by date: a value a third of the way between two
+#' observations gets a third of the change, however many rows lie between.
 #'
 #' Boundary behaviour: with `method = "locf"`, leading `NA`s remain `NA`
 #' because there is no prior observation to carry forward. With
-#' `method = "linear"`, neither leading nor trailing `NA`s are filled
-#' because `stats::approx()` is called with `rule = 1` (no extrapolation).
-#' If you need extrapolation, post-process the result.
+#' `method = "linear"`, neither leading nor trailing `NA`s are filled, because
+#' that would be extrapolation.
+#'
+#' With `by`, rows run from the first to the last observation date of each
+#' series, so quarterly data ending with the third quarter, dated 1 July, stop
+#' at July. FRED dates a quarter by its first day; an average for the quarter
+#' belongs in the middle of it, so monthly values made this way run about a
+#' month early. Filled values are estimates, not data.
 #'
 #' @param data A `fred_tbl` or `data.frame` with a `date` column.
 #' @param method Character. `"locf"` (default) carries the last observed
 #'   value forward. `"linear"` does linear interpolation between adjacent
 #'   non-`NA` values.
+#' @param by Character. Optional higher frequency to add rows for: `"day"`,
+#'   `"week"` (Mondays), `"month"` or `"quarter"`. `NULL` (the default) fills
+#'   only the rows already there.
 #'
-#' @return A `fred_tbl` with interior `NA`s filled (see boundary note above).
+#' @return A `fred_tbl` with interior `NA`s filled (see the boundary note
+#'   above), sorted by series and date. In rows added by `by`, columns other
+#'   than the date, the series, the vintage and the values are `NA`.
 #'
 #' @family utilities
 #' @export
@@ -238,75 +250,138 @@ fred_aggregate <- function(data, fun = "mean", by = "month") {
 #' fred_interpolate(df, method = "locf")
 #' fred_interpolate(df, method = "linear")
 #'
+#' # Quarterly to monthly
+#' q <- data.frame(date = as.Date(c("2024-01-01", "2024-04-01")),
+#'                 series_id = "Q", value = c(100, 109))
+#' fred_interpolate(q, method = "linear", by = "month")
+#'
 #' \donttest{
 #' op <- options(fred.cache_dir = tempdir())
 #' try({
-#'   \dontrun{
+#'   # Needs an API key
 #'   gdp <- fred_series("GDPC1", from = "2020-01-01")
-#'   gdp_monthly <- fred_interpolate(gdp, method = "linear")
-#'   }
+#'   gdp_monthly <- fred_interpolate(gdp, method = "linear", by = "month")
 #' })
 #' options(op)
 #' }
-fred_interpolate <- function(data, method = c("locf", "linear")) {
-  if (!is.data.frame(data)) {
-    cli::cli_abort("{.arg data} must be a data frame.")
-  }
-  if (!"date" %in% names(data)) {
-    cli::cli_abort("{.arg data} must have a {.code date} column.")
-  }
+fred_interpolate <- function(data, method = c("locf", "linear"), by = NULL) {
+  check_data(data)
   method <- match.arg(method)
+  if (!is.null(by)) check_choice(by, c("day", "week", "month", "quarter"), "by")
 
-  fill_one <- function(x) {
-    if (length(x) == 0L) return(x)
-    if (method == "locf") {
-      for (i in seq_along(x)) {
-        if (is.na(x[i]) && i > 1L) x[i] <- x[i - 1L]
-      }
-      x
-    } else {
-      ok <- !is.na(x)
-      if (sum(ok) < 2L) return(x)
-      pos <- seq_along(x)
-      stats::approx(pos[ok], x[ok], xout = pos, rule = 1)$y
-    }
-  }
+  query <- attr(data, "fred_query") %||% list()
+  data <- as.data.frame(data)
+  data$date <- as_dates(data$date, "data$date")
+  if (anyNA(data$date)) cli::cli_abort("{.arg data} has rows with no date.")
 
-  if ("series_id" %in% names(data) && "value" %in% names(data)) {
-    parts <- split(data, data$series_id)
-    out <- do.call(rbind, lapply(parts, function(g) {
-      g <- g[order(g$date), , drop = FALSE]
-      g$value <- fill_one(g$value)
-      g
-    }))
+  if (all(c("series_id", "value") %in% names(data))) {
+    keys <- intersect(c("series_id", "vintage_date"), names(data))
+    check_one_value(data[c("date", keys)])
+    value_cols <- "value"
   } else {
-    out <- data[order(data$date), , drop = FALSE]
-    other <- setdiff(names(out), "date")
-    is_num <- vapply(out[other], is.numeric, logical(1L))
-    for (col in other[is_num]) {
-      out[[col]] <- fill_one(out[[col]])
+    keys <- character(0L)
+    if (anyDuplicated(data$date)) {
+      cli::cli_abort("{.arg data} has more than one row for some dates.")
+    }
+    value_cols <- setdiff(names(data), "date")
+    value_cols <- value_cols[vapply(data[value_cols], is.numeric, logical(1L))]
+  }
+
+  fill <- function(x, day) {
+    ok <- !is.na(x)
+    if (sum(ok) < (if (method == "locf") 1L else 2L)) return(x)
+    if (method == "linear") {
+      stats::approx(day[ok], x[ok], xout = day, rule = 1)$y
+    } else {
+      last <- cumsum(ok)
+      last[last == 0L] <- NA
+      x[ok][last]
     }
   }
 
+  group <- if (length(keys)) .group_id(data[keys]) else rep(1L, nrow(data))
+  parts <- lapply(split(data, group), function(g) {
+    if (!is.null(by)) g <- .add_dates(g, by, keys)
+    g <- g[order(g$date), , drop = FALSE]
+    g[value_cols] <- lapply(g[value_cols], fill, day = as.numeric(g$date))
+    g
+  })
+  out <- if (length(parts)) do.call(rbind, unname(parts)) else data
+  if (length(keys)) {
+    o <- do.call(order, c(unname(as.list(out[c(keys, "date")])), list(method = "radix")))
+    out <- out[o, , drop = FALSE]
+  }
   rownames(out) <- NULL
-  q <- attr(data, "fred_query") %||% list()
-  q$interpolation <- method
-  new_fred_tbl(out, query = q)
+
+  query$interpolation <- method
+  if (!is.null(by)) query$interpolation_by <- by
+  new_fred_tbl(out, query = query)
 }
 
 
-#' Floor a Date vector to the start of week, month, quarter, or year.
+#' Add a row for the start of each period between the first and last date
+#' @noRd
+.add_dates <- function(g, by, keys) {
+  start <- .period_floor(min(g$date), by)
+  step <- if (by == "quarter") "3 months" else by
+  grid <- seq(start, max(g$date), by = step)
+  grid <- grid[grid >= min(g$date) & !grid %in% g$date]
+  if (!length(grid)) return(g)
+  more <- g[rep(NA_integer_, length(grid)), , drop = FALSE]
+  more$date <- grid
+  more[keys] <- lapply(g[keys], function(k) rep(k[1L], length(grid)))
+  rbind(g, more)
+}
+
+
+#' A data frame with a date column
+#' @noRd
+check_data <- function(data, call = parent.frame()) {
+  if (!is.data.frame(data)) {
+    cli::cli_abort("{.arg data} must be a data frame.", call = call)
+  }
+  if (!"date" %in% names(data)) {
+    cli::cli_abort("{.arg data} must have a {.code date} column.", call = call)
+  }
+}
+
+
+#' Stop if a series has more than one value for a date
+#'
+#' That is what [fred_all_vintages()] returns, and to average or interpolate
+#' across vintages would mix old and new data without a word.
+#' @noRd
+check_one_value <- function(data, call = parent.frame()) {
+  if (!anyDuplicated(data)) return(invisible())
+  cli::cli_abort(c(
+    "{.arg data} has more than one value of a series for the same date.",
+    "i" = "If it holds every vintage, choose one first, or use {.fn fred_real_time_panel}, which labels each."
+  ), call = call)
+}
+
+
+#' Number the distinct rows of a data frame, in order of appearance
+#' @noRd
+.group_id <- function(df) {
+  codes <- lapply(unname(as.list(df)), function(col) match(col, unique(col)))
+  key <- do.call(paste, codes)
+  match(key, unique(key))
+}
+
+
+#' Floor a Date vector to the start of day, week (Monday), month, quarter, or
+#' year.
 #' @noRd
 .period_floor <- function(d, by) {
+  lt <- as.POSIXlt(d)
+  first <- function(month) {
+    as.Date(sprintf("%04d-%02d-01", as.integer(lt$year + 1900L), as.integer(month)))
+  }
   switch(by,
-    week    = as.Date(format(d, "%Y")) + (as.integer(format(d, "%j")) - 1L) -
-              ((as.integer(format(d, "%w")) - 1L) %% 7L),
-    month   = as.Date(format(d, "%Y-%m-01")),
-    quarter = {
-      m <- as.integer(format(d, "%m"))
-      q_first <- ((m - 1L) %/% 3L) * 3L + 1L
-      as.Date(sprintf("%s-%02d-01", format(d, "%Y"), q_first))
-    },
-    year    = as.Date(paste0(format(d, "%Y"), "-01-01"))
+    day     = d,
+    week    = d - (lt$wday - 1L) %% 7L,
+    month   = first(lt$mon + 1L),
+    quarter = first((lt$mon %/% 3L) * 3L + 1L),
+    year    = first(rep(1L, length(d)))
   )
 }

@@ -50,11 +50,12 @@ print.fred_tbl <- function(x, ...) {
 #' Summary method for fred_tbl
 #'
 #' Prints query metadata, dimensions, date range (when present), and value
-#' range (when present), then dispatches to the standard `summary.data.frame`.
+#' range (when present), and returns the standard `summary.data.frame`.
 #'
 #' @param object A `fred_tbl`.
 #' @param ... Passed to the underlying `summary.data.frame` method.
-#' @return Invisibly returns the standard data frame summary.
+#' @return The standard data frame summary, invisibly. `print()` it to see
+#'   quartiles for each column.
 #' @export
 summary.fred_tbl <- function(object, ...) {
   q <- attr(object, "fred_query")
@@ -68,14 +69,14 @@ summary.fred_tbl <- function(object, ...) {
   }
   if ("date" %in% names(object) && nrow(object) > 0L) {
     d <- object$date
-    if (inherits(d, "Date")) {
+    if (inherits(d, "Date") && any(!is.na(d))) {
       cat(sprintf("  date range: %s to %s\n",
                   format(min(d, na.rm = TRUE)),
                   format(max(d, na.rm = TRUE))))
     }
   }
   if ("value" %in% names(object) && nrow(object) > 0L && is.numeric(object$value)) {
-    rng <- range(object$value, na.rm = TRUE)
+    rng <- suppressWarnings(range(object$value, na.rm = TRUE))
     if (all(is.finite(rng))) {
       cat(sprintf("  value range: %.4g to %.4g\n", rng[1L], rng[2L]))
     }
@@ -128,7 +129,14 @@ summary.fred_tbl <- function(object, ...) {
                sprintf("%d %s", n_dates, period))
     if (!is.null(q$transform)) parts <- c(parts, "transformed")
   } else if (!is.null(q$series_id)) {
-    parts <- c(parts, sprintf("%d series", length(q$series_id)))
+    # Count what is there: the result may have been filtered since
+    n_series <- if ("series_id" %in% names(x)) {
+      length(unique(x$series_id))
+    } else {
+      sum(names(x) %in% q$series_id)
+    }
+    if (n_series == 0L) n_series <- length(q$series_id)
+    parts <- c(parts, sprintf("%d series", n_series))
     parts <- c(parts, sprintf("%d obs", nrow(x)))
     if (!is.null(q$units) && nzchar(q$units) && q$units != "lin") {
       parts <- c(parts, paste0("units=", q$units))
@@ -139,13 +147,25 @@ summary.fred_tbl <- function(object, ...) {
     if (!is.null(q$frequency) && nzchar(q$frequency)) {
       parts <- c(parts, paste0("freq=", q$frequency))
     }
+    if (is.list(q$aggregation)) {
+      parts <- c(parts, sprintf("%s by %s", q$aggregation$fun, q$aggregation$by))
+    }
+    if (!is.null(q$interpolation)) {
+      parts <- c(parts, paste0("filled (", q$interpolation, ")"))
+    }
     if (!is.null(q$vintage) && nzchar(q$vintage)) {
-      parts <- c(parts, paste0("as_of=", q$vintage))
+      n <- length(strsplit(q$vintage, ",", fixed = TRUE)[[1L]])
+      parts <- c(parts, if (identical(q$vintage, "first_release")) {
+        "first release"
+      } else if (n > 1L) {
+        sprintf("%d vintages", n)
+      } else {
+        paste0("as_of=", q$vintage)
+      })
     }
     if (!is.null(q$output_type)) {
       label <- switch(as.character(q$output_type),
                       "2" = "all vintages",
-                      "4" = "first release",
                       paste0("output_type=", q$output_type))
       parts <- c(parts, label)
     }

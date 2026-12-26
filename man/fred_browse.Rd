@@ -8,21 +8,22 @@ fred_browse(category_id = 0L, depth = 1L)
 }
 \arguments{
 \item{category_id}{Integer. Category to browse. Default \code{0} (root). The
-root prints from a static reference and does not call the API.}
+root's own children come from a static reference, with no API call.}
 
-\item{depth}{Integer. How many levels deep to recurse. Default \code{1} (only
-immediate children). Higher values trigger one API call per parent
-category visited.}
+\item{depth}{Integer. How many levels deep to print. Default \code{1} (only
+immediate children). Higher values need one API call for each category
+printed above the last level.}
 }
 \value{
-A \code{fred_tbl} of categories at the requested level (invisibly).
+A \code{fred_tbl} of the immediate children, invisibly, whatever the
+\code{depth}.
 }
 \description{
 Pretty-prints the FRED category tree. With no arguments, shows the eight
 top-level FRED categories from a built-in static reference (no API call).
-Pass a \code{category_id} to drill into its children, which fetches from the API
-(and is cached). Use this to discover where series live before searching
-inside a category with \code{\link[=fred_category_series]{fred_category_series()}}.
+Pass a \code{category_id} to drill into its children, which asks the API each
+time. Use this to discover where series live before listing those in a
+category with \code{\link[=fred_category_series]{fred_category_series()}}.
 }
 \examples{
 \donttest{

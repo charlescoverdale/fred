@@ -18,7 +18,8 @@ fred_series(
 }
 \arguments{
 \item{series_id}{Character. One or more FRED series IDs (e.g. \code{"GDP"},
-\code{c("GDP", "UNRATE", "CPIAUCSL")}).}
+\code{c("GDP", "UNRATE", "CPIAUCSL")}). Case does not matter; results use
+capitals, as FRED does.}
 
 \item{from}{Optional start date. Character (\code{"YYYY-MM-DD"}) or Date.}
 
@@ -32,14 +33,16 @@ Mutually exclusive with \code{transform}.}
 \item{frequency}{Character. Frequency aggregation. One of \code{"d"} (daily),
 \code{"w"} (weekly), \code{"bw"} (biweekly), \code{"m"} (monthly), \code{"q"} (quarterly),
 \code{"sa"} (semiannual), \code{"a"} (annual), or \code{NULL} (native frequency,
-the default).}
+the default). It must not be finer than the series' own frequency.}
 
 \item{aggregation}{Character. Aggregation method when \code{frequency} is
 specified. One of \code{"avg"} (default), \code{"sum"}, or \code{"eop"} (end of period).}
 
 \item{format}{Character. \code{"long"} (default) returns one row per
 \verb{(series_id, date)}. \code{"wide"} returns one row per date with one column
-per series.}
+per series, and \code{NA} where a series has no value for that date. Series of
+different frequencies are not aligned: a quarterly series has a value only
+in the first month of each quarter.}
 
 \item{cache}{Logical. If \code{TRUE} (the default), results are cached locally
 and returned from the cache on subsequent calls for 24 hours, after
@@ -51,7 +54,7 @@ download from the API.}
 A \code{fred_tbl} (a \code{data.frame} subclass that prints with a
 one-line provenance header). In long format, columns are \code{date},
 \code{series_id}, \code{value}. In wide format, columns are \code{date} plus one
-numeric column per series.
+numeric column per series. Values FRED marks as missing are \code{NA}.
 }
 \description{
 The main function in the package. Downloads time series observations from
@@ -63,18 +66,25 @@ FRED supports server-side unit transformations via the \code{units} argument.
 This avoids the need to compute growth rates or log transforms locally.
 For readability you can pass \code{transform} instead of \code{units}:
 \itemize{
-\item \code{"level"}, \code{"raw"} -levels (the default)
-\item \code{"diff"}, \code{"change"} -change from previous period
-\item \code{"yoy_diff"} -change from one year ago
-\item \code{"qoq_pct"}, \code{"mom_pct"}, \code{"pop_pct"} -percent change from previous period
-\item \code{"yoy_pct"} -percent change from one year ago
-\item \code{"annualised"}, \code{"qoq_annualised"} -compounded annual rate of change
-\item \code{"log"} -natural log
-\item \code{"log_diff"} -continuously compounded rate of change
-\item \code{"log_diff_annualised"} -continuously compounded annual rate
+\item \code{"level"}, \code{"raw"}: levels (the default)
+\item \code{"diff"}, \code{"change"}: change from the previous period
+\item \code{"yoy_diff"}: change from one year ago
+\item \code{"qoq_pct"}, \code{"mom_pct"}, \code{"pop_pct"}: percent change from the
+previous period. The three are the same: on a daily series all give the
+change from the day before.
+\item \code{"yoy_pct"}: percent change from one year ago
+\item \code{"annualised"}, \code{"qoq_annualised"}: compounded annual rate of change
+\item \code{"log"}: natural log
+\item \code{"log_diff"}: continuously compounded rate of change
+\item \code{"log_diff_annualised"}: continuously compounded annual rate of
+change
 }
 Raw FRED \code{units} codes (\code{"lin"}, \code{"chg"}, \code{"ch1"}, \code{"pch"}, \code{"pc1"},
-\code{"pca"}, \code{"cch"}, \code{"cca"}, \code{"log"}) are also accepted.
+\code{"pca"}, \code{"cch"}, \code{"cca"}, \code{"log"}) are also accepted. FRED rounds
+transformed values to five decimal places.
+
+If FRED does not have one of the series, the call stops and says which. A
+series with no observations in the date range gives a warning.
 }
 \examples{
 \donttest{

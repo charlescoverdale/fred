@@ -4,16 +4,21 @@
 \alias{fred_release_series}
 \title{List series in a release}
 \usage{
-fred_release_series(release_id)
+fred_release_series(release_id, limit = Inf)
 }
 \arguments{
-\item{release_id}{Integer. The release ID.}
+\item{release_id}{Integer. The release ID, as in \code{\link[=fred_releases]{fred_releases()}}.}
+
+\item{limit}{Maximum number of results to return, in order of series ID.
+Default \code{Inf}: every series, however many pages FRED needs.}
 }
 \value{
-A data frame of series metadata.
+A data frame of series metadata, one row per series, with the
+columns of \code{\link[=fred_info]{fred_info()}}.
 }
 \description{
-Returns all series belonging to a given release.
+Returns the series belonging to a given release. Some releases have
+thousands: Gross Domestic Product (53) has more than 12,000.
 }
 \examples{
 \donttest{

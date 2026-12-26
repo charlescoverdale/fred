@@ -8,34 +8,46 @@ fred_cite_series(
   series_id,
   vintage_date = NULL,
   format = c("bibtex", "text", "bibentry"),
-  fetch_metadata = FALSE
+  fetch_metadata = FALSE,
+  accessed = Sys.Date()
 )
 }
 \arguments{
 \item{series_id}{Character. A single FRED series ID.}
 
-\item{vintage_date}{Optional character or Date. Vintage date the data was
-accessed as of. Defaults to today's date (the "accessed" date).}
+\item{vintage_date}{Optional character or Date. The vintage used. \code{NULL}
+(the default) cites the series as it stands on \code{accessed}.}
 
 \item{format}{Character. One of \code{"bibtex"} (default), \code{"text"}, or
 \code{"bibentry"} (an R \code{utils::bibentry} object).}
 
-\item{fetch_metadata}{Logical. If \code{TRUE}, call \code{\link[=fred_info]{fred_info()}} to fetch the
-official series title. Requires an API key. Default \code{FALSE}.}
+\item{fetch_metadata}{Logical. If \code{TRUE}, look up the title and the
+source. Requires an API key. If FRED cannot be reached, the offline
+citation is given, with a warning. Default \code{FALSE}.}
+
+\item{accessed}{Character or Date. The day the data were downloaded.
+Default today.}
 }
 \value{
 A character string (\code{"bibtex"}, \code{"text"}) or a \code{bibentry} object.
 }
 \description{
 Produces a citation string for a single FRED series in BibTeX, plain text,
-or \code{bibentry} form. Works offline by default: the citation falls back to
-the series ID as the title. Pass \code{fetch_metadata = TRUE} to call
-\code{\link[=fred_info]{fred_info()}} and use the official series title (requires an API key).
+or \code{bibentry} form. Works offline by default, with the series title if the
+series is in \code{\link[=fred_catalogue]{fred_catalogue()}} and the series ID alone if not. An ID typed
+wrongly is then not noticed.
 }
 \details{
+Pass \code{fetch_metadata = TRUE} to look the series up (this needs an API key).
+The citation then has FRED's title and names the organisation that produces
+the data, as FRED asks: the U.S. Bureau of Economic Analysis for GDP, for
+instance. A series that FRED does not have is an error.
+
 Cite a specific vintage by passing \code{vintage_date}. This is essential for
 reproducible research: a 2023 GDP figure published in October 2023 may
-differ materially from the same observation as it appears today.
+differ materially from the same observation as it appears today. The
+citation then points to ALFRED, FRED's archive, and gives the vintage as
+well as the day you looked it up. Use the date you gave to \code{\link[=fred_as_of]{fred_as_of()}}.
 }
 \examples{
 # BibTeX without an API call
@@ -44,9 +56,11 @@ fred_cite_series("GDPC1")
 # Plain-text citation pinned to a vintage date
 fred_cite_series("UNRATE", vintage_date = "2024-06-01", format = "text")
 
-\dontrun{
-  # Use the official title (requires an API key)
+\donttest{
+try({
+  # The official title and source (requires an API key)
   fred_cite_series("GDPC1", fetch_metadata = TRUE)
+})
 }
 }
 \seealso{

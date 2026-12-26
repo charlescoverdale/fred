@@ -12,9 +12,10 @@
 \item{...}{Passed to the underlying \code{summary.data.frame} method.}
 }
 \value{
-Invisibly returns the standard data frame summary.
+The standard data frame summary, invisibly. \code{print()} it to see
+quartiles for each column.
 }
 \description{
 Prints query metadata, dimensions, date range (when present), and value
-range (when present), then dispatches to the standard \code{summary.data.frame}.
+range (when present), and returns the standard \code{summary.data.frame}.
 }

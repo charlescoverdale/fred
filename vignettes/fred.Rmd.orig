@@ -1,0 +1,145 @@
+---
+title: "Getting started with fred"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with fred}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+source("setup.R")
+```
+
+fred brings data from [FRED](https://fred.stlouisfed.org/), the St. Louis Fed's
+database of about 850,000 economic series, into R as data frames.
+
+The results below were downloaded on `r day(Sys.Date())`. Yours will be newer.
+
+## An API key
+
+FRED needs a free key. Request one at
+<https://fredaccount.stlouisfed.org/apikeys>, add this line to your
+`~/.Renviron` file (open it with `file.edit("~/.Renviron")`), and restart R:
+
+```
+FRED_API_KEY=your_key_here
+```
+
+`fred_set_key("your_key_here")` does the same for the current session only. It
+writes nothing to disk.
+
+## Your first series
+
+Every series has a short ID. Real GDP is `GDPC1`, the unemployment rate is
+`UNRATE`, and headline CPI is `CPIAUCSL`.
+
+```{r gdp}
+library(fred)
+
+gdp <- fred_series("GDPC1", from = "2015-01-01")
+tail(gdp, 4)
+```
+
+The result is a data frame with a line on top that says what it holds. FRED
+dates a quarter by its first day, so `2026-07-01` is the third quarter of 2026.
+Values that FRED marks as missing are `NA`.
+
+`plot()` draws it, with recessions shaded:
+
+```{r gdp-plot, fig.alt = "Line chart of US real GDP since 2015, in billions of chained 2017 dollars, with the 2020 recession shaded."}
+plot(gdp, main = "US real GDP", ylab = "Billions of chained 2017 dollars")
+```
+
+`fred_info()` gives the title, units and notes of any series:
+
+```{r info}
+info <- fred_info("GDPC1")
+c(info$title, info$units, info$seasonal_adjustment)
+```
+
+## Growth rates and other frequencies
+
+FRED can transform a series before sending it. Year-on-year CPI inflation:
+
+```{r inflation, fig.alt = "Line chart of US headline and core CPI inflation since 2019, in percent."}
+inflation <- fred_series(c("CPIAUCSL", "CPILFESL"), from = "2019-01-01",
+                         transform = "yoy_pct", format = "wide")
+plot(inflation, main = "US CPI inflation", ylab = "% on a year earlier")
+```
+
+`CPILFESL` leaves out food and energy. `format = "wide"` gives a column for each
+series, `format = "long"` (the default) a row for each value. The break in the
+lines is October 2025: the government was shut down, no CPI was published for the
+month, and so there is no change on a year earlier for it or for October 2026.
+
+It can also move a series to a lower frequency. The 10-year Treasury yield is
+daily; this is its average for each month:
+
+```{r yields}
+yields <- fred_series("DGS10", from = "2026-01-01", frequency = "m")
+tail(yields, 3)
+```
+
+FRED gives no average for a month that is not over.
+
+`?fred_series` lists the transformations and frequencies.
+
+## Finding a series
+
+About 50 popular series are in a catalogue that works offline:
+
+```{r catalogue}
+fred_catalogue(category = "Interest Rates")[, c("id", "title", "frequency", "units")]
+```
+
+`fred_search()` searches all of FRED:
+
+```{r search}
+found <- fred_search("consumer price index", limit = 5, order_by = "popularity")
+found[, c("id", "title", "popularity")]
+```
+
+`fred_browse()` prints FRED's categories, and `fred_browse(<number>)` those
+inside one of them.
+
+## Recessions and Fed meetings
+
+Dates that charts and event studies need, offline. The NBER dates US recessions
+by month, from the peak of activity to the trough:
+
+```{r recessions}
+tail(fred_recession_dates(), 4)
+```
+
+```{r fomc}
+fred_fomc_dates(year = 2027)
+```
+
+`sep` marks the meetings with new economic projections.
+
+## Citing the data
+
+```{r cite}
+fred_cite_series("GDPC1", format = "text")
+```
+
+`fred_manifest()` records what each dataset holds and a hash of it, to keep next
+to your code. The same data always give the same hash, so a reader can check
+that they have what you had.
+
+## The cache
+
+Downloads are kept for 24 hours, so running a script twice does not fetch the
+data again. `fred_series(..., cache = FALSE)` fetches anyway,
+`options(fred.cache_ttl = 1)` keeps files for one hour instead, and
+`clear_cache()` deletes them.
+
+## Next
+
+- `vignette("multi-series-workflows")`: several series at once, joined and
+  changed to the same frequency.
+- `vignette("inflation-revisions")`: how much inflation figures change after
+  they are published.
+- `vignette("nowcasting-with-fred")`: testing a forecast on the data there were
+  at the time.

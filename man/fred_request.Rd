@@ -10,7 +10,8 @@ fred_request(endpoint, ...)
 \item{endpoint}{Character. The API endpoint path (e.g.
 \code{"series/observations"}).}
 
-\item{...}{Named parameters passed as query string arguments to the API.}
+\item{...}{Named parameters passed as query string arguments to the API.
+Dates may be \code{Date} objects. \code{NULL} parameters are left out.}
 }
 \value{
 A list parsed from the JSON response.
@@ -19,6 +20,15 @@ A list parsed from the JSON response.
 Low-level function that sends a request to any FRED API endpoint and
 returns the parsed JSON as a list. Most users should use the higher-level
 functions such as \code{\link[=fred_series]{fred_series()}} or \code{\link[=fred_search]{fred_search()}}.
+}
+\details{
+A request that FRED refuses, or that never reaches it, is an error of
+class \code{fred_error}, with one more class that says why:
+\code{fred_error_not_found} (no such series, release, category or tag),
+\code{fred_error_key} (no key, or a key FRED does not accept),
+\code{fred_error_request} (anything else FRED will not do, in its own words),
+\code{fred_error_rate_limit}, \code{fred_error_upstream} (FRED itself failed) and
+\code{fred_error_network} (no answer at all).
 }
 \examples{
 \donttest{

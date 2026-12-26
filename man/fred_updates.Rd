@@ -7,13 +7,16 @@
 fred_updates(limit = 100L)
 }
 \arguments{
-\item{limit}{Integer. Maximum number of results. Default 100, maximum 100.}
+\item{limit}{Maximum number of results. Default 100, maximum 1000. FRED's
+list changes as it is read, so more than one page would repeat some series
+and miss others.}
 }
 \value{
-A data frame of recently updated series.
+A data frame of series metadata, with the columns of
+\code{\link[=fred_info]{fred_info()}}. \code{last_updated} is a time, US Central.
 }
 \description{
-Returns series that have been recently updated or revised.
+Returns the series that FRED updated or revised most recently, latest first.
 }
 \examples{
 \donttest{

@@ -14,8 +14,9 @@ Invisible \code{NULL}.
 }
 \description{
 Sets the API key used to authenticate requests to the FRED API. The key
-persists for the current R session. Alternatively, set the
-\code{FRED_API_KEY} environment variable in your \code{.Renviron} file.
+lasts for the current R session only; it is not written to disk. To keep it
+for later sessions, put \code{FRED_API_KEY=your_key_here} in your \code{.Renviron}
+file instead (\code{file.edit("~/.Renviron")} opens it) and restart R.
 }
 \details{
 Register for a free API key at

@@ -24,7 +24,7 @@ Version: 0.3.2.9000. License: MIT.
 - [`fred_fomc_dates()`](https://charlescoverdale.github.io/fred/reference/fred_fomc_dates.html): FOMC scheduled meeting dates and decisions
 - [`fred_get_key()`](https://charlescoverdale.github.io/fred/reference/fred_get_key.html): Get the current FRED API key
 - [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.html): Get metadata for a FRED series
-- [`fred_interpolate()`](https://charlescoverdale.github.io/fred/reference/fred_interpolate.html): Fill missing values in a FRED series
+- [`fred_interpolate()`](https://charlescoverdale.github.io/fred/reference/fred_interpolate.html): Fill missing values in a FRED series, or move it to a higher frequency
 - [`fred_manifest()`](https://charlescoverdale.github.io/fred/reference/fred_manifest.html): Snapshot a session's FRED downloads as a YAML manifest
 - [`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.html): FRED-MD monthly database for macroeconomic research
 - [`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.html): FRED-QD quarterly database for macroeconomic research

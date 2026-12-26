@@ -7,8 +7,16 @@
 #' graphics so no extra dependencies are pulled in.
 #'
 #' For long-format input (`date`, `series_id`, `value`), one line per
-#' `series_id`. For wide-format input (`date` plus one numeric column per
-#' series), one line per numeric column.
+#' `series_id`, or one per series and vintage for the result of
+#' [fred_real_time_panel()]. For wide-format input (`date` plus one numeric
+#' column per series), one line per numeric column. The result of
+#' [fred_all_vintages()] has many values for each date, so it cannot be drawn
+#' as it is.
+#'
+#' Recessions are shaded from the end of the peak month to the end of the
+#' trough month, the days that [fred_recession_dates()] flags. Series with
+#' missing values in between are drawn with gaps, except where a series of lower
+#' frequency shares a wide table with one of higher frequency.
 #'
 #' @param x A `fred_tbl`.
 #' @param recessions Logical. If `TRUE` (default), shade NBER recession
@@ -30,14 +38,13 @@
 #' \donttest{
 #' op <- options(fred.cache_dir = tempdir())
 #' try({
-#'   \dontrun{
+#'   # Needs an API key
 #'   gdp <- fred_series("GDPC1", from = "2000-01-01")
 #'   plot(gdp)
 #'
 #'   panel <- fred_series(c("UNRATE", "CIVPART"), from = "2000-01-01",
-#'   format = "wide")
+#'                        format = "wide")
 #'   plot(panel)
-#'   }
 #' })
 #' options(op)
 #' }
@@ -51,13 +58,30 @@ plot.fred_tbl <- function(x, recessions = TRUE, legend = TRUE,
     cli::cli_abort("Cannot plot an empty {.cls fred_tbl}.")
   }
 
-  d <- x$date
-  if (!inherits(d, "Date")) d <- as.Date(d)
+  q <- attr(x, "fred_query")
+  shown <- x
+  x <- as.data.frame(x)
+  d <- as_dates(x$date, "x$date")
 
   if ("series_id" %in% names(x) && "value" %in% names(x)) {
-    series_names <- unique(x$series_id)
-    series_data <- lapply(series_names, function(sid) {
-      g <- x[x$series_id == sid, c("date", "value"), drop = FALSE]
+    x$date <- d
+    label <- as.character(x$series_id)
+    if ("vintage_date" %in% names(x)) {
+      label <- if (length(unique(label)) == 1L) {
+        format(x$vintage_date)
+      } else {
+        paste(label, x$vintage_date)
+      }
+    }
+    if (anyDuplicated(data.frame(label, d))) {
+      cli::cli_abort(c(
+        "Cannot plot more than one value of a series for the same date.",
+        "i" = "To compare vintages, use {.fn fred_real_time_panel}."
+      ))
+    }
+    series_names <- unique(label)
+    series_data <- lapply(series_names, function(one) {
+      g <- x[label == one, c("date", "value"), drop = FALSE]
       g[order(g$date), , drop = FALSE]
     })
     names(series_data) <- series_names
@@ -69,7 +93,7 @@ plot.fred_tbl <- function(x, recessions = TRUE, legend = TRUE,
       cli::cli_abort("No numeric columns found to plot.")
     }
     series_data <- lapply(series_names, function(col_name) {
-      data.frame(date = d, value = x[[col_name]])
+      data.frame(date = d, value = x[[col_name]])[order(d), , drop = FALSE]
     })
     names(series_data) <- series_names
   }
@@ -88,14 +112,13 @@ plot.fred_tbl <- function(x, recessions = TRUE, legend = TRUE,
 
   xrng <- range(unlist(lapply(series_data, function(s) s$date)),
                 na.rm = TRUE)
-  yrng <- range(unlist(lapply(series_data, function(s) s$value)),
-                na.rm = TRUE, finite = TRUE)
-  if (any(!is.finite(yrng))) {
-    cli::cli_abort("All values are non-finite; nothing to plot.")
+  y <- unlist(lapply(series_data, function(s) s$value))
+  if (!any(is.finite(y))) {
+    cli::cli_abort("All values are missing; nothing to plot.")
   }
+  yrng <- range(y, finite = TRUE)
 
   if (is.null(main)) {
-    q <- attr(x, "fred_query")
     if (!is.null(q$series_id)) {
       main <- if (length(q$series_id) <= 3L) {
         paste(q$series_id, collapse = ", ")
@@ -110,39 +133,80 @@ plot.fred_tbl <- function(x, recessions = TRUE, legend = TRUE,
     }
   }
 
-  graphics::plot(
-    NA, NA,
-    xlim = as.Date(xrng),
-    ylim = yrng,
-    xaxt = "n",
-    main = main, xlab = xlab, ylab = ylab,
-    ...
-  )
-  graphics::axis.Date(1, at = pretty(xrng))
+  # `xlim`, `ylim` or `xaxt` given in `...` win over the ones worked out here
+  args <- list(...)
+  if (!is.null(args$xlim)) args$xlim <- as_dates(args$xlim, "xlim")
+  args <- c(args, list(xlim = as.Date(xrng), ylim = yrng, main = main,
+                       xlab = xlab, ylab = ylab)[
+                         setdiff(c("xlim", "ylim", "main", "xlab", "ylab"), names(args))])
+  own_axis <- is.null(args$xaxt)
+  args$xaxt <- "n"
+  do.call(graphics::plot, c(list(as.Date(NA), NA_real_), args))
+  if (own_axis) graphics::axis.Date(1, at = pretty(args$xlim))
 
   if (isTRUE(recessions)) {
     rec <- .fred_nber_recessions()
-    rec <- rec[rec$trough >= xrng[1L] & rec$peak <= xrng[2L], , drop = FALSE]
-    if (nrow(rec) > 0L) {
+    start <- .next_month(rec$peak)
+    end <- .next_month(rec$trough)
+    overlap <- end > xrng[1L] & start <= xrng[2L]
+    start <- start[overlap]
+    end <- end[overlap]
+    if (length(start) > 0L) {
       shade <- grDevices::adjustcolor("grey50", alpha.f = 0.2)
-      pad <- (yrng[2L] - yrng[1L]) * 0.1 + 1
-      for (i in seq_len(nrow(rec))) {
-        graphics::rect(rec$peak[i], yrng[1L] - pad,
-                       rec$trough[i], yrng[2L] + pad,
-                       col = shade, border = NA)
+      edge <- graphics::par("usr")
+      for (i in seq_along(start)) {
+        graphics::rect(start[i], edge[3L], end[i], edge[4L], col = shade, border = NA)
       }
     }
   }
 
   for (i in seq_along(series_data)) {
     sd <- series_data[[i]]
+    ok <- is.finite(sd$value)
+    if (sum(ok) > 1L && !any(ok[-1L] & ok[-length(ok)])) {
+      # A quarterly series beside a monthly one: no two values are next to each
+      # other, so a line with gaps would show nothing at all
+      sd <- sd[ok, , drop = FALSE]
+      ok <- ok[ok]
+    }
     graphics::lines(sd$date, sd$value, col = col[i], type = type)
+    if (identical(type, "l")) {
+      alone <- ok & !c(FALSE, ok[-length(ok)]) & !c(ok[-1L], FALSE)
+      if (any(alone)) {
+        graphics::points(sd$date[alone], sd$value[alone], col = col[i], pch = 16, cex = 0.6)
+      }
+    }
+    series_data[[i]] <- sd
   }
 
   if (isTRUE(legend) && n_series > 1L) {
-    graphics::legend("topleft", legend = series_names, col = col,
-                     lty = 1, bty = "n", cex = 0.8)
+    draw <- function(where, ...) {
+      graphics::legend(where, legend = series_names, col = col, lty = 1,
+                       bty = "n", cex = 0.8, ...)
+    }
+    draw(.free_corner(series_data, function(where) draw(where, plot = FALSE)$rect))
   }
 
-  invisible(x)
+  invisible(shown)
+}
+
+
+#' The corner of a plot with the least data in it
+#'
+#' @param box A function that gives the legend's rectangle in a corner.
+#' @noRd
+.free_corner <- function(series_data, box) {
+  corners <- c("topleft", "topright", "bottomleft", "bottomright")
+  points <- do.call(rbind, lapply(series_data, function(s) {
+    s <- s[is.finite(s$value), , drop = FALSE]
+    if (nrow(s) < 2L) return(data.frame(x = as.numeric(s$date), y = s$value))
+    stats::setNames(as.data.frame(stats::approx(as.numeric(s$date), s$value, n = 500L)),
+                    c("x", "y"))
+  }))
+  inside <- vapply(corners, function(where) {
+    b <- box(where)
+    sum(points$x >= b$left & points$x <= b$left + b$w &
+          points$y <= b$top & points$y >= b$top - b$h)
+  }, numeric(1L))
+  corners[which.min(inside)]
 }

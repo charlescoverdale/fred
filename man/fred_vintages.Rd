@@ -13,8 +13,9 @@ fred_vintages(series_id)
 A data frame with columns \code{series_id} and \code{vintage_date}.
 }
 \description{
-Returns the dates on which data for a series were revised. This is useful
-for real-time analysis and understanding data revisions.
+Returns the dates on which FRED received new or revised data for a series:
+the dates \code{\link[=fred_as_of]{fred_as_of()}} can tell apart. The first is the start of FRED's
+archive for the series, which is often long after the series itself began.
 }
 \examples{
 \donttest{

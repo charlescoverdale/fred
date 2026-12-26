@@ -21,8 +21,9 @@ fred_search(
 or \code{"series_id"} for series ID substring matching (supports \code{*}
 wildcards).}
 
-\item{limit}{Integer. Maximum number of results to return. Default 100,
-maximum 1000.}
+\item{limit}{Maximum number of results to return. Default 100. \code{Inf} for
+every match, which can be tens of thousands. A message says when there are
+more matches than were returned.}
 
 \item{order_by}{Character. How to order results. One of \code{"search_rank"}
 (default), \code{"series_id"}, \code{"title"}, \code{"units"}, \code{"frequency"},
@@ -35,13 +36,15 @@ maximum 1000.}
 \item{filter_value}{Character. The value to filter on (e.g. \code{"Monthly"},
 \code{"Quarterly"}). Required if \code{filter_variable} is specified.}
 
-\item{tag_names}{Character. Optional comma-separated tag names to filter
-results (e.g. \code{"gdp"}, \code{"usa;quarterly"}).}
+\item{tag_names}{Character. Optional tag names: only series that carry all
+of them are returned. A vector, or one string separated by semicolons
+(e.g. \code{"gdp"}, \code{c("usa", "quarterly")}, \code{"usa;quarterly"}).}
 }
 \value{
 A data frame of matching series with columns including \code{id},
-\code{title}, \code{frequency}, \code{units}, \code{seasonal_adjustment}, \code{last_updated},
-\code{popularity}, and \code{notes}.
+\code{title}, \code{frequency}, \code{units}, \code{seasonal_adjustment}, \code{last_updated} (a
+time, US Central), \code{popularity} (a number from 0 to 100), and \code{notes}. No
+rows if nothing matches.
 }
 \description{
 Searches the FRED database by keywords or series ID substring. Returns
@@ -56,7 +59,7 @@ try({
 
   # Filter to monthly series only
   fred_search("consumer price index", filter_variable = "frequency",
-  filter_value = "Monthly")
+              filter_value = "Monthly")
 
   # Search by series ID pattern
   fred_search("GDP*", type = "series_id")

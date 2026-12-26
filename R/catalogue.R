@@ -22,8 +22,14 @@
 #' @param query Character. Optional free-text filter (e.g. `"unemployment"`,
 #'   `"mortgage"`).
 #'
+#' Titles and units were copied from FRED on 26 December 2026. FRED changes them
+#' now and then, for instance when an index gets a new base year; [fred_info()]
+#' gives them as they are now.
+#'
 #' @return A `fred_tbl` (a `data.frame` subclass) with columns `id`, `title`,
-#'   `frequency`, `units`, `category`, `description`.
+#'   `frequency` (`"D"`, `"W"`, `"M"`, `"Q"` or `"A"`), `units`,
+#'   `seasonal_adjustment` (`"SA"` adjusted, `"SAAR"` adjusted and at an annual
+#'   rate, `"NSA"` not adjusted), `category` and `description`.
 #'
 #' @family catalogue
 #' @export
@@ -80,17 +86,18 @@ fred_catalogue <- function(category = NULL, query = NULL) {
 #'
 #' Pretty-prints the FRED category tree. With no arguments, shows the eight
 #' top-level FRED categories from a built-in static reference (no API call).
-#' Pass a `category_id` to drill into its children, which fetches from the API
-#' (and is cached). Use this to discover where series live before searching
-#' inside a category with [fred_category_series()].
+#' Pass a `category_id` to drill into its children, which asks the API each
+#' time. Use this to discover where series live before listing those in a
+#' category with [fred_category_series()].
 #'
 #' @param category_id Integer. Category to browse. Default `0` (root). The
-#'   root prints from a static reference and does not call the API.
-#' @param depth Integer. How many levels deep to recurse. Default `1` (only
-#'   immediate children). Higher values trigger one API call per parent
-#'   category visited.
+#'   root's own children come from a static reference, with no API call.
+#' @param depth Integer. How many levels deep to print. Default `1` (only
+#'   immediate children). Higher values need one API call for each category
+#'   printed above the last level.
 #'
-#' @return A `fred_tbl` of categories at the requested level (invisibly).
+#' @return A `fred_tbl` of the immediate children, invisibly, whatever the
+#'   `depth`.
 #'
 #' @family catalogue
 #' @export
@@ -107,12 +114,8 @@ fred_catalogue <- function(category = NULL, query = NULL) {
 #' options(op)
 #' }
 fred_browse <- function(category_id = 0L, depth = 1L) {
-  category_id <- as.integer(category_id)
-  depth <- as.integer(depth)
-  if (length(category_id) != 1L || is.na(category_id)) {
-    cli::cli_abort("{.arg category_id} must be a single integer.")
-  }
-  if (length(depth) != 1L || is.na(depth) || depth < 1L) {
+  category_id <- check_id(category_id, "category_id")
+  if (!is.numeric(depth) || length(depth) != 1L || is.na(depth) || depth < 1) {
     cli::cli_abort("{.arg depth} must be a positive integer.")
   }
 
@@ -120,9 +123,7 @@ fred_browse <- function(category_id = 0L, depth = 1L) {
     cats <- .fred_top_categories()
     cat("FRED top-level categories\n")
     cat("-------------------------\n")
-    for (i in seq_len(nrow(cats))) {
-      cat(sprintf("  %6d  %s\n", cats$id[i], cats$name[i]))
-    }
+    .print_browse_node(cats, depth = depth, indent = 1L)
     cat("\nUse fred_browse(id) to drill into a category.\n")
     return(invisible(new_fred_tbl(cats, query = list(
       endpoint = "browse", category_id = 0L
@@ -155,11 +156,8 @@ fred_browse <- function(category_id = 0L, depth = 1L) {
     name <- children$name[i]
     cat(sprintf("%s%6d  %s\n", pad, cid, name))
     if (depth > 1L) {
-      sub <- tryCatch(
-        fred_category_children(cid),
-        error = function(e) NULL
-      )
-      if (!is.null(sub) && nrow(sub) > 0L) {
+      sub <- fred_category_children(cid)
+      if (nrow(sub) > 0L) {
         .print_browse_node(sub, depth = depth - 1L, indent = indent + 1L)
       }
     }
@@ -192,88 +190,177 @@ fred_browse <- function(category_id = 0L, depth = 1L) {
 
 #' Curated catalogue of around 50 widely used FRED series
 #'
-#' Embedded reference of the most-used FRED series across ten economic
-#' categories. Updated when meaningfully changed; not auto-synced with FRED.
+#' Titles, frequencies, units and seasonal adjustment are FRED's own, as of
+#' 26 December 2026. A live test compares them with FRED.
 #' @noRd
 .fred_catalogue_data <- function() {
   rows <- list(
     # GDP & Output
-    list("GDP",        "Gross Domestic Product",                     "Q", "Bil. of $",      "GDP & Output",        "Headline nominal GDP, BEA NIPA"),
-    list("GDPC1",      "Real Gross Domestic Product",                "Q", "Bil. chained $", "GDP & Output",        "Real GDP, chained 2017 dollars"),
-    list("GDPPOT",     "Real Potential Gross Domestic Product",      "Q", "Bil. chained $", "GDP & Output",        "CBO estimate of potential output"),
-    list("GDPDEF",     "GDP Implicit Price Deflator",                "Q", "Index 2017=100", "GDP & Output",        "Broad inflation measure from NIPA"),
-    list("INDPRO",     "Industrial Production: Total Index",         "M", "Index 2017=100", "GDP & Output",        "Federal Reserve industrial production"),
-    list("CUMFNS",     "Capacity Utilization: Manufacturing",        "M", "Percent",        "GDP & Output",        "Federal Reserve capacity utilisation"),
-
+    c("GDP", "Gross Domestic Product",
+      "Q", "Billions of Dollars", "SAAR", "GDP & Output",
+      "Headline nominal GDP, from the BEA national accounts"),
+    c("GDPC1", "Real Gross Domestic Product",
+      "Q", "Billions of Chained 2017 Dollars", "SAAR", "GDP & Output",
+      "Real GDP, the usual measure of economic growth"),
+    c("GDPPOT", "Real Potential Gross Domestic Product",
+      "Q", "Billions of Chained 2017 Dollars", "NSA", "GDP & Output",
+      "CBO estimate of potential output, projected ten years ahead"),
+    c("GDPDEF", "Gross Domestic Product: Implicit Price Deflator",
+      "Q", "Index 2017=100", "SA", "GDP & Output",
+      "Broad inflation measure from the national accounts"),
+    c("INDPRO", "Industrial Production: Total Index",
+      "M", "Index 2022=100", "SA", "GDP & Output",
+      "Federal Reserve index of industrial production"),
+    c("CUMFNS", "Capacity Utilization: Manufacturing (SIC)",
+      "M", "Percent", "SA", "GDP & Output",
+      "Federal Reserve measure of manufacturing capacity in use"),
     # Employment
-    list("UNRATE",     "Unemployment Rate",                          "M", "Percent",        "Employment",          "BLS headline U-3 unemployment rate"),
-    list("PAYEMS",     "Total Nonfarm Payrolls",                     "M", "Thousands",      "Employment",          "BLS Establishment Survey"),
-    list("CIVPART",    "Labor Force Participation Rate",             "M", "Percent",        "Employment",          "BLS labour force participation"),
-    list("EMRATIO",    "Employment-Population Ratio",                "M", "Percent",        "Employment",          "BLS employment to population ratio"),
-    list("ICSA",       "Initial Claims",                             "W", "Number",         "Employment",          "Weekly initial unemployment insurance claims"),
-    list("JTSJOL",     "Job Openings: Total Nonfarm",                "M", "Thousands",      "Employment",          "JOLTS job openings"),
-    list("AHETPI",     "Average Hourly Earnings of Production Workers","M","Dollars/hr",    "Employment",          "BLS production and nonsupervisory wages"),
-
+    c("UNRATE", "Unemployment Rate",
+      "M", "Percent", "SA", "Employment",
+      "BLS headline (U-3) unemployment rate"),
+    c("PAYEMS", "All Employees, Total Nonfarm",
+      "M", "Thousands of Persons", "SA", "Employment",
+      "Nonfarm payrolls, from the BLS employer survey"),
+    c("CIVPART", "Labor Force Participation Rate",
+      "M", "Percent", "SA", "Employment",
+      "Share of the adult population in the labor force"),
+    c("EMRATIO", "Employment-Population Ratio",
+      "M", "Percent", "SA", "Employment",
+      "Share of the adult population in work"),
+    c("ICSA", "Initial Claims",
+      "W", "Number", "SA", "Employment",
+      "New claims for unemployment insurance"),
+    c("JTSJOL", "Job Openings: Total Nonfarm",
+      "M", "Level in Thousands", "SA", "Employment",
+      "Job openings, from the BLS JOLTS survey"),
+    c("AHETPI", "Average Hourly Earnings of Production and Nonsupervisory Employees, Total Private",
+      "M", "Dollars per Hour", "SA", "Employment",
+      "Average hourly wage, excluding managers"),
     # Inflation
-    list("CPIAUCSL",   "CPI for All Urban Consumers: All Items",     "M", "Index 1982-84=100","Inflation",         "BLS headline CPI, seasonally adjusted"),
-    list("CPILFESL",   "CPI for All Urban Consumers: Less Food and Energy","M","Index 1982-84=100","Inflation",   "BLS core CPI"),
-    list("PCEPI",      "Personal Consumption Expenditures: Chain-type Price Index","M","Index 2017=100","Inflation","BEA headline PCE deflator"),
-    list("PCEPILFE",   "PCE Excluding Food and Energy: Chain-type Price Index","M","Index 2017=100","Inflation",   "BEA core PCE deflator (Fed target)"),
-    list("PPIACO",     "Producer Price Index by Commodity: All Commodities","M","Index 1982=100","Inflation",      "BLS PPI all commodities"),
-    list("T10YIE",     "10-Year Breakeven Inflation Rate",           "D", "Percent",        "Inflation",           "Market-implied 10y inflation expectations"),
-
+    c("CPIAUCSL", "Consumer Price Index for All Urban Consumers: All Items in U.S. City Average",
+      "M", "Index 1982-1984=100", "SA", "Inflation",
+      "Headline CPI, seasonally adjusted"),
+    c("CPILFESL", "Consumer Price Index for All Urban Consumers: All Items Less Food and Energy in U.S. City Average",
+      "M", "Index 1982-1984=100", "SA", "Inflation",
+      "Core CPI, seasonally adjusted"),
+    c("PCEPI", "Personal Consumption Expenditures: Chain-type Price Index",
+      "M", "Index 2017=100", "SA", "Inflation",
+      "Headline PCE price index, used for the Fed's 2% inflation target"),
+    c("PCEPILFE", "Personal Consumption Expenditures Excluding Food and Energy (Chain-Type Price Index)",
+      "M", "Index 2017=100", "SA", "Inflation",
+      "Core PCE price index, watched for underlying inflation"),
+    c("PPIACO", "Producer Price Index by Commodity: All Commodities",
+      "M", "Index 1982=100", "NSA", "Inflation",
+      "Producer prices, all commodities"),
+    c("T10YIE", "10-Year Breakeven Inflation Rate",
+      "D", "Percent", "NSA", "Inflation",
+      "Average inflation over ten years implied by Treasury and TIPS yields"),
     # Interest Rates
-    list("FEDFUNDS",   "Effective Federal Funds Rate",               "M", "Percent",        "Interest Rates",      "Monthly average effective fed funds rate"),
-    list("DFF",        "Federal Funds Effective Rate",               "D", "Percent",        "Interest Rates",      "Daily effective fed funds rate"),
-    list("DGS2",       "Market Yield on 2-Year Treasury",            "D", "Percent",        "Interest Rates",      "Constant-maturity 2y Treasury yield"),
-    list("DGS10",      "Market Yield on 10-Year Treasury",           "D", "Percent",        "Interest Rates",      "Constant-maturity 10y Treasury yield"),
-    list("DGS30",      "Market Yield on 30-Year Treasury",           "D", "Percent",        "Interest Rates",      "Constant-maturity 30y Treasury yield"),
-    list("T10Y2Y",     "10-Year Treasury Constant Maturity Minus 2-Year","D","Percent",     "Interest Rates",      "Yield-curve slope, classic recession indicator"),
-    list("MORTGAGE30US","30-Year Fixed Rate Mortgage Average",       "W", "Percent",        "Interest Rates",      "Freddie Mac PMMS 30y mortgage rate"),
-
+    c("FEDFUNDS", "Federal Funds Effective Rate",
+      "M", "Percent", "NSA", "Interest Rates",
+      "Effective federal funds rate, monthly average"),
+    c("DFF", "Federal Funds Effective Rate",
+      "D", "Percent", "NSA", "Interest Rates",
+      "Effective federal funds rate, daily including weekends"),
+    c("DGS3MO", "Market Yield on U.S. Treasury Securities at 3-Month Constant Maturity, Quoted on an Investment Basis",
+      "D", "Percent", "NSA", "Interest Rates",
+      "3-month Treasury yield"),
+    c("DGS2", "Market Yield on U.S. Treasury Securities at 2-Year Constant Maturity, Quoted on an Investment Basis",
+      "D", "Percent", "NSA", "Interest Rates",
+      "2-year Treasury yield"),
+    c("DGS10", "Market Yield on U.S. Treasury Securities at 10-Year Constant Maturity, Quoted on an Investment Basis",
+      "D", "Percent", "NSA", "Interest Rates",
+      "10-year Treasury yield"),
+    c("DGS30", "Market Yield on U.S. Treasury Securities at 30-Year Constant Maturity, Quoted on an Investment Basis",
+      "D", "Percent", "NSA", "Interest Rates",
+      "30-year Treasury yield; no values from February 2002 to February 2006"),
+    c("T10Y2Y", "10-Year Treasury Constant Maturity Minus 2-Year Treasury Constant Maturity",
+      "D", "Percent", "NSA", "Interest Rates",
+      "Slope of the yield curve; below zero before most recessions"),
+    c("MORTGAGE30US", "30-Year Fixed Rate Mortgage Average in the United States",
+      "W", "Percent", "NSA", "Interest Rates",
+      "Freddie Mac average rate on new 30-year mortgages"),
     # Housing
-    list("CSUSHPISA",  "S&P CoreLogic Case-Shiller National Home Price Index","M","Index Jan 2000=100","Housing",  "National house price index"),
-    list("HOUST",      "Housing Starts: Total New Privately Owned",  "M", "Thousands",      "Housing",             "Census housing starts"),
-    list("PERMIT",     "New Privately Owned Housing Units Authorized","M","Thousands",      "Housing",             "Census building permits"),
-    list("EXHOSLUSM495S","Existing Home Sales",                      "M", "Number",         "Housing",             "NAR existing home sales"),
-
+    c("CSUSHPISA", "S&P Cotality Case-Shiller U.S. National Home Price Index",
+      "M", "Index Jan 2000=100", "SA", "Housing",
+      "Case-Shiller national house price index"),
+    c("HOUST", "New Privately-Owned Housing Units Started: Total Units",
+      "M", "Thousands of Units", "SAAR", "Housing",
+      "New homes started, at an annual rate"),
+    c("PERMIT", "New Privately-Owned Housing Units Authorized in Permit-Issuing Places: Total Units",
+      "M", "Thousands of Units", "SAAR", "Housing",
+      "Building permits for new homes, at an annual rate"),
+    c("EXHOSLUSM495S", "Existing Home Sales",
+      "M", "Number of Units", "SAAR", "Housing",
+      "Existing home sales at an annual rate; FRED keeps only the latest 13 months"),
     # Financial
-    list("SP500",      "S&P 500",                                    "D", "Index",          "Financial",           "S&P 500 closing price"),
-    list("VIXCLS",     "CBOE Volatility Index: VIX",                 "D", "Index",          "Financial",           "Implied volatility on S&P 500 options"),
-    list("NASDAQCOM",  "NASDAQ Composite Index",                     "D", "Index",          "Financial",           "NASDAQ closing price"),
-    list("NFCI",       "Chicago Fed National Financial Conditions Index","W","Index",       "Financial",           "Broad financial conditions, zero-mean"),
-    list("STLFSI4",    "St. Louis Fed Financial Stress Index",       "W", "Index",          "Financial",           "Composite financial stress, zero-mean"),
-
+    c("SP500", "S&P 500",
+      "D", "Index", "NSA", "Financial",
+      "S&P 500 closing level; FRED keeps only the latest ten years"),
+    c("VIXCLS", "CBOE Volatility Index: VIX",
+      "D", "Index", "NSA", "Financial",
+      "Volatility implied by S&P 500 options"),
+    c("NASDAQCOM", "NASDAQ Composite",
+      "D", "Index Feb 5, 1971=100", "NSA", "Financial",
+      "Nasdaq Composite closing level"),
+    c("NFCI", "Chicago Fed National Financial Conditions Index",
+      "W", "Index", "NSA", "Financial",
+      "Financial conditions, zero on average; above zero is tighter"),
+    c("STLFSI4", "St. Louis Fed Financial Stress Index",
+      "W", "Index", "NSA", "Financial",
+      "Financial stress, zero on average; above zero is more stress"),
     # Money & Credit
-    list("M2SL",       "M2",                                         "M", "Bil. of $",      "Money & Credit",      "Broad money stock"),
-    list("TOTALSL",    "Total Consumer Credit Owned and Securitized","M","Bil. of $",       "Money & Credit",      "G.19 consumer credit total"),
-    list("BUSLOANS",   "Commercial and Industrial Loans, All Commercial Banks","M","Bil. of $","Money & Credit",   "C&I bank lending"),
-
+    c("M2SL", "M2",
+      "M", "Billions of Dollars", "SA", "Money & Credit",
+      "Broad money stock"),
+    c("TOTALSL", "Total Consumer Credit Owned and Securitized",
+      "M", "Millions of U.S. Dollars", "SA", "Money & Credit",
+      "Total consumer credit, from the Fed's G.19 release"),
+    c("BUSLOANS", "Commercial and Industrial Loans, All Commercial Banks",
+      "M", "Billions of U.S. Dollars", "SA", "Money & Credit",
+      "Bank lending to businesses"),
     # Trade & FX
-    list("BOPGSTB",    "Trade Balance: Goods and Services",          "M", "Mil. of $",      "Trade & FX",          "BEA monthly trade balance"),
-    list("DEXUSEU",    "U.S. Dollars to Euro Spot Exchange Rate",    "D", "USD per EUR",    "Trade & FX",          "Daily noon-buying USD/EUR"),
-    list("DEXUSUK",    "U.S. Dollars to U.K. Pound Spot Exchange Rate","D","USD per GBP",   "Trade & FX",          "Daily noon-buying USD/GBP"),
-    list("DTWEXBGS",   "Nominal Broad U.S. Dollar Index",            "D", "Index Jan 2006=100","Trade & FX",       "Federal Reserve broad trade-weighted USD"),
-    list("DCOILWTICO", "Crude Oil Prices: West Texas Intermediate",  "D", "USD per barrel", "Trade & FX",          "WTI spot price"),
-
+    c("BOPGSTB", "Trade Balance: Goods and Services, Balance of Payments Basis",
+      "M", "Millions of Dollars", "SA", "Trade & FX",
+      "Exports minus imports of goods and services"),
+    c("DEXUSEU", "U.S. Dollars to Euro Spot Exchange Rate",
+      "D", "U.S. Dollars to One Euro", "NSA", "Trade & FX",
+      "Dollars for one euro, at noon in New York"),
+    c("DEXUSUK", "U.S. Dollars to U.K. Pound Sterling Spot Exchange Rate",
+      "D", "U.S. Dollars to One U.K. Pound Sterling", "NSA", "Trade & FX",
+      "Dollars for one pound, at noon in New York"),
+    c("DTWEXBGS", "Nominal Broad U.S. Dollar Index",
+      "D", "Index Jan 2006=100", "NSA", "Trade & FX",
+      "Dollar against a broad basket of currencies; higher is a stronger dollar"),
+    c("DCOILWTICO", "Crude Oil Prices: West Texas Intermediate (WTI) - Cushing, Oklahoma",
+      "D", "Dollars per Barrel", "NSA", "Trade & FX",
+      "WTI crude oil spot price at Cushing, Oklahoma"),
     # Consumer
-    list("PCE",        "Personal Consumption Expenditures",          "M", "Bil. of $",      "Consumer",            "Headline nominal PCE"),
-    list("RSAFS",      "Advance Retail Sales: Retail and Food Services","M","Mil. of $",    "Consumer",            "Census retail sales advance estimate"),
-    list("UMCSENT",    "University of Michigan: Consumer Sentiment", "M", "Index 1966=100", "Consumer",            "Michigan consumer sentiment headline"),
-    list("PI",         "Personal Income",                            "M", "Bil. of $",      "Consumer",            "BEA personal income"),
-
+    c("PCE", "Personal Consumption Expenditures",
+      "M", "Billions of Dollars", "SAAR", "Consumer",
+      "Nominal consumer spending, at an annual rate"),
+    c("RSAFS", "Advance Retail Sales: Retail Trade and Food Services",
+      "M", "Millions of Dollars", "SA", "Consumer",
+      "Retail and food service sales, the first estimate for each month"),
+    c("UMCSENT", "University of Michigan: Consumer Sentiment",
+      "M", "Index 1966:Q1=100", "NSA", "Consumer",
+      "Consumer sentiment, from the University of Michigan survey"),
+    c("PI", "Personal Income",
+      "M", "Billions of Dollars", "SAAR", "Consumer",
+      "Nominal personal income, at an annual rate"),
     # Government & Fiscal
-    list("GFDEBTN",    "Federal Debt: Total Public Debt",            "Q", "Mil. of $",      "Government & Fiscal", "Treasury total public debt outstanding"),
-    list("GFDEGDQ188S","Federal Debt: Total Public Debt as % of GDP","Q","Percent",         "Government & Fiscal", "Debt-to-GDP ratio"),
-    list("FYFSGDA188S","Federal Surplus or Deficit as % of GDP",     "A", "Percent",        "Government & Fiscal", "Annual fiscal balance share of GDP"),
-    list("DGS3MO",     "3-Month Treasury Constant Maturity Rate",    "D", "Percent",        "Interest Rates",      "Constant-maturity 3-month Treasury yield")
+    c("GFDEBTN", "Federal Debt: Total Public Debt",
+      "Q", "Millions of Dollars", "NSA", "Government & Fiscal",
+      "Total federal debt, including debt held by the government itself"),
+    c("GFDEGDQ188S", "Federal Debt: Total Public Debt as Percent of Gross Domestic Product",
+      "Q", "Percent of GDP", "SA", "Government & Fiscal",
+      "Total federal debt as a share of GDP"),
+    c("FYFSGDA188S", "Federal Surplus or Deficit [-] as Percent of Gross Domestic Product",
+      "A", "Percent of GDP", "NSA", "Government & Fiscal",
+      "Federal budget balance as a share of GDP; a minus is a deficit")
   )
-
-  out <- do.call(rbind, lapply(rows, function(r) {
-    data.frame(id = r[[1]], title = r[[2]], frequency = r[[3]],
-               units = r[[4]], category = r[[5]], description = r[[6]],
-               stringsAsFactors = FALSE)
-  }))
-  rownames(out) <- NULL
+  out <- as.data.frame(do.call(rbind, rows), stringsAsFactors = FALSE)
+  names(out) <- c("id", "title", "frequency", "units", "seasonal_adjustment",
+                  "category", "description")
   out
 }

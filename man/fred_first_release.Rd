@@ -19,25 +19,40 @@ fred_first_release(
 
 \item{from, to}{Optional observation date range.}
 
-\item{units}{Character. Raw FRED units code. Default \code{"lin"}.}
+\item{units}{Character. Raw FRED units code. Default \code{"lin"} (levels). See
+\code{\link[=fred_series]{fred_series()}} for the codes. Growth rates use only the data of the same
+vintage.}
 
-\item{frequency, aggregation}{Optional frequency aggregation arguments
-(see \code{\link[=fred_series]{fred_series()}}).}
+\item{frequency}{Not available here, because FRED changes frequency one
+vintage at a time. Anything but \code{NULL} is an error. Use \code{\link[=fred_as_of]{fred_as_of()}} or
+\code{\link[=fred_real_time_panel]{fred_real_time_panel()}} with \code{frequency}.}
+
+\item{aggregation}{Not used.}
 
 \item{cache}{Logical. Cache results locally for 24 hours (see the
 \code{cache} argument of \code{\link[=fred_series]{fred_series()}}). Default \code{TRUE}.}
 }
 \value{
 A \code{fred_tbl} with columns \code{date}, \code{series_id}, \code{value},
-\code{realtime_start}, \code{realtime_end}.
+\code{realtime_start} and \code{realtime_end}: the days on which that first value
+was published and last stood (\code{9999-12-31} if it still stands).
 }
 \description{
-Returns only the value that was published when each observation first
-appeared in FRED, with no subsequent revisions. Internally this fetches
-the full revision history and keeps the earliest \code{realtime_start} row
-for each observation date. Useful when you want a clean comparison
-between what policymakers saw at the time versus what the data look
-like after revisions.
+Returns the first value published for each observation date, with no
+subsequent revisions. Useful when you want a clean comparison between what
+policymakers saw at the time versus what the data look like after
+revisions.
+}
+\details{
+FRED's archive of a series often starts long after the series does: for
+real GDP the data begin in 1947, the archive in December 1991. For
+observations published before the archive starts, the first release is not
+known. They are returned as they stood on the archive's first day, with a
+warning that says how many there are. Set \code{from} to leave them out.
+
+With \code{units} other than \code{"lin"}, each value is the growth rate (or other
+transformation) computed from the vintage in which the observation first
+appeared, as it was reported on the day.
 }
 \examples{
 \donttest{
@@ -45,6 +60,10 @@ op <- options(fred.cache_dir = tempdir())
 try({
   # Initial-release GDP, never revised
   gdp_first <- fred_first_release("GDP", from = "2018-01-01")
+
+  # Real GDP growth as first announced, at an annual rate
+  growth_first <- fred_first_release("GDPC1", from = "2018-01-01",
+                                     units = "pca")
 })
 options(op)
 }

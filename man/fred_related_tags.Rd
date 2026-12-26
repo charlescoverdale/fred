@@ -4,17 +4,22 @@
 \alias{fred_related_tags}
 \title{Find tags related to a given tag}
 \usage{
-fred_related_tags(tag_names)
+fred_related_tags(tag_names, limit = Inf)
 }
 \arguments{
-\item{tag_names}{Character. One or more tag names, separated by semicolons
-(e.g. \code{"gdp"}, \code{"usa;quarterly"}).}
+\item{tag_names}{Character. One or more tag names, as a vector or separated
+by semicolons (e.g. \code{"gdp"}, \code{c("usa", "quarterly")}, \code{"usa;quarterly"}).}
+
+\item{limit}{Maximum number of results, those with the most series first.
+Default \code{Inf}: every related tag.}
 }
 \value{
-A data frame of related tags.
+A data frame of tags, as from \code{\link[=fred_tags]{fred_tags()}}. \code{series_count} counts
+the series that carry both that tag and the ones you named.
 }
 \description{
-Returns tags that are frequently used together with the specified tag.
+Returns the tags found on the series that carry the tag, or all of the
+tags, that you name.
 }
 \examples{
 \donttest{

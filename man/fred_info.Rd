@@ -10,7 +10,10 @@ fred_info(series_id)
 \item{series_id}{Character. A single FRED series ID.}
 }
 \value{
-A data frame with one row containing series metadata.
+A data frame with one row: \code{id}, \code{title}, \code{observation_start} and
+\code{observation_end} (dates), \code{frequency}, \code{units}, \code{seasonal_adjustment},
+\code{last_updated} (a time, US Central), \code{popularity} (a number from 0 to
+100), \code{notes} and others, named as in FRED's reply.
 }
 \description{
 Returns descriptive information about a series, including its title, units,

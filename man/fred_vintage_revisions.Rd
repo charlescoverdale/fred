@@ -4,7 +4,13 @@
 \alias{fred_vintage_revisions}
 \title{Summarise revision behaviour for a FRED series}
 \usage{
-fred_vintage_revisions(series_id, from = NULL, to = NULL, cache = TRUE)
+fred_vintage_revisions(
+  series_id,
+  from = NULL,
+  to = NULL,
+  cache = TRUE,
+  units = "lin"
+)
 }
 \arguments{
 \item{series_id}{Character. A single FRED series ID.}
@@ -13,33 +19,54 @@ fred_vintage_revisions(series_id, from = NULL, to = NULL, cache = TRUE)
 
 \item{cache}{Logical. Cache the underlying vintage download for 24
 hours (see the \code{cache} argument of \code{\link[=fred_series]{fred_series()}}). Default \code{TRUE}.}
+
+\item{units}{Character. Raw FRED units code. Default \code{"lin"} (levels). See
+Details for when to use another.}
 }
 \value{
-A \code{fred_tbl} with columns \code{series_id}, \code{date}, \code{n_vintages},
-\code{first_value}, \code{final_value}, \code{revision_total}, \code{revision_total_pct},
-\code{revision_mean}, \code{revision_sd}, \code{days_to_final}.
+A \code{fred_tbl} with one row per observation date and columns
+\describe{
+\item{\code{series_id}, \code{date}}{the observation}
+\item{\code{n_vintages}}{how many different values were published, one after
+another; a release that left the value as it was does not count}
+\item{\code{first_value}, \code{final_value}}{the first value published and the
+current one}
+\item{\code{revision_total}}{current minus first}
+\item{\code{revision_total_pct}}{the same as a percentage of the size of the
+first value; \code{NA} if that is zero. It means little for a series that is
+itself a rate}
+\item{\code{revision_mean}, \code{revision_sd}}{mean and standard deviation of the
+changes from one value to the next; \code{NA} with too few changes}
+\item{\code{days_to_final}}{days from the first publication to the current
+value's}
+}
 }
 \description{
-For each observation date in a series' vintage history, computes summary
-statistics on how the value has been revised: number of vintages, first
-and final value, total revision (final minus first), mean and SD of
-inter-vintage changes, and elapsed days from first publication to final.
-Useful for choosing series for real-time analysis (low-revision series are
-more reliable for nowcasting).
+For each observation date, summarises how the value has been revised: how
+many values have been published, the first and the current one, the total
+revision (current minus first), the mean and standard deviation of the
+changes, and how long the revising went on. Useful for choosing series for
+real-time analysis (low-revision series are more reliable for nowcasting).
 }
 \details{
-Internally fetches \code{fred_all_vintages(series_id, ...)} and reduces. For
-long-running indicators, narrow the window with \code{from}/\code{to} to keep the
-API call manageable.
+\strong{Use growth rates for GDP, price indexes and anything else with a base
+year.} The levels of such a series are all rewritten when the base year
+moves. Real GDP for the first quarter of 2022 rose by about 9 per cent in
+September 2023 because it moved from 2012 to 2017 dollars, not because the
+economy was larger than thought. With \code{units = "pca"} (growth at an annual
+rate), \code{"pch"} or \code{"pc1"}, a change of base year has almost no effect.
+
+As in \code{\link[=fred_first_release]{fred_first_release()}}, values published before FRED's archive of the
+series starts are not known. Their "first" value is the one that stood on
+the archive's first day, and a warning says how many there are.
 }
 \examples{
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  \dontrun{
-  rev <- fred_vintage_revisions("GDPC1", from = "2018-01-01")
-  summary(rev$revision_total_pct)
-  }
+  # Revisions to real GDP growth, in percentage points at an annual rate
+  rev <- fred_vintage_revisions("GDPC1", from = "2018-01-01", units = "pca")
+  summary(abs(rev$revision_total))
 })
 options(op)
 }

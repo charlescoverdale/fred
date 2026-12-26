@@ -7,7 +7,7 @@
 fred_source_releases(source_id)
 }
 \arguments{
-\item{source_id}{Integer. The source ID.}
+\item{source_id}{Integer. The source ID, as in \code{\link[=fred_sources]{fred_sources()}}.}
 }
 \value{
 A data frame of releases.

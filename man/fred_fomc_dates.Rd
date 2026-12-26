@@ -13,7 +13,8 @@ this date.}
 \item{to}{Optional character or Date. Filter to meetings on or before
 this date.}
 
-\item{year}{Optional integer vector. Filter to specific calendar years.}
+\item{year}{Optional integer vector. Filter to specific calendar years. A
+year the table does not cover gives a warning.}
 
 \item{sep_only}{Logical. If \code{TRUE}, return only meetings that released
 an SEP (typically four per year). Default \code{FALSE}.}
@@ -22,16 +23,20 @@ an SEP (typically four per year). Default \code{FALSE}.}
 A \code{fred_tbl} with columns \code{date}, \code{type}, \code{sep}.
 }
 \description{
-Returns scheduled regular FOMC meeting decision dates from 2017 to 2026,
-plus selected unscheduled meetings during stress periods (e.g. March 2020).
-Each row carries the decision date, meeting type, and a flag for whether
-a Summary of Economic Projections (SEP) was released. Useful as a left
-table for event-study windows around monetary-policy decisions.
+Returns the dates of FOMC decisions from 2017 to 2027: the last day of each
+scheduled meeting, when the statement is released, and the two unscheduled
+rate cuts of 3 and 15 March 2020. Each row also has the meeting type and a
+flag for whether a Summary of Economic Projections (SEP) was, or is due to
+be, released. Useful as a left table for event-study windows around
+monetary-policy decisions.
 }
 \details{
-Source: Federal Reserve Board press release calendars
-(\url{https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm}).
-Curated and embedded; not auto-synced.
+Source: the Federal Reserve Board's calendars
+(\url{https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm}),
+read on 26 December 2026. The table is part of the package and does not
+update itself. The Fed calls dates in the future tentative. Notation votes
+and other unscheduled meetings are left out, as is the scheduled meeting of
+17 and 18 March 2020, which was cancelled.
 }
 \examples{
 # All meetings since 2017
@@ -40,7 +45,7 @@ fred_fomc_dates()
 # 2022 hiking cycle
 fred_fomc_dates(year = 2022)
 
-# SEP meetings only (Mar/Jun/Sep/Dec)
+# Meetings with projections only
 fred_fomc_dates(year = 2024, sep_only = TRUE)
 }
 \seealso{

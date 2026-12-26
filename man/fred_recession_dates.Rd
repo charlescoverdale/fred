@@ -13,10 +13,11 @@ is on or after this date.}
 \item{to}{Optional character or Date. Filter to recessions whose trough
 is on or before this date.}
 
-\item{flag}{Optional Date vector. If supplied, returns a data frame
+\item{flag}{Optional vector of dates. If supplied, returns a data frame
 \code{data.frame(date, in_recession)} indicating whether each date falls
 within an NBER recession. Useful as a regression covariate or for
-plotting.}
+plotting. The latest dates may change: the NBER announces a peak or
+trough months after it happens.}
 }
 \value{
 A \code{fred_tbl}. Default columns: \code{peak}, \code{trough}, \code{duration_months}.
@@ -32,8 +33,17 @@ each observation falls within a recession.
 \details{
 Source: NBER Business Cycle Dating Committee
 (\url{https://www.nber.org/research/data/us-business-cycle-expansions-and-contractions}).
-Dates are ISO month-start (peak = first month of recession, trough =
-last month of recession).
+\code{peak} and \code{trough} are months, given by their first day.
+\code{duration_months} counts from peak to trough, as the NBER does: the
+recession of 2020, with its peak in February and its trough in April, lasted
+two months.
+
+The peak month is the last month of the expansion. So with \code{flag}, a
+recession runs from the day after the peak month ends to the end of the
+trough month. FRED's series \code{USREC} (monthly) and \code{USRECD} (daily) use the
+same rule, and \code{flag} gives the same answers. A quarterly date is judged by
+its first day, which differs from FRED's quarterly \code{USRECQ} in two quarters
+since 1947: the third quarter of 1953 and the first of 2020.
 }
 \examples{
 # All recessions since 1857

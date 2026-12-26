@@ -10,7 +10,8 @@ fred_category(category_id = 0L)
 \item{category_id}{Integer. The category ID. Default \code{0} (root).}
 }
 \value{
-A data frame with category metadata.
+A data frame with one row: \code{id}, \code{name} and \code{parent_id}. The root is
+its own parent.
 }
 \description{
 Returns information about a single category. The FRED category tree starts

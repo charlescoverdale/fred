@@ -11,16 +11,13 @@ Character. The API key.
 }
 \description{
 Returns the API key set via \code{\link[=fred_set_key]{fred_set_key()}} or the \code{FRED_API_KEY}
-environment variable. Raises an error if no key is found.
+environment variable, in that order. Raises an error if no key is found.
+Typed on its own, it shows the key: take care where the output goes.
 }
 \examples{
-\donttest{
-op <- options(fred.cache_dir = tempdir())
-try({
-  fred_get_key()
-})
-options(op)
-}
+# Is there a key?
+has_key <- !inherits(try(fred_get_key(), silent = TRUE), "try-error")
+has_key
 }
 \seealso{
 Other configuration:

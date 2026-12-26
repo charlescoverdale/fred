@@ -4,6 +4,8 @@
 ^LICENSE\.md$
 ^README\.Rmd$
 ^README\.md$
+^vignettes/.*\.orig$
+^vignettes/(precompute|setup)\.R$
 ^cran-comments\.md$
 ^CRAN-SUBMISSION$
 ^_pkgdown\.yml$
