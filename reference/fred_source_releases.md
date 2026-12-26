@@ -12,7 +12,8 @@ fred_source_releases(source_id)
 
 - source_id:
 
-  Integer. The source ID.
+  Integer. The source ID, as in
+  [`fred_sources()`](https://charlescoverdale.github.io/fred/reference/fred_sources.md).
 
 ## Value
 

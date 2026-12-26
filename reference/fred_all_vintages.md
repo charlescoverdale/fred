@@ -1,9 +1,8 @@
 # Fetch every vintage of a series
 
-Returns the full revision history: one row per (observation date,
-realtime range) combination. This is the FRED API's `output_type = 2`
-mode. The result can be reshaped into a vintage matrix or used to
-compute revision statistics.
+Returns the full revision history: one row for each value an observation
+has had, with the days between which that value stood. The rows whose
+`realtime_end` is `9999-12-31` are the series as it is today.
 
 ## Usage
 
@@ -31,12 +30,22 @@ fred_all_vintages(
 
 - units:
 
-  Character. Raw FRED units code. Default `"lin"`.
+  Character. Raw FRED units code. Default `"lin"` (levels). See
+  [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
+  for the codes. Growth rates use only the data of the same vintage.
 
-- frequency, aggregation:
+- frequency:
 
-  Optional frequency aggregation arguments (see
-  [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)).
+  Not available here, because FRED changes frequency one vintage at a
+  time. Anything but `NULL` is an error. Use
+  [`fred_as_of()`](https://charlescoverdale.github.io/fred/reference/fred_as_of.md)
+  or
+  [`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md)
+  with `frequency`.
+
+- aggregation:
+
+  Not used.
 
 - cache:
 
@@ -47,15 +56,24 @@ fred_all_vintages(
 
 ## Value
 
-A `fred_tbl` with columns `date`, `series_id`, `value`,
-`realtime_start`, `realtime_end`. The `realtime_start` and
-`realtime_end` columns identify the vintage window for each row.
+A `fred_tbl` with columns `date`, `series_id`, `value`, `realtime_start`
+and `realtime_end`, sorted by date and then by when each value was
+published.
 
 ## Details
 
-Be aware that some series have hundreds of thousands of vintage rows, so
-consider narrowing the date range with `from`/`to` for long-running
-indicators like GDP.
+The history starts with FRED's archive of the series (see
+[`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md)),
+which is often long after the series began.
+
+A long history can be large. FRED is slowest for `units` other than
+`"lin"`, where a daily series can take several minutes. Narrow the dates
+with `from` and `to`.
+
+For levels, a change of base year counts as a new value. The whole of
+`GDPC1` changed in September 2023, when it moved from 2012 to 2017
+dollars. Growth rates (`units = "pch"`, `"pc1"` or `"pca"`) are not
+affected.
 
 ## See also
 
@@ -70,7 +88,7 @@ Other vintages:
 # \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  # All vintages of recent GDP releases
+  # Every value published for each quarter since 2020
   gdp_vint <- fred_all_vintages("GDP", from = "2020-01-01")
 })
 #> Error in fred_get_key() : No FRED API key found.

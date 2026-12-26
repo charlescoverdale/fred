@@ -1,10 +1,11 @@
 # FOMC scheduled meeting dates and decisions
 
-Returns scheduled regular FOMC meeting decision dates from 2017 to 2026,
-plus selected unscheduled meetings during stress periods (e.g. March
-2020). Each row carries the decision date, meeting type, and a flag for
-whether a Summary of Economic Projections (SEP) was released. Useful as
-a left table for event-study windows around monetary-policy decisions.
+Returns the dates of FOMC decisions from 2017 to 2027: the last day of
+each scheduled meeting, when the statement is released, and the two
+unscheduled rate cuts of 3 and 15 March 2020. Each row also has the
+meeting type and a flag for whether a Summary of Economic Projections
+(SEP) was, or is due to be, released. Useful as a left table for
+event-study windows around monetary-policy decisions.
 
 ## Usage
 
@@ -24,7 +25,8 @@ fred_fomc_dates(from = NULL, to = NULL, year = NULL, sep_only = FALSE)
 
 - year:
 
-  Optional integer vector. Filter to specific calendar years.
+  Optional integer vector. Filter to specific calendar years. A year the
+  table does not cover gives a warning.
 
 - sep_only:
 
@@ -37,9 +39,12 @@ A `fred_tbl` with columns `date`, `type`, `sep`.
 
 ## Details
 
-Source: Federal Reserve Board press release calendars
-(<https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm>).
-Curated and embedded; not auto-synced.
+Source: the Federal Reserve Board's calendars
+(<https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm>),
+read on 26 December 2026. The table is part of the package and does not
+update itself. The Fed calls dates in the future tentative. Notation
+votes and other unscheduled meetings are left out, as is the scheduled
+meeting of 17 and 18 March 2020, which was cancelled.
 
 ## See also
 
@@ -51,7 +56,7 @@ Other dates:
 ``` r
 # All meetings since 2017
 fred_fomc_dates()
-#> # FRED: fomc_dates · 81 rows
+#> # FRED: fomc_dates · 89 rows
 #>          date        type   sep
 #> 1  2017-02-01     regular FALSE
 #> 2  2017-03-15     regular  TRUE
@@ -134,6 +139,14 @@ fred_fomc_dates()
 #> 79 2026-09-16     regular  TRUE
 #> 80 2026-10-28     regular FALSE
 #> 81 2026-12-09     regular  TRUE
+#> 82 2027-01-27     regular FALSE
+#> 83 2027-03-17     regular  TRUE
+#> 84 2027-04-28     regular FALSE
+#> 85 2027-06-09     regular  TRUE
+#> 86 2027-07-28     regular FALSE
+#> 87 2027-09-15     regular  TRUE
+#> 88 2027-10-27     regular FALSE
+#> 89 2027-11-17     regular  TRUE
 
 # 2022 hiking cycle
 fred_fomc_dates(year = 2022)
@@ -148,7 +161,7 @@ fred_fomc_dates(year = 2022)
 #> 7 2022-11-02 regular FALSE
 #> 8 2022-12-14 regular  TRUE
 
-# SEP meetings only (Mar/Jun/Sep/Dec)
+# Meetings with projections only
 fred_fomc_dates(year = 2024, sep_only = TRUE)
 #> # FRED: fomc_dates · 4 rows
 #>         date    type  sep

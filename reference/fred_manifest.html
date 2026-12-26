@@ -82,7 +82,15 @@ invisibly.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Pass <code>fred_tbl</code> objects positionally, named, or as a list. If passed a
+    <p>The hash covers the column names and every value, with numbers to 15
+significant digits. It does not cover the query, the version of R or the
+computer, so the same data gives the same hash anywhere. Hashes from fred
+0.3.2 and earlier did depend on the version of R, and cannot be compared
+with these.</p>
+<p>A manifest shows that data have changed, but not what they were. FRED
+revises its series, so to be able to fetch the same data again, use
+<code><a href="fred_as_of.html">fred_as_of()</a></code> with a fixed date.</p>
+<p>Pass <code>fred_tbl</code> objects positionally, named, or as a list. If passed a
 bare list, names from the list are used; otherwise objects are labelled
 <code>obj_1</code>, <code>obj_2</code>, ...</p>
     </div>
@@ -95,17 +103,33 @@ bare list, names from the list are used; otherwise objects are labelled
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2024-01-01"</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0</span><span class="op">:</span><span class="fl">2</span>, value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.5</span>, <span class="fl">2</span>, <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">fred_manifest</span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # FRED manifest</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> created: 2026-12-26T14:31:01+0000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> r_version: 4.6.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fred_version: 0.3.2.9000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> n_objects: 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> objects:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   - name: x</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     rows: 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     cols: 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     md5: a1bfa8b25123f5e81b34ae9846bc3fe2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     date_range: [2024-01-01, 2024-01-03]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>fred.cache_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span>  <span class="co"># Needs an API key</span></span></span>
 <span class="r-in"><span>  <span class="va">gdp</span> <span class="op">&lt;-</span> <span class="fu"><a href="fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, from <span class="op">=</span> <span class="st">"2020-01-01"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">un</span>  <span class="op">&lt;-</span> <span class="fu"><a href="fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, from <span class="op">=</span> <span class="st">"2020-01-01"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">fred_manifest</span><span class="op">(</span>gdp <span class="op">=</span> <span class="va">gdp</span>, unrate <span class="op">=</span> <span class="va">un</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">fred_manifest</span><span class="op">(</span>gdp <span class="op">=</span> <span class="va">gdp</span>, unrate <span class="op">=</span> <span class="va">un</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu">fred_manifest</span><span class="op">(</span>gdp <span class="op">=</span> <span class="va">gdp</span>, file <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"manifest.yml"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="op">}</span> <span class="co"># }</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Error in fred_get_key() : No FRED API key found.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Set one with `fred_set_key()` or the `FRED_API_KEY` environment variable.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Register for a free key at <span style="color: #0000BB; font-style: italic;">&lt;https://fredaccount.stlouisfed.org/apikeys&gt;</span>.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

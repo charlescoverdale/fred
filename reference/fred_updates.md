@@ -1,6 +1,7 @@
 # List recently updated FRED series
 
-Returns series that have been recently updated or revised.
+Returns the series that FRED updated or revised most recently, latest
+first.
 
 ## Usage
 
@@ -12,11 +13,15 @@ fred_updates(limit = 100L)
 
 - limit:
 
-  Integer. Maximum number of results. Default 100, maximum 100.
+  Maximum number of results. Default 100, maximum 1000. FRED's list
+  changes as it is read, so more than one page would repeat some series
+  and miss others.
 
 ## Value
 
-A data frame of recently updated series.
+A data frame of series metadata, with the columns of
+[`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.md).
+`last_updated` is a time, US Central.
 
 ## See also
 

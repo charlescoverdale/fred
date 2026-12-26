@@ -70,7 +70,8 @@ single call, in either long or wide format.</p>
 
 <dl><dt id="arg-series-id">series_id<a class="anchor" aria-label="anchor" href="#arg-series-id"></a></dt>
 <dd><p>Character. One or more FRED series IDs (e.g. <code>"GDP"</code>,
-<code>c("GDP", "UNRATE", "CPIAUCSL")</code>).</p></dd>
+<code>c("GDP", "UNRATE", "CPIAUCSL")</code>). Case does not matter; results use
+capitals, as FRED does.</p></dd>
 
 
 <dt id="arg-from">from<a class="anchor" aria-label="anchor" href="#arg-from"></a></dt>
@@ -94,7 +95,7 @@ Mutually exclusive with <code>transform</code>.</p></dd>
 <dd><p>Character. Frequency aggregation. One of <code>"d"</code> (daily),
 <code>"w"</code> (weekly), <code>"bw"</code> (biweekly), <code>"m"</code> (monthly), <code>"q"</code> (quarterly),
 <code>"sa"</code> (semiannual), <code>"a"</code> (annual), or <code>NULL</code> (native frequency,
-the default).</p></dd>
+the default). It must not be finer than the series' own frequency.</p></dd>
 
 
 <dt id="arg-aggregation">aggregation<a class="anchor" aria-label="anchor" href="#arg-aggregation"></a></dt>
@@ -105,7 +106,9 @@ specified. One of <code>"avg"</code> (default), <code>"sum"</code>, or <code>"eo
 <dt id="arg-format">format<a class="anchor" aria-label="anchor" href="#arg-format"></a></dt>
 <dd><p>Character. <code>"long"</code> (default) returns one row per
 <code>(series_id, date)</code>. <code>"wide"</code> returns one row per date with one column
-per series.</p></dd>
+per series, and <code>NA</code> where a series has no value for that date. Series of
+different frequencies are not aligned: a quarterly series has a value only
+in the first month of each quarter.</p></dd>
 
 
 <dt id="arg-cache">cache<a class="anchor" aria-label="anchor" href="#arg-cache"></a></dt>
@@ -121,23 +124,29 @@ download from the API.</p></dd>
     <p>A <code>fred_tbl</code> (a <code>data.frame</code> subclass that prints with a
 one-line provenance header). In long format, columns are <code>date</code>,
 <code>series_id</code>, <code>value</code>. In wide format, columns are <code>date</code> plus one
-numeric column per series.</p>
+numeric column per series. Values FRED marks as missing are <code>NA</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>FRED supports server-side unit transformations via the <code>units</code> argument.
 This avoids the need to compute growth rates or log transforms locally.
-For readability you can pass <code>transform</code> instead of <code>units</code>:</p><ul><li><p><code>"level"</code>, <code>"raw"</code> -levels (the default)</p></li>
-<li><p><code>"diff"</code>, <code>"change"</code> -change from previous period</p></li>
-<li><p><code>"yoy_diff"</code> -change from one year ago</p></li>
-<li><p><code>"qoq_pct"</code>, <code>"mom_pct"</code>, <code>"pop_pct"</code> -percent change from previous period</p></li>
-<li><p><code>"yoy_pct"</code> -percent change from one year ago</p></li>
-<li><p><code>"annualised"</code>, <code>"qoq_annualised"</code> -compounded annual rate of change</p></li>
-<li><p><code>"log"</code> -natural log</p></li>
-<li><p><code>"log_diff"</code> -continuously compounded rate of change</p></li>
-<li><p><code>"log_diff_annualised"</code> -continuously compounded annual rate</p></li>
+For readability you can pass <code>transform</code> instead of <code>units</code>:</p><ul><li><p><code>"level"</code>, <code>"raw"</code>: levels (the default)</p></li>
+<li><p><code>"diff"</code>, <code>"change"</code>: change from the previous period</p></li>
+<li><p><code>"yoy_diff"</code>: change from one year ago</p></li>
+<li><p><code>"qoq_pct"</code>, <code>"mom_pct"</code>, <code>"pop_pct"</code>: percent change from the
+previous period. The three are the same: on a daily series all give the
+change from the day before.</p></li>
+<li><p><code>"yoy_pct"</code>: percent change from one year ago</p></li>
+<li><p><code>"annualised"</code>, <code>"qoq_annualised"</code>: compounded annual rate of change</p></li>
+<li><p><code>"log"</code>: natural log</p></li>
+<li><p><code>"log_diff"</code>: continuously compounded rate of change</p></li>
+<li><p><code>"log_diff_annualised"</code>: continuously compounded annual rate of
+change</p></li>
 </ul><p>Raw FRED <code>units</code> codes (<code>"lin"</code>, <code>"chg"</code>, <code>"ch1"</code>, <code>"pch"</code>, <code>"pc1"</code>,
-<code>"pca"</code>, <code>"cch"</code>, <code>"cca"</code>, <code>"log"</code>) are also accepted.</p>
+<code>"pca"</code>, <code>"cch"</code>, <code>"cca"</code>, <code>"log"</code>) are also accepted. FRED rounds
+transformed values to five decimal places.</p>
+<p>If FRED does not have one of the series, the call stops and says which. A
+series with no observations in the date range gives a warning.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -1,167 +1,165 @@
-# Real-time GDP nowcasting with monthly indicators
+# Testing a GDP nowcast on the data of the day
 
-US GDP is published quarterly, with an advance release roughly four
-weeks after quarter-end. Monthly indicators (retail sales, employment,
-industrial production, financial conditions) are available much sooner,
-so analysts build *bridge equations* that map monthly indicators onto
-quarterly GDP. The challenge is doing this honestly: the data you have
-today has been revised many times, so an in-sample fit overstates
-real-time forecast skill.
+The first estimate of US GDP comes out about four weeks after a quarter
+ends. Figures for jobs, factory output and shop sales come out sooner,
+so forecasters use them to estimate GDP in advance: a nowcast.
 
-This vignette uses `fred` together with the
-[`nowcast`](https://github.com/charlescoverdale/nowcast) package to:
+A fair test of a nowcast uses only the data there were on the day.
+Today’s figures for a quarter ten years ago have been revised many
+times, and nobody had them then. This guide runs that test for every
+quarter since 2005, and then checks how much it matters. The results
+below were downloaded on 26 December 2026.
 
-1.  Pull the standard monthly indicator panel from FRED.
-2.  Estimate a bridge equation for quarterly GDP growth.
-3.  Backtest in pseudo-real-time using
-    [`fred_as_of()`](https://charlescoverdale.github.io/fred/reference/fred_as_of.md)
-    so each forecast only sees data that was actually available at the
-    time.
-4.  Compare in-sample fit to honest pseudo-real-time error.
+## The figures to forecast
 
-It needs both an API key and the `nowcast` package. Without them, the
-code is shown but not executed.
-
-## Setup
+The target is growth as first announced, at an annual rate.
+`realtime_start` is the day of the announcement.
 
 ``` r
 
 library(fred)
-library(nowcast)
+
+announced <- fred_first_release("GDPC1", from = "2005-01-01", to = "2025-12-31",
+                                units = "pca")
+tail(announced, 3)
+#> # FRED: 1 series · 3 obs · units=pca · first release
+#>          date series_id   value realtime_start realtime_end
+#> 82 2025-04-01     GDPC1 2.96825     2025-07-30   2025-08-27
+#> 83 2025-07-01     GDPC1 4.34278     2025-12-23   2026-01-21
+#> 84 2025-10-01     GDPC1 1.42254     2026-02-20   2026-03-12
 ```
 
-## Step 1. The monthly indicator panel
+## The data on the day before
 
-Start with a small, defensible set of monthly indicators that are
-themselves released early in the month for the previous month.
-Industrial production, retail sales, employment, ISM-style activity, and
-financial conditions are the standard choices.
+Three monthly indicators, and GDP up to the previous quarter, as they
+all stood the day before each announcement:
 
 ``` r
 
-indicators <- c(
-  "INDPRO",   # Industrial production (15th)
-  "RSAFS",    # Retail sales advance (mid-month)
-  "PAYEMS",   # Nonfarm payrolls (first Friday)
-  "NFCI",     # Chicago Fed financial conditions (weekly)
-  "UMCSENT"   # Michigan consumer sentiment (mid + late month)
-)
-
-monthly <- fred_series(indicators, from = "2000-01-01", format = "wide")
-head(monthly)
+indicators <- c("PAYEMS",   # jobs, from the survey of employers
+                "INDPRO",   # industrial production
+                "RSAFS")    # retail and food service sales
+eve <- announced$realtime_start - 1
+panel <- fred_real_time_panel(c("GDPC1", indicators), vintages = eve, from = "1992-01-01")
+nrow(panel)
+#> [1] 79303
 ```
 
-GDP itself, transformed to quarter-on-quarter annualised growth (FRED’s
-`pca` or `transform = "annualised"`):
+That is 84 complete snapshots of four series.
+
+## The nowcast
+
+The model is a bridge equation. Average each indicator over the quarter,
+take its growth, and regress GDP growth on the three. The data end with
+the quarter to be forecast, for which there are indicators but no GDP.
 
 ``` r
 
-gdp_growth <- fred_series(
-  "GDPC1",
-  from = "2000-01-01",
-  transform = "annualised"
-)
-plot(gdp_growth, main = "Real GDP, QoQ annualised growth")
+growth <- function(x) c(NA, 400 * diff(log(x)))    # % at an annual rate
+
+quarters <- function(snapshot) {
+  # GDP is quarterly already, so averaging leaves it as it is
+  q <- fred_aggregate(snapshot[, c("date", "series_id", "value")], by = "quarter")
+  out <- data.frame(date = sort(unique(q$date)))
+  for (id in unique(q$series_id)) {
+    one <- q[q$series_id == id, ]
+    out[[id]] <- growth(one$value[match(out$date, one$date)])
+  }
+  out
+}
+
+nowcast <- function(data, quarter) {
+  fit <- lm(GDPC1 ~ PAYEMS + INDPRO + RSAFS, data = data[data$date < quarter, ])
+  unname(predict(fit, data[data$date == quarter, ]))
+}
 ```
 
-## Step 2. Bridge equation, latest vintage
-
-The naive approach: regress GDP growth on aggregated monthly indicators
-using the latest data. This is what most ad-hoc nowcasts use.
+For each quarter, estimate the model on the snapshot from the day before
+the announcement and forecast the announcement:
 
 ``` r
 
-# Aggregate monthlies to quarterly using fred_aggregate()
-monthly_long <- fred_series(indicators, from = "2000-01-01")
-quarterly <- fred_aggregate(monthly_long, fun = "mean", by = "quarter")
-head(quarterly)
+test <- data.frame(date = announced$date, announced = announced$value)
+test$real_time <- vapply(seq_along(eve), function(i) {
+  nowcast(quarters(panel[panel$vintage_date == eve[i], ]), announced$date[i])
+}, numeric(1))
+
+# Two simple forecasts to beat: the previous quarter, and the average so far
+test$previous <- vapply(seq_along(eve), function(i) {
+  g <- quarters(panel[panel$vintage_date == eve[i], ])$GDPC1
+  tail(g[!is.na(g)], 1)
+}, numeric(1))
+test$average <- vapply(seq_along(eve), function(i) {
+  mean(quarters(panel[panel$vintage_date == eve[i], ])$GDPC1, na.rm = TRUE)
+}, numeric(1))
 ```
 
-To estimate a bridge equation with `nowcast`, the inputs need to be a
-single data frame with the target series and the indicators side by
-side. The sketch below is illustrative; see
-[`?nowcast::nc_bridge`](https://charlescoverdale.github.io/nowcast/reference/nc_bridge.html)
-for the actual formula interface.
+Growth swung by more than 30% in 2020, and those four quarters would
+drown the rest, so they are left out of the scores. The error is the
+root mean square, in percentage points:
 
 ``` r
 
-# Pseudo-code: build a wide quarterly frame for nc_bridge(formula, data)
-panel <- merge(
-  fred_series("GDPC1", from = "2000-01-01", transform = "annualised"),
-  fred_aggregate(
-    fred_series(indicators, from = "2000-01-01", format = "wide"),
-    fun = "mean", by = "quarter"
-  ),
-  by = "date"
-)
-bridge <- nowcast::nc_bridge(value ~ INDPRO + RSAFS + PAYEMS, data = panel)
-summary(bridge)
+rmse <- function(error) round(sqrt(mean(error^2)), 2)
+usual <- format(test$date, "%Y") != "2020"
+with(test[usual, ], c(real_time = rmse(real_time - announced),
+                      average   = rmse(average - announced),
+                      previous  = rmse(previous - announced)))
+#> real_time   average  previous 
+#>      1.62      2.05      2.29
 ```
-
-The fit looks impressive because we are using *revised* indicator values
-that were not available in real time.
-
-## Step 3. Pseudo-real-time backtest
-
-Replace each indicator series with its first-release vintage and rerun.
-The discipline: at each forecast date, fetch only what was published as
-of that date.
 
 ``` r
 
-forecast_dates <- seq(as.Date("2015-01-01"), as.Date("2024-12-01"),
-                      by = "quarter")
-
-backtest <- lapply(forecast_dates, function(d) {
-  ind_rt <- fred_real_time_panel(indicators, vintages = d, from = "2000-01-01")
-  gdp_rt <- fred_as_of("GDPC1", date = d, from = "2000-01-01",
-                       units = "pca")
-  list(date = d, ind = ind_rt, gdp = gdp_rt)
-})
+shown <- test
+shown[!usual, -1] <- NA
+plot(shown$date, shown$announced, type = "l", lwd = 1.5, las = 1, xlab = "",
+     ylim = range(shown[, c("announced", "real_time")], na.rm = TRUE),
+     ylab = "% at an annual rate", main = "US GDP growth: announced, and nowcast the day before")
+lines(shown$date, shown$real_time, col = "#c4442f", lwd = 1.5)
+abline(h = 0, col = "grey60")
+legend("bottomright", c("First announced", "Real-time nowcast"),
+       col = c("black", "#c4442f"), lwd = 1.5, bty = "n")
 ```
 
-You can now run the same bridge equation per forecast date and compare
-the real-time forecast to the eventual final-vintage GDP value. The
-`nowcast` package has helpers for this; see
-[`nowcast::nc_backtest()`](https://charlescoverdale.github.io/nowcast/reference/nc_backtest.html).
+![Line chart of US real GDP growth as first announced since 2005, and
+the real-time nowcast made the day before, with 2020 left
+out.](figure-nowcasting-with-fred-plot-1.png)
 
-## Step 4. Honest error
+## Does it matter to use the data of the day?
 
-The honest pseudo-real-time RMSE is typically 30-100% larger than the
-in-sample RMSE. This gap is the difference between “what your model
-would have said at the time” and “what your model says now, with
-hindsight”. For publication-grade nowcasting, the pseudo-real-time
-number is the one to report.
-
-## Pinning the run for reproducibility
-
-Save a manifest of every series your analysis used, with their hash and
-vintage dates, alongside the paper code. Reviewers can re-run and verify
-the data is unchanged.
+The usual shortcut is to run the same test on today’s data:
 
 ``` r
 
-m <- fred_manifest(
-  gdp = gdp_growth,
-  monthly = monthly,
-  quarterly = quarterly
-)
-print(m)
+today <- quarters(fred_series(c("GDPC1", indicators), from = "1992-01-01"))
+test$hindsight <- vapply(test$date, function(d) nowcast(today, d), numeric(1))
+test$latest <- today$GDPC1[match(test$date, today$date)]
+
+with(test[usual, ], c(real_time = rmse(real_time - announced),
+                      hindsight = rmse(hindsight - latest)))
+#> real_time hindsight 
+#>      1.62      1.79
 ```
 
-Cite each series in the paper itself:
+For this model the shortcut does not flatter. It gives an error of 1.79
+points, against 1.62 in real time. A likely reason is that today’s GDP
+figures include tax and annual survey data that came in later, and that
+monthly indicators say little about.
 
-``` r
+What the shortcut does hide is which number is being forecast. The first
+estimate and today’s figure for the same quarter differ by 1.36 points
+(root mean square), which is not much less than the nowcast’s own error.
+Say which of the two a forecast is for.
 
-fred_cite_series("GDPC1", vintage_date = "2024-12-01", format = "text")
-#> [1] "Federal Reserve Bank of St. Louis. (2024). GDPC1 [GDPC1]. FRED, Federal Reserve Bank of St. Louis. https://fred.stlouisfed.org/series/GDPC1. Accessed 01 December 2024."
-```
+Other models and samples can give the opposite result, which is the
+reason to run the test and not assume the answer.
 
-## Further reading
+## Taking it further
 
-- [`vignette("inflation-revisions")`](https://charlescoverdale.github.io/fred/articles/inflation-revisions.md)
-  for revision analysis on the inflation side.
-- [`vignette("multi-series-workflows")`](https://charlescoverdale.github.io/fred/articles/multi-series-workflows.md)
-  for the basic fetch/transform/plot pattern.
-- `nowcast::vignette("introduction")` for the bridge-equation
-  methodology.
+- The [nowcast](https://github.com/charlescoverdale/nowcast) package has
+  bridge equations and tests of forecast accuracy ready to use.
+- `fred_md(vintage = "2020-04")` gives about 125 monthly series as they
+  stood in one month, and needs no API key.
+- Save `fred_manifest(panel = panel)` with the code: it holds the
+  vintage dates and a hash of the data.

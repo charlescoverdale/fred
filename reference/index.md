@@ -98,7 +98,8 @@ Event windows, aggregation, interpolation
 - [`fred_aggregate()`](https://charlescoverdale.github.io/fred/reference/fred_aggregate.md)
   : Aggregate FRED observations to a coarser frequency
 - [`fred_interpolate()`](https://charlescoverdale.github.io/fred/reference/fred_interpolate.md)
-  : Fill missing values in a FRED series
+  : Fill missing values in a FRED series, or move it to a higher
+  frequency
 
 ## Reproducibility
 

@@ -26,10 +26,11 @@ fred_recession_dates(from = NULL, to = NULL, flag = NULL)
 
 - flag:
 
-  Optional Date vector. If supplied, returns a data frame
+  Optional vector of dates. If supplied, returns a data frame
   `data.frame(date, in_recession)` indicating whether each date falls
   within an NBER recession. Useful as a regression covariate or for
-  plotting.
+  plotting. The latest dates may change: the NBER announces a peak or
+  trough months after it happens.
 
 ## Value
 
@@ -40,8 +41,18 @@ A `fred_tbl`. Default columns: `peak`, `trough`, `duration_months`. With
 
 Source: NBER Business Cycle Dating Committee
 (<https://www.nber.org/research/data/us-business-cycle-expansions-and-contractions>).
-Dates are ISO month-start (peak = first month of recession, trough =
-last month of recession).
+`peak` and `trough` are months, given by their first day.
+`duration_months` counts from peak to trough, as the NBER does: the
+recession of 2020, with its peak in February and its trough in April,
+lasted two months.
+
+The peak month is the last month of the expansion. So with `flag`, a
+recession runs from the day after the peak month ends to the end of the
+trough month. FRED's series `USREC` (monthly) and `USRECD` (daily) use
+the same rule, and `flag` gives the same answers. A quarterly date is
+judged by its first day, which differs from FRED's quarterly `USRECQ` in
+two quarters since 1947: the third quarter of 1953 and the first of
+2020.
 
 ## See also
 
@@ -55,57 +66,57 @@ Other dates:
 fred_recession_dates()
 #> # FRED: recession_dates · 34 rows
 #>          peak     trough duration_months
-#> 1  1857-06-01 1858-12-01              19
-#> 2  1860-10-01 1861-06-01               9
-#> 3  1865-04-01 1867-12-01              33
-#> 4  1869-06-01 1870-12-01              19
-#> 5  1873-10-01 1879-03-01              66
-#> 6  1882-03-01 1885-05-01              39
-#> 7  1887-03-01 1888-04-01              14
-#> 8  1890-07-01 1891-05-01              11
-#> 9  1893-01-01 1894-06-01              18
-#> 10 1895-12-01 1897-06-01              19
-#> 11 1899-06-01 1900-12-01              19
-#> 12 1902-09-01 1904-08-01              24
-#> 13 1907-05-01 1908-06-01              14
-#> 14 1910-01-01 1912-01-01              25
-#> 15 1913-01-01 1914-12-01              24
-#> 16 1918-08-01 1919-03-01               8
-#> 17 1920-01-01 1921-07-01              19
-#> 18 1923-05-01 1924-07-01              15
-#> 19 1926-10-01 1927-11-01              14
-#> 20 1929-08-01 1933-03-01              44
-#> 21 1937-05-01 1938-06-01              14
-#> 22 1945-02-01 1945-10-01               9
-#> 23 1948-11-01 1949-10-01              12
-#> 24 1953-07-01 1954-05-01              11
-#> 25 1957-08-01 1958-04-01               9
-#> 26 1960-04-01 1961-02-01              11
-#> 27 1969-12-01 1970-11-01              12
-#> 28 1973-11-01 1975-03-01              17
-#> 29 1980-01-01 1980-07-01               7
-#> 30 1981-07-01 1982-11-01              17
-#> 31 1990-07-01 1991-03-01               9
-#> 32 2001-03-01 2001-11-01               9
-#> 33 2007-12-01 2009-06-01              19
-#> 34 2020-02-01 2020-04-01               3
+#> 1  1857-06-01 1858-12-01              18
+#> 2  1860-10-01 1861-06-01               8
+#> 3  1865-04-01 1867-12-01              32
+#> 4  1869-06-01 1870-12-01              18
+#> 5  1873-10-01 1879-03-01              65
+#> 6  1882-03-01 1885-05-01              38
+#> 7  1887-03-01 1888-04-01              13
+#> 8  1890-07-01 1891-05-01              10
+#> 9  1893-01-01 1894-06-01              17
+#> 10 1895-12-01 1897-06-01              18
+#> 11 1899-06-01 1900-12-01              18
+#> 12 1902-09-01 1904-08-01              23
+#> 13 1907-05-01 1908-06-01              13
+#> 14 1910-01-01 1912-01-01              24
+#> 15 1913-01-01 1914-12-01              23
+#> 16 1918-08-01 1919-03-01               7
+#> 17 1920-01-01 1921-07-01              18
+#> 18 1923-05-01 1924-07-01              14
+#> 19 1926-10-01 1927-11-01              13
+#> 20 1929-08-01 1933-03-01              43
+#> 21 1937-05-01 1938-06-01              13
+#> 22 1945-02-01 1945-10-01               8
+#> 23 1948-11-01 1949-10-01              11
+#> 24 1953-07-01 1954-05-01              10
+#> 25 1957-08-01 1958-04-01               8
+#> 26 1960-04-01 1961-02-01              10
+#> 27 1969-12-01 1970-11-01              11
+#> 28 1973-11-01 1975-03-01              16
+#> 29 1980-01-01 1980-07-01               6
+#> 30 1981-07-01 1982-11-01              16
+#> 31 1990-07-01 1991-03-01               8
+#> 32 2001-03-01 2001-11-01               8
+#> 33 2007-12-01 2009-06-01              18
+#> 34 2020-02-01 2020-04-01               2
 
 # Modern era only
 fred_recession_dates(from = "1948-01-01")
 #> # FRED: recession_dates · 12 rows
 #>          peak     trough duration_months
-#> 1  1948-11-01 1949-10-01              12
-#> 2  1953-07-01 1954-05-01              11
-#> 3  1957-08-01 1958-04-01               9
-#> 4  1960-04-01 1961-02-01              11
-#> 5  1969-12-01 1970-11-01              12
-#> 6  1973-11-01 1975-03-01              17
-#> 7  1980-01-01 1980-07-01               7
-#> 8  1981-07-01 1982-11-01              17
-#> 9  1990-07-01 1991-03-01               9
-#> 10 2001-03-01 2001-11-01               9
-#> 11 2007-12-01 2009-06-01              19
-#> 12 2020-02-01 2020-04-01               3
+#> 1  1948-11-01 1949-10-01              11
+#> 2  1953-07-01 1954-05-01              10
+#> 3  1957-08-01 1958-04-01               8
+#> 4  1960-04-01 1961-02-01              10
+#> 5  1969-12-01 1970-11-01              11
+#> 6  1973-11-01 1975-03-01              16
+#> 7  1980-01-01 1980-07-01               6
+#> 8  1981-07-01 1982-11-01              16
+#> 9  1990-07-01 1991-03-01               8
+#> 10 2001-03-01 2001-11-01               8
+#> 11 2007-12-01 2009-06-01              18
+#> 12 2020-02-01 2020-04-01               2
 
 # Flag a vector of dates
 fred_recession_dates(flag = seq(as.Date("2007-01-01"), as.Date("2010-12-01"),
@@ -123,7 +134,7 @@ fred_recession_dates(flag = seq(as.Date("2007-01-01"), as.Date("2010-12-01"),
 #> 9  2007-09-01        FALSE
 #> 10 2007-10-01        FALSE
 #> 11 2007-11-01        FALSE
-#> 12 2007-12-01         TRUE
+#> 12 2007-12-01        FALSE
 #> 13 2008-01-01         TRUE
 #> 14 2008-02-01         TRUE
 #> 15 2008-03-01         TRUE

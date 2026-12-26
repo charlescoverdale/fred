@@ -2,9 +2,9 @@
 
 Pretty-prints the FRED category tree. With no arguments, shows the eight
 top-level FRED categories from a built-in static reference (no API
-call). Pass a `category_id` to drill into its children, which fetches
-from the API (and is cached). Use this to discover where series live
-before searching inside a category with
+call). Pass a `category_id` to drill into its children, which asks the
+API each time. Use this to discover where series live before listing
+those in a category with
 [`fred_category_series()`](https://charlescoverdale.github.io/fred/reference/fred_category_series.md).
 
 ## Usage
@@ -17,18 +17,18 @@ fred_browse(category_id = 0L, depth = 1L)
 
 - category_id:
 
-  Integer. Category to browse. Default `0` (root). The root prints from
-  a static reference and does not call the API.
+  Integer. Category to browse. Default `0` (root). The root's own
+  children come from a static reference, with no API call.
 
 - depth:
 
-  Integer. How many levels deep to recurse. Default `1` (only immediate
-  children). Higher values trigger one API call per parent category
-  visited.
+  Integer. How many levels deep to print. Default `1` (only immediate
+  children). Higher values need one API call for each category printed
+  above the last level.
 
 ## Value
 
-A `fred_tbl` of categories at the requested level (invisibly).
+A `fred_tbl` of the immediate children, invisibly, whatever the `depth`.
 
 ## See also
 

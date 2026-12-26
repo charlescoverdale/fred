@@ -30,23 +30,23 @@ Other configuration:
 
 ``` r
 # \donttest{
-op <- options(fred.cache_dir = tempdir())
+op <- options(fred.cache_dir = file.path(tempdir(), "fred"))
 fred_cache_info()
 #> $dir
-#> [1] "/tmp/Rtmpwx6nfp"
+#> [1] "/tmp/RtmpACDJIy/fred"
 #> 
 #> $n_files
-#> [1] 1
+#> [1] 0
 #> 
 #> $size_bytes
-#> [1] 4096
+#> [1] 0
 #> 
 #> $size_human
-#> [1] "4.0 KB"
+#> [1] "0 B"
 #> 
 #> $files
-#>      name size_bytes            modified
-#> 1 downlit       4096 2026-12-20 18:40:47
+#> [1] name       size_bytes modified  
+#> <0 rows> (or 0-length row.names)
 #> 
 options(op)
 # }

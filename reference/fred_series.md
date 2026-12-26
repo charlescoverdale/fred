@@ -25,7 +25,8 @@ fred_series(
 - series_id:
 
   Character. One or more FRED series IDs (e.g. `"GDP"`,
-  `c("GDP", "UNRATE", "CPIAUCSL")`).
+  `c("GDP", "UNRATE", "CPIAUCSL")`). Case does not matter; results use
+  capitals, as FRED does.
 
 - from:
 
@@ -49,7 +50,7 @@ fred_series(
   Character. Frequency aggregation. One of `"d"` (daily), `"w"`
   (weekly), `"bw"` (biweekly), `"m"` (monthly), `"q"` (quarterly),
   `"sa"` (semiannual), `"a"` (annual), or `NULL` (native frequency, the
-  default).
+  default). It must not be finer than the series' own frequency.
 
 - aggregation:
 
@@ -59,7 +60,10 @@ fred_series(
 - format:
 
   Character. `"long"` (default) returns one row per `(series_id, date)`.
-  `"wide"` returns one row per date with one column per series.
+  `"wide"` returns one row per date with one column per series, and `NA`
+  where a series has no value for that date. Series of different
+  frequencies are not aligned: a quarterly series has a value only in
+  the first month of each quarter.
 
 - cache:
 
@@ -74,7 +78,7 @@ fred_series(
 A `fred_tbl` (a `data.frame` subclass that prints with a one-line
 provenance header). In long format, columns are `date`, `series_id`,
 `value`. In wide format, columns are `date` plus one numeric column per
-series.
+series. Values FRED marks as missing are `NA`.
 
 ## Details
 
@@ -82,27 +86,32 @@ FRED supports server-side unit transformations via the `units` argument.
 This avoids the need to compute growth rates or log transforms locally.
 For readability you can pass `transform` instead of `units`:
 
-- `"level"`, `"raw"` -levels (the default)
+- `"level"`, `"raw"`: levels (the default)
 
-- `"diff"`, `"change"` -change from previous period
+- `"diff"`, `"change"`: change from the previous period
 
-- `"yoy_diff"` -change from one year ago
+- `"yoy_diff"`: change from one year ago
 
-- `"qoq_pct"`, `"mom_pct"`, `"pop_pct"` -percent change from previous
-  period
+- `"qoq_pct"`, `"mom_pct"`, `"pop_pct"`: percent change from the
+  previous period. The three are the same: on a daily series all give
+  the change from the day before.
 
-- `"yoy_pct"` -percent change from one year ago
+- `"yoy_pct"`: percent change from one year ago
 
-- `"annualised"`, `"qoq_annualised"` -compounded annual rate of change
+- `"annualised"`, `"qoq_annualised"`: compounded annual rate of change
 
-- `"log"` -natural log
+- `"log"`: natural log
 
-- `"log_diff"` -continuously compounded rate of change
+- `"log_diff"`: continuously compounded rate of change
 
-- `"log_diff_annualised"` -continuously compounded annual rate
+- `"log_diff_annualised"`: continuously compounded annual rate of change
 
 Raw FRED `units` codes (`"lin"`, `"chg"`, `"ch1"`, `"pch"`, `"pc1"`,
-`"pca"`, `"cch"`, `"cca"`, `"log"`) are also accepted.
+`"pca"`, `"cch"`, `"cca"`, `"log"`) are also accepted. FRED rounds
+transformed values to five decimal places.
+
+If FRED does not have one of the series, the call stops and says which.
+A series with no observations in the date range gives a warning.
 
 ## See also
 

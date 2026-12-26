@@ -1,7 +1,10 @@
 # Get vintage dates for a FRED series
 
-Returns the dates on which data for a series were revised. This is
-useful for real-time analysis and understanding data revisions.
+Returns the dates on which FRED received new or revised data for a
+series: the dates
+[`fred_as_of()`](https://charlescoverdale.github.io/fred/reference/fred_as_of.md)
+can tell apart. The first is the start of FRED's archive for the series,
+which is often long after the series itself began.
 
 ## Usage
 

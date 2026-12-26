@@ -2,9 +2,8 @@
 
 Returns the values that were available in FRED on `date`, before any
 subsequent revisions. This is the standard real-time data access
-pattern: set `realtime_start = realtime_end = date`. Useful for
-backtesting forecasting models against the data that was actually
-available at the time, not the revised series we see today.
+pattern. Useful for backtesting forecasting models against the data that
+was actually available at the time, not the revised series we see today.
 
 ## Usage
 
@@ -37,7 +36,9 @@ fred_as_of(
 
 - units:
 
-  Character. Raw FRED units code. Default `"lin"`.
+  Character. Raw FRED units code. Default `"lin"` (levels). See
+  [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
+  for the codes. Growth rates use only the data of the same vintage.
 
 - frequency, aggregation:
 
@@ -54,14 +55,16 @@ fred_as_of(
 ## Value
 
 A `fred_tbl` with columns `date`, `series_id`, `value`,
-`realtime_start`, `realtime_end`.
+`realtime_start`, `realtime_end`. The last two both hold the vintage
+date.
 
 ## Details
 
-Underneath, this calls the `series/observations` endpoint with the
-realtime parameters set. Results are cached separately from the default
-(latest-vintage) cache, so calling `fred_series("GDP")` and
-`fred_as_of("GDP", "2020-01-15")` keep distinct cache entries.
+A date between two releases gives the series as the earlier one left it.
+Dates before FRED's archive of a series begins are an error; see
+[`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md).
+Results are cached separately from the latest vintage, so
+`fred_series("GDP")` and `fred_as_of("GDP", "2020-01-15")` never mix.
 
 ## See also
 

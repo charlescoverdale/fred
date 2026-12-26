@@ -1,7 +1,8 @@
 # Get release dates
 
-Returns the dates on which data for a release were published. Useful for
-understanding the data calendar and when revisions occurred.
+Returns the past dates on which data for a release were published.
+Useful for understanding the data calendar and when revisions occurred.
+Dates still to come are not included.
 
 ## Usage
 
@@ -13,11 +14,13 @@ fred_release_dates(release_id)
 
 - release_id:
 
-  Integer. The release ID.
+  Integer. The release ID, as in
+  [`fred_releases()`](https://charlescoverdale.github.io/fred/reference/fred_releases.md).
 
 ## Value
 
-A data frame with columns `release_id` and `date`.
+A data frame with columns `release_id` and `date` (a `Date`), earliest
+first.
 
 ## See also
 

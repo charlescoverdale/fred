@@ -13,6 +13,11 @@ clear_cache()
 
 Invisible `NULL`.
 
+## Details
+
+In a folder set with `options(fred.cache_dir = )`, only files that fred
+downloaded are deleted. Anything else there is left alone.
+
 ## See also
 
 Other configuration:
@@ -25,9 +30,9 @@ Other configuration:
 
 ``` r
 # \donttest{
-op <- options(fred.cache_dir = tempdir())
+op <- options(fred.cache_dir = file.path(tempdir(), "fred"))
 clear_cache()
-#> Cache cleared.
+#> No cache to clear.
 options(op)
 # }
 ```

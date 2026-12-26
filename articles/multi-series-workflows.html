@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Multi-series macro panels: fetch, transform, widen, plot • fred</title>
+<title>Working with several series at once • fred</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Multi-series macro panels: fetch, transform, widen, plot">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Working with several series at once">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -57,11 +57,8 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Multi-series macro panels: fetch, transform, widen, plot</h1>
-                        <h4 data-toc-skip class="author">Charles
-Coverdale</h4>
+      <h1>Working with several series at once</h1>
             
-            <h4 data-toc-skip class="date">20 December 2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/charlescoverdale/fred/blob/main/vignettes/multi-series-workflows.Rmd" class="external-link"><code>vignettes/multi-series-workflows.Rmd</code></a></small>
       <div class="d-none name"><code>multi-series-workflows.Rmd</code></div>
@@ -69,147 +66,119 @@ Coverdale</h4>
 
     
     
-<p>This vignette walks through the most common starting workflow with
-<code>fred</code>: fetching several series in one call, applying a
-server-side transformation, pivoting to wide format for cross-series
-analysis, and producing a default plot with recession shading.</p>
-<p>The chunks below require an API key (set via
-<code><a href="../reference/fred_set_key.html">fred_set_key()</a></code> or the <code>FRED_API_KEY</code> environment
-variable). If no key is set, code is shown but not executed.</p>
+<p>How to fetch several series, put them on the same frequency, and plot
+them. The results below were downloaded on 26 December 2026.</p>
 <div class="section level2">
-<h2 id="setup">Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
+<h2 id="one-call-several-series">One call, several series<a class="anchor" aria-label="anchor" href="#one-call-several-series"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/">fred</a></span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="a-core-macro-panel">A core macro panel<a class="anchor" aria-label="anchor" href="#a-core-macro-panel"></a>
-</h2>
-<p>A typical first move is to grab GDP, unemployment, and headline CPI
-together, on a long format that is easy to iterate over.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, <span class="st">"UNRATE"</span>, <span class="st">"CPIAUCSL"</span><span class="op">)</span>,</span>
-<span>  from <span class="op">=</span> <span class="st">"2000-01-01"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">panel</span></span></code></pre></div>
-<p>The print header tells you immediately what you are looking at: three
-series, how many rows, which transformation was applied, the frequency,
-and any vintage information. Underneath, <code>panel</code> is a plain
-data frame.</p>
-</div>
-<div class="section level2">
-<h2 id="transformations">Transformations<a class="anchor" aria-label="anchor" href="#transformations"></a>
-</h2>
-<p>For inflation and growth analyses, raw levels are usually less useful
-than year-on-year percent change. Pass a readable <code>transform</code>
-rather than the raw FRED <code>units</code> code:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">growth_panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, <span class="st">"CPIAUCSL"</span><span class="op">)</span>,</span>
-<span>  from <span class="op">=</span> <span class="st">"2010-01-01"</span>,</span>
-<span>  transform <span class="op">=</span> <span class="st">"yoy_pct"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">growth_panel</span></span></code></pre></div>
-<p><code>transform</code> and <code>units</code> are mutually exclusive.
-The full list of readable aliases lives in <code><a href="../reference/fred_series.html">?fred_series</a></code>.
-Server-side transforms avoid a manual <code>diff(log(x))</code> step and
-ensure the result matches what FRED itself shows.</p>
-</div>
-<div class="section level2">
-<h2 id="wide-format-for-cross-series-work">Wide format for cross-series work<a class="anchor" aria-label="anchor" href="#wide-format-for-cross-series-work"></a>
-</h2>
-<p>For correlation matrices, scatter plots, or regression input, wide is
-more convenient than long.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">wide</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, <span class="st">"CIVPART"</span>, <span class="st">"EMRATIO"</span><span class="op">)</span>,</span>
-<span>  from <span class="op">=</span> <span class="st">"2000-01-01"</span>,</span>
-<span>  format <span class="op">=</span> <span class="st">"wide"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">wide</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="default-plot">Default plot<a class="anchor" aria-label="anchor" href="#default-plot"></a>
-</h2>
-<p>The default <code><a href="../reference/plot.fred_tbl.html">plot.fred_tbl()</a></code> method handles long and wide
-format automatically and shades NBER recessions when the date range
-overlaps one.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">growth_panel</span>, ylab <span class="op">=</span> <span class="st">"% YoY"</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">wide</span>, ylab <span class="op">=</span> <span class="st">"%"</span>, main <span class="op">=</span> <span class="st">"US labour market"</span><span class="op">)</span></span></code></pre></div>
-<p>Pass <code>recessions = FALSE</code> to switch off shading. Pass a
-<code>col =</code> vector of length equal to the number of series to
-override the default palette.</p>
-</div>
-<div class="section level2">
-<h2 id="a-starting-catalogue">A starting catalogue<a class="anchor" aria-label="anchor" href="#a-starting-catalogue"></a>
-</h2>
-<p>If you cannot remember a series ID, <code><a href="../reference/fred_catalogue.html">fred_catalogue()</a></code>
-ships a curated offline reference of around 50 widely used series:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_catalogue.html">fred_catalogue</a></span><span class="op">(</span>category <span class="op">=</span> <span class="st">"Inflation"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: catalogue · 6 rows</span></span>
-<span><span class="co">#&gt;         id                                                     title frequency</span></span>
-<span><span class="co">#&gt; 1 CPIAUCSL                    CPI for All Urban Consumers: All Items         M</span></span>
-<span><span class="co">#&gt; 2 CPILFESL         CPI for All Urban Consumers: Less Food and Energy         M</span></span>
-<span><span class="co">#&gt; 3    PCEPI Personal Consumption Expenditures: Chain-type Price Index         M</span></span>
-<span><span class="co">#&gt; 4 PCEPILFE     PCE Excluding Food and Energy: Chain-type Price Index         M</span></span>
-<span><span class="co">#&gt; 5   PPIACO        Producer Price Index by Commodity: All Commodities         M</span></span>
-<span><span class="co">#&gt; 6   T10YIE                          10-Year Breakeven Inflation Rate         D</span></span>
-<span><span class="co">#&gt;               units  category                               description</span></span>
-<span><span class="co">#&gt; 1 Index 1982-84=100 Inflation     BLS headline CPI, seasonally adjusted</span></span>
-<span><span class="co">#&gt; 2 Index 1982-84=100 Inflation                              BLS core CPI</span></span>
-<span><span class="co">#&gt; 3    Index 2017=100 Inflation                 BEA headline PCE deflator</span></span>
-<span><span class="co">#&gt; 4    Index 2017=100 Inflation        BEA core PCE deflator (Fed target)</span></span>
-<span><span class="co">#&gt; 5    Index 1982=100 Inflation                   BLS PPI all commodities</span></span>
-<span><span class="co">#&gt; 6           Percent Inflation Market-implied 10y inflation expectations</span></span></code></pre></div>
-<p>Filtering with <code>query =</code> does a case-insensitive substring
-match against the ID, title, and description:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_catalogue.html">fred_catalogue</a></span><span class="op">(</span>query <span class="op">=</span> <span class="st">"mortgage"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: catalogue · 1 row</span></span>
-<span><span class="co">#&gt;             id                               title frequency   units</span></span>
-<span><span class="co">#&gt; 1 MORTGAGE30US 30-Year Fixed Rate Mortgage Average         W Percent</span></span>
-<span><span class="co">#&gt;         category                        description</span></span>
-<span><span class="co">#&gt; 1 Interest Rates Freddie Mac PMMS 30y mortgage rate</span></span></code></pre></div>
-<p>For the FRED category tree, use <code><a href="../reference/fred_browse.html">fred_browse()</a></code>. With no
-arguments it shows the eight top-level categories from a static
-reference (no API call):</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_browse.html">fred_browse</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; FRED top-level categories</span></span>
-<span><span class="co">#&gt; -------------------------</span></span>
-<span><span class="co">#&gt;    32991  Money, Banking, &amp; Finance</span></span>
-<span><span class="co">#&gt;       10  Population, Employment, &amp; Labor Markets</span></span>
-<span><span class="co">#&gt;    32992  National Accounts</span></span>
-<span><span class="co">#&gt;        1  Production &amp; Business Activity</span></span>
-<span><span class="co">#&gt;    32455  Prices</span></span>
-<span><span class="co">#&gt;    32263  International Data</span></span>
-<span><span class="co">#&gt;     3008  U.S. Regional Data</span></span>
-<span><span class="co">#&gt;    33060  Academic Data</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/">fred</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, <span class="st">"UNRATE"</span>, <span class="st">"CPIAUCSL"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"2000-01-01"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">panel</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # FRED: 1 series · 3 obs</span></span>
+<span><span class="co">#&gt;         date series_id    value</span></span>
+<span><span class="co">#&gt; 1 2000-01-01     GDPC1 13878.15</span></span>
+<span><span class="co">#&gt; 2 2000-04-01     GDPC1 14130.91</span></span>
+<span><span class="co">#&gt; 3 2000-07-01     GDPC1 14145.31</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">panel</span><span class="op">$</span><span class="va">series_id</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Use fred_browse(id) to drill into a category.</span></span></code></pre></div>
-<p>Pass a category ID to drill into its children (this hits the API and
-is cached).</p>
+<span><span class="co">#&gt; CPIAUCSL    GDPC1   UNRATE </span></span>
+<span><span class="co">#&gt;      323      107      323</span></span></code></pre></div>
+<p>The long format has a row for each value, one series after another.
+If FRED does not have one of the series, the call stops and says
+which.</p>
+<p>With <code>transform</code>, FRED does the arithmetic. It applies to
+every series in the call:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">growth</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, <span class="st">"CPIAUCSL"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"2000-01-01"</span>,</span>
+<span>                      transform <span class="op">=</span> <span class="st">"yoy_pct"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">growth</span>, main <span class="op">=</span> <span class="st">"US real GDP growth and CPI inflation"</span>, ylab <span class="op">=</span> <span class="st">"% on a year earlier"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="figure-multi-series-workflows-growth-1.png" alt="Line chart of US real GDP growth and CPI inflation since 2000, in percent on a year earlier, with recessions shaded." width="100%"></p>
 </div>
 <div class="section level2">
-<h2 id="where-to-next">Where to next<a class="anchor" aria-label="anchor" href="#where-to-next"></a>
+<h2 id="series-of-different-frequencies">Series of different frequencies<a class="anchor" aria-label="anchor" href="#series-of-different-frequencies"></a>
+</h2>
+<p>In the wide format each date has one row. GDP is quarterly and
+unemployment monthly, so two months in three have no GDP:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, <span class="st">"UNRATE"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"2025-01-01"</span>, format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">mixed</span>, <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # FRED: 2 series · 5 obs</span></span>
+<span><span class="co">#&gt;         date    GDPC1 UNRATE</span></span>
+<span><span class="co">#&gt; 1 2025-01-01 23650.21    4.0</span></span>
+<span><span class="co">#&gt; 2 2025-02-01       NA    4.2</span></span>
+<span><span class="co">#&gt; 3 2025-03-01       NA    4.2</span></span>
+<span><span class="co">#&gt; 4 2025-04-01 23884.56    4.2</span></span>
+<span><span class="co">#&gt; 5 2025-05-01       NA    4.3</span></span></code></pre></div>
+<p>To compare them, move both to the lower frequency. FRED can do
+it:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">quarterly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, <span class="st">"UNRATE"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"2025-01-01"</span>,</span>
+<span>                         frequency <span class="op">=</span> <span class="st">"q"</span>, format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">quarterly</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # FRED: 2 series · 4 obs · freq=q</span></span>
+<span><span class="co">#&gt;         date    GDPC1 UNRATE</span></span>
+<span><span class="co">#&gt; 1 2025-01-01 23650.21    4.1</span></span>
+<span><span class="co">#&gt; 2 2025-04-01 23884.56    4.2</span></span>
+<span><span class="co">#&gt; 3 2025-07-01 24112.97    4.3</span></span>
+<span><span class="co">#&gt; 4 2025-10-01 24125.48    4.5</span></span></code></pre></div>
+<p>or <code><a href="../reference/fred_aggregate.html">fred_aggregate()</a></code> can, on data you already have:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">monthly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, from <span class="op">=</span> <span class="st">"2025-01-01"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/fred_aggregate.html">fred_aggregate</a></span><span class="op">(</span><span class="va">monthly</span>, fun <span class="op">=</span> <span class="st">"mean"</span>, by <span class="op">=</span> <span class="st">"quarter"</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # FRED: 1 series · 4 obs · mean by quarter</span></span>
+<span><span class="co">#&gt;         date series_id    value</span></span>
+<span><span class="co">#&gt; 1 2025-01-01    UNRATE 4.133333</span></span>
+<span><span class="co">#&gt; 2 2025-04-01    UNRATE 4.200000</span></span>
+<span><span class="co">#&gt; 3 2025-07-01    UNRATE 4.333333</span></span>
+<span><span class="co">#&gt; 4 2025-10-01    UNRATE 4.450000</span></span></code></pre></div>
+<p>FRED rounds its averages to the precision of the series, and this
+function does not. The two also differ on a quarter that is not
+complete: FRED leaves it missing, and <code><a href="../reference/fred_aggregate.html">fred_aggregate()</a></code>
+averages the months there are.</p>
+<p>Going the other way, <code>fred_interpolate(by = "month")</code>
+turns a quarterly series into a monthly one by drawing a straight line
+between the values. Those months are estimates, not data.</p>
+</div>
+<div class="section level2">
+<h2 id="wide-data-for-a-regression-or-a-scatter-plot">Wide data for a regression or a scatter plot<a class="anchor" aria-label="anchor" href="#wide-data-for-a-regression-or-a-scatter-plot"></a>
+</h2>
+<p>Monthly changes in unemployment and participation since 2000, leaving
+out 2020:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">wide</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, <span class="st">"CIVPART"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"2000-01-01"</span>,</span>
+<span>                    transform <span class="op">=</span> <span class="st">"change"</span>, format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
+<span><span class="va">wide</span> <span class="op">&lt;-</span> <span class="va">wide</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">wide</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%Y"</span><span class="op">)</span> <span class="op">!=</span> <span class="st">"2020"</span>, <span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">UNRATE</span> <span class="op">~</span> <span class="va">CIVPART</span>, data <span class="op">=</span> <span class="va">wide</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt; (Intercept)     CIVPART </span></span>
+<span><span class="co">#&gt;       -0.01        0.19</span></span></code></pre></div>
+<p>In a month when participation rises by a point, unemployment rises by
+0.19 points on average. One reason is that people who start to look for
+work count as unemployed until they find it.</p>
+</div>
+<div class="section level2">
+<h2 id="plots">Plots<a class="anchor" aria-label="anchor" href="#plots"></a>
+</h2>
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> takes long or wide data and shades recessions.
+<code>recessions = FALSE</code> leaves the shading out, and
+<code>col</code> sets the colours:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">labour</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CIVPART"</span>, <span class="st">"EMRATIO"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"2000-01-01"</span>, format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">labour</span>, main <span class="op">=</span> <span class="st">"Participation and employment"</span>, ylab <span class="op">=</span> <span class="st">"% of adults"</span>,</span>
+<span>     col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#1f5c99"</span>, <span class="st">"#c4442f"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="figure-multi-series-workflows-labour-plot-1.png" alt="Line chart of the US participation rate and the share of adults in work since 2000, in percent, with recessions shaded." width="100%"></p>
+</div>
+<div class="section level2">
+<h2 id="next">Next<a class="anchor" aria-label="anchor" href="#next"></a>
 </h2>
 <ul>
 <li>
-<strong>Real-time and vintages:</strong> see
-<code><a href="../articles/nowcasting-with-fred.html">vignette("nowcasting-with-fred")</a></code> for a pseudo-real-time GDP
-nowcasting backtest.</li>
+<code><a href="../articles/inflation-revisions.html">vignette("inflation-revisions")</a></code>: how much inflation
+figures change after they are published.</li>
 <li>
-<strong>Inflation revisions:</strong> see
-<code><a href="../articles/inflation-revisions.html">vignette("inflation-revisions")</a></code> for tracking how core
-inflation estimates change with revisions.</li>
-<li>
-<strong>Reproducibility:</strong> combine
-<code><a href="../reference/fred_cite_series.html">fred_cite_series()</a></code> and <code><a href="../reference/fred_manifest.html">fred_manifest()</a></code> to pin
-every series your analysis depends on.</li>
+<code><a href="../articles/nowcasting-with-fred.html">vignette("nowcasting-with-fred")</a></code>: testing a forecast on
+the data there were at the time.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -66,291 +66,202 @@
 
     
     
-<p>The <strong>fred</strong> package provides clean, tidy access to over
-800,000 time series from the Federal Reserve Economic Data (FRED) API.
-It covers GDP, employment, inflation, interest rates, exchange rates,
-housing, and much more — all in a consistent interface with built-in
-caching, recession shading, and reproducibility tools.</p>
+<p>fred brings data from <a href="https://fred.stlouisfed.org/" class="external-link">FRED</a>, the St. Louis Fed’s
+database of about 850,000 economic series, into R as data frames.</p>
+<p>The results below were downloaded on 26 December 2026. Yours will be
+newer.</p>
 <div class="section level2">
-<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+<h2 id="an-api-key">An API key<a class="anchor" aria-label="anchor" href="#an-api-key"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fred"</span><span class="op">)</span></span></code></pre></div>
+<p>FRED needs a free key. Request one at <a href="https://fredaccount.stlouisfed.org/apikeys" class="external-link uri">https://fredaccount.stlouisfed.org/apikeys</a>, add this
+line to your <code>~/.Renviron</code> file (open it with
+<code>file.edit("~/.Renviron")</code>), and restart R:</p>
+<pre><code><span><span class="va">FRED_API_KEY</span><span class="op">=</span><span class="va">your_key_here</span></span></code></pre>
+<p><code>fred_set_key("your_key_here")</code> does the same for the
+current session only. It writes nothing to disk.</p>
 </div>
 <div class="section level2">
-<h2 id="api-key">API key<a class="anchor" aria-label="anchor" href="#api-key"></a>
+<h2 id="your-first-series">Your first series<a class="anchor" aria-label="anchor" href="#your-first-series"></a>
 </h2>
-<p>FRED requires a free API key. Get one in 30 seconds at <a href="https://fred.stlouisfed.org/docs/api/api_key.html" class="external-link uri">https://fred.stlouisfed.org/docs/api/api_key.html</a>, then
-register it once:</p>
+<p>Every series has a short ID. Real GDP is <code>GDPC1</code>, the
+unemployment rate is <code>UNRATE</code>, and headline CPI is
+<code>CPIAUCSL</code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_set_key.html">fred_set_key</a></span><span class="op">(</span><span class="st">"your_key_here"</span><span class="op">)</span></span></code></pre></div>
-<p>This stores the key in your user-level <code>.Renviron</code> so it
-persists across sessions. Alternatively, set the
-<code>FRED_API_KEY</code> environment variable directly.</p>
-</div>
-<div class="section level2">
-<h2 id="fetching-your-first-series">Fetching your first series<a class="anchor" aria-label="anchor" href="#fetching-your-first-series"></a>
-</h2>
-<p>Every FRED series has a short ID. GDP is <code>"GDPC1"</code>, the
-unemployment rate is <code>"UNRATE"</code>, headline CPI is
-<code>"CPIAUCSL"</code>:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/">fred</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">gdp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, from <span class="op">=</span> <span class="st">"2015-01-01"</span><span class="op">)</span></span>
-<span><span class="va">gdp</span></span></code></pre></div>
-<p>The result is a <code>fred_tbl</code> — a data frame with provenance
-metadata printed in the header (series ID, units, frequency, observation
-count).</p>
-</div>
-<div class="section level2">
-<h2 id="gdp-and-recession-shading">GDP and recession shading<a class="anchor" aria-label="anchor" href="#gdp-and-recession-shading"></a>
-</h2>
-<p>The default <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method automatically shades NBER
-recession periods. Here’s US real GDP since 2015, showing the COVID-19
-contraction:</p>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">gdp</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # FRED: 1 series · 4 obs</span></span>
+<span><span class="co">#&gt;          date series_id    value</span></span>
+<span><span class="co">#&gt; 44 2025-10-01     GDPC1 24125.48</span></span>
+<span><span class="co">#&gt; 45 2026-01-01     GDPC1 24274.38</span></span>
+<span><span class="co">#&gt; 46 2026-04-01     GDPC1 24408.01</span></span>
+<span><span class="co">#&gt; 47 2026-07-01     GDPC1 24663.36</span></span></code></pre></div>
+<p>The result is a data frame with a line on top that says what it
+holds. FRED dates a quarter by its first day, so <code>2026-07-01</code>
+is the third quarter of 2026. Values that FRED marks as missing are
+<code>NA</code>.</p>
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it, with recessions shaded:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gdp</span>, main <span class="op">=</span> <span class="st">"US real GDP"</span>, ylab <span class="op">=</span> <span class="st">"Billions of chained 2017 dollars"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="figure-fred-gdp-plot-1.png" alt="Line chart of US real GDP since 2015, in billions of chained 2017 dollars, with the 2020 recession shaded." width="100%"></p>
+<p><code><a href="../reference/fred_info.html">fred_info()</a></code> gives the title, units and notes of any
+series:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">gdp</span> <span class="op">&lt;-</span> <span class="fu">load_example</span><span class="op">(</span><span class="st">"gdp_example.csv"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">recessions</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_recession_dates.html">fred_recession_dates</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">recessions</span> <span class="op">&lt;-</span> <span class="va">recessions</span><span class="op">[</span><span class="va">recessions</span><span class="op">$</span><span class="va">trough</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">gdp</span><span class="op">$</span><span class="va">date</span><span class="op">)</span>, <span class="op">]</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">gdp</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_rect</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">recessions</span>,</span>
-<span>            <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xmin <span class="op">=</span> <span class="va">peak</span>, xmax <span class="op">=</span> <span class="va">trough</span>, ymin <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, ymax <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span>,</span>
-<span>            inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>, fill <span class="op">=</span> <span class="st">"grey80"</span>, alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"#1A3A5C"</span>, linewidth <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_date.html" class="external-link">scale_x_date</a></span><span class="op">(</span>date_breaks <span class="op">=</span> <span class="st">"2 years"</span>, date_labels <span class="op">=</span> <span class="st">"%Y"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>labels <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="va"><a href="https://scales.r-lib.org/reference/comma.html" class="external-link">comma</a></span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"US Real GDP"</span>,</span>
-<span>       subtitle <span class="op">=</span> <span class="st">"Billions of chained 2017 dollars — shaded areas are NBER recessions"</span>,</span>
-<span>       x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span>,</span>
-<span>        panel.grid.minor <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="fred_files/figure-html/gdp-plot-1.png" class="r-plt" alt="" width="960" style="display: block; margin: auto;"></p>
+<code class="sourceCode R"><span><span class="va">info</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_info.html">fred_info</a></span><span class="op">(</span><span class="st">"GDPC1"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">info</span><span class="op">$</span><span class="va">title</span>, <span class="va">info</span><span class="op">$</span><span class="va">units</span>, <span class="va">info</span><span class="op">$</span><span class="va">seasonal_adjustment</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "Real Gross Domestic Product"      "Billions of Chained 2017 Dollars"</span></span>
+<span><span class="co">#&gt; [3] "Seasonally Adjusted Annual Rate"</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="labour-market">Labour market<a class="anchor" aria-label="anchor" href="#labour-market"></a>
+<h2 id="growth-rates-and-other-frequencies">Growth rates and other frequencies<a class="anchor" aria-label="anchor" href="#growth-rates-and-other-frequencies"></a>
 </h2>
+<p>FRED can transform a series before sending it. Year-on-year CPI
+inflation:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">labour</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"UNRATE"</span>, <span class="st">"CIVPART"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"2019-01-01"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">inflation</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CPIAUCSL"</span>, <span class="st">"CPILFESL"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"2019-01-01"</span>,</span>
+<span>                         transform <span class="op">=</span> <span class="st">"yoy_pct"</span>, format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">inflation</span>, main <span class="op">=</span> <span class="st">"US CPI inflation"</span>, ylab <span class="op">=</span> <span class="st">"% on a year earlier"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="figure-fred-inflation-1.png" alt="Line chart of US headline and core CPI inflation since 2019, in percent." width="100%"></p>
+<p><code>CPILFESL</code> leaves out food and energy.
+<code>format = "wide"</code> gives a column for each series,
+<code>format = "long"</code> (the default) a row for each value. The
+break in the lines is October 2025: the government was shut down, no CPI
+was published for the month, and so there is no change on a year earlier
+for it or for October 2026.</p>
+<p>It can also move a series to a lower frequency. The 10-year Treasury
+yield is daily; this is its average for each month:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">labour</span> <span class="op">&lt;-</span> <span class="fu">load_example</span><span class="op">(</span><span class="st">"labour_example.csv"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">series_labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"UNRATE"</span> <span class="op">=</span> <span class="st">"Unemployment rate"</span>,</span>
-<span>                   <span class="st">"CIVPART"</span> <span class="op">=</span> <span class="st">"Participation rate"</span><span class="op">)</span></span>
-<span><span class="va">labour</span><span class="op">$</span><span class="va">series</span> <span class="op">&lt;-</span> <span class="va">series_labels</span><span class="op">[</span><span class="va">labour</span><span class="op">$</span><span class="va">series_id</span><span class="op">]</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">labour</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">value</span>, colour <span class="op">=</span> <span class="va">series</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Unemployment rate"</span> <span class="op">=</span> <span class="st">"#C0392B"</span>,</span>
-<span>                                 <span class="st">"Participation rate"</span> <span class="op">=</span> <span class="st">"#1A3A5C"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_date.html" class="external-link">scale_x_date</a></span><span class="op">(</span>date_breaks <span class="op">=</span> <span class="st">"1 year"</span>, date_labels <span class="op">=</span> <span class="st">"%Y"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"US labour market"</span>,</span>
-<span>       subtitle <span class="op">=</span> <span class="st">"Unemployment rate and labour force participation"</span>,</span>
-<span>       x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Per cent"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span>,</span>
-<span>        legend.position <span class="op">=</span> <span class="st">"bottom"</span>,</span>
-<span>        panel.grid.minor <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="fred_files/figure-html/labour-plot-1.png" class="r-plt" alt="" width="960" style="display: block; margin: auto;"></p>
+<code class="sourceCode R"><span><span class="va">yields</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"DGS10"</span>, from <span class="op">=</span> <span class="st">"2026-01-01"</span>, frequency <span class="op">=</span> <span class="st">"m"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">yields</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # FRED: 1 series · 3 obs · freq=m</span></span>
+<span><span class="co">#&gt;          date series_id value</span></span>
+<span><span class="co">#&gt; 10 2026-10-01     DGS10  5.13</span></span>
+<span><span class="co">#&gt; 11 2026-11-01     DGS10  4.97</span></span>
+<span><span class="co">#&gt; 12 2026-12-01     DGS10    NA</span></span></code></pre></div>
+<p>FRED gives no average for a month that is not over.</p>
+<p><code><a href="../reference/fred_series.html">?fred_series</a></code> lists the transformations and
+frequencies.</p>
 </div>
 <div class="section level2">
-<h2 id="inflation-headline-vs-core">Inflation: headline vs core<a class="anchor" aria-label="anchor" href="#inflation-headline-vs-core"></a>
+<h2 id="finding-a-series">Finding a series<a class="anchor" aria-label="anchor" href="#finding-a-series"></a>
 </h2>
+<p>About 50 popular series are in a catalogue that works offline:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">inflation</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CPIAUCSL"</span>, <span class="st">"CPILFESL"</span><span class="op">)</span>,</span>
-<span>  from <span class="op">=</span> <span class="st">"2019-01-01"</span>,</span>
-<span>  transform <span class="op">=</span> <span class="st">"yoy_pct"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">inflation</span> <span class="op">&lt;-</span> <span class="fu">load_example</span><span class="op">(</span><span class="st">"inflation_example.csv"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">series_labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CPIAUCSL"</span> <span class="op">=</span> <span class="st">"Headline CPI"</span>,</span>
-<span>                   <span class="st">"CPILFESL"</span> <span class="op">=</span> <span class="st">"Core CPI"</span><span class="op">)</span></span>
-<span><span class="va">inflation</span><span class="op">$</span><span class="va">series</span> <span class="op">&lt;-</span> <span class="va">series_labels</span><span class="op">[</span><span class="va">inflation</span><span class="op">$</span><span class="va">series_id</span><span class="op">]</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">inflation</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">value</span>, colour <span class="op">=</span> <span class="va">series</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="fl">2.0</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span>,</span>
-<span>             colour <span class="op">=</span> <span class="st">"grey50"</span>, linewidth <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">annotate</a></span><span class="op">(</span><span class="st">"text"</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">inflation</span><span class="op">$</span><span class="va">date</span><span class="op">)</span>, y <span class="op">=</span> <span class="fl">2.0</span>,</span>
-<span>           label <span class="op">=</span> <span class="st">"2% target"</span>, hjust <span class="op">=</span> <span class="fl">1</span>, vjust <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>,</span>
-<span>           colour <span class="op">=</span> <span class="st">"grey40"</span>, size <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Headline CPI"</span> <span class="op">=</span> <span class="st">"#C0392B"</span>,</span>
-<span>                                 <span class="st">"Core CPI"</span> <span class="op">=</span> <span class="st">"#D4833B"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_date.html" class="external-link">scale_x_date</a></span><span class="op">(</span>date_breaks <span class="op">=</span> <span class="st">"1 year"</span>, date_labels <span class="op">=</span> <span class="st">"%Y"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"US CPI inflation (year-on-year)"</span>,</span>
-<span>       subtitle <span class="op">=</span> <span class="st">"Headline vs core (excluding food and energy)"</span>,</span>
-<span>       x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Per cent"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span>,</span>
-<span>        legend.position <span class="op">=</span> <span class="st">"bottom"</span>,</span>
-<span>        panel.grid.minor <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="fred_files/figure-html/inflation-plot-1.png" class="r-plt" alt="" width="960" style="display: block; margin: auto;"></p>
-</div>
-<div class="section level2">
-<h2 id="interest-rates">Interest rates<a class="anchor" aria-label="anchor" href="#interest-rates"></a>
-</h2>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DFF"</span>, <span class="st">"DGS2"</span>, <span class="st">"DGS10"</span><span class="op">)</span>,</span>
-<span>  from <span class="op">=</span> <span class="st">"2019-01-01"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu">load_example</span><span class="op">(</span><span class="st">"rates_example.csv"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">series_labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DFF"</span> <span class="op">=</span> <span class="st">"Fed Funds"</span>,</span>
-<span>                   <span class="st">"DGS2"</span> <span class="op">=</span> <span class="st">"2-year Treasury"</span>,</span>
-<span>                   <span class="st">"DGS10"</span> <span class="op">=</span> <span class="st">"10-year Treasury"</span><span class="op">)</span></span>
-<span><span class="va">rates</span><span class="op">$</span><span class="va">series</span> <span class="op">&lt;-</span> <span class="va">series_labels</span><span class="op">[</span><span class="va">rates</span><span class="op">$</span><span class="va">series_id</span><span class="op">]</span></span>
-<span><span class="va">rates</span><span class="op">$</span><span class="va">series</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">rates</span><span class="op">$</span><span class="va">series</span>,</span>
-<span>                       levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Fed Funds"</span>, <span class="st">"2-year Treasury"</span>,</span>
-<span>                                  <span class="st">"10-year Treasury"</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">rates</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">value</span>, colour <span class="op">=</span> <span class="va">series</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Fed Funds"</span> <span class="op">=</span> <span class="st">"#1A3A5C"</span>,</span>
-<span>                                 <span class="st">"2-year Treasury"</span> <span class="op">=</span> <span class="st">"#5A8A6E"</span>,</span>
-<span>                                 <span class="st">"10-year Treasury"</span> <span class="op">=</span> <span class="st">"#C0392B"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_date.html" class="external-link">scale_x_date</a></span><span class="op">(</span>date_breaks <span class="op">=</span> <span class="st">"1 year"</span>, date_labels <span class="op">=</span> <span class="st">"%Y"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"US interest rates"</span>,</span>
-<span>       subtitle <span class="op">=</span> <span class="st">"Federal Funds rate and Treasury yields"</span>,</span>
-<span>       x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Per cent"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span>,</span>
-<span>        legend.position <span class="op">=</span> <span class="st">"bottom"</span>,</span>
-<span>        panel.grid.minor <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="fred_files/figure-html/rates-plot-1.png" class="r-plt" alt="" width="960" style="display: block; margin: auto;"></p>
-</div>
-<div class="section level2">
-<h2 id="finding-series">Finding series<a class="anchor" aria-label="anchor" href="#finding-series"></a>
-</h2>
-<p>If you can’t remember a series ID, start with the offline catalogue
-of ~50 popular series:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_catalogue.html">fred_catalogue</a></span><span class="op">(</span>category <span class="op">=</span> <span class="st">"Interest Rates"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_catalogue.html">fred_catalogue</a></span><span class="op">(</span>category <span class="op">=</span> <span class="st">"Interest Rates"</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"title"</span>, <span class="st">"frequency"</span>, <span class="st">"units"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; # FRED: catalogue · 8 rows</span></span>
-<span><span class="co">#&gt;             id                                           title frequency</span></span>
-<span><span class="co">#&gt; 1     FEDFUNDS                    Effective Federal Funds Rate         M</span></span>
-<span><span class="co">#&gt; 2          DFF                    Federal Funds Effective Rate         D</span></span>
-<span><span class="co">#&gt; 3         DGS2                 Market Yield on 2-Year Treasury         D</span></span>
-<span><span class="co">#&gt; 4        DGS10                Market Yield on 10-Year Treasury         D</span></span>
-<span><span class="co">#&gt; 5        DGS30                Market Yield on 30-Year Treasury         D</span></span>
-<span><span class="co">#&gt; 6       T10Y2Y 10-Year Treasury Constant Maturity Minus 2-Year         D</span></span>
-<span><span class="co">#&gt; 7 MORTGAGE30US             30-Year Fixed Rate Mortgage Average         W</span></span>
-<span><span class="co">#&gt; 8       DGS3MO         3-Month Treasury Constant Maturity Rate         D</span></span>
-<span><span class="co">#&gt;     units       category                                    description</span></span>
-<span><span class="co">#&gt; 1 Percent Interest Rates       Monthly average effective fed funds rate</span></span>
-<span><span class="co">#&gt; 2 Percent Interest Rates                 Daily effective fed funds rate</span></span>
-<span><span class="co">#&gt; 3 Percent Interest Rates            Constant-maturity 2y Treasury yield</span></span>
-<span><span class="co">#&gt; 4 Percent Interest Rates           Constant-maturity 10y Treasury yield</span></span>
-<span><span class="co">#&gt; 5 Percent Interest Rates           Constant-maturity 30y Treasury yield</span></span>
-<span><span class="co">#&gt; 6 Percent Interest Rates Yield-curve slope, classic recession indicator</span></span>
-<span><span class="co">#&gt; 7 Percent Interest Rates             Freddie Mac PMMS 30y mortgage rate</span></span>
-<span><span class="co">#&gt; 8 Percent Interest Rates       Constant-maturity 3-month Treasury yield</span></span></code></pre></div>
-<p>Search by keyword:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_catalogue.html">fred_catalogue</a></span><span class="op">(</span>query <span class="op">=</span> <span class="st">"housing"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: catalogue · 2 rows</span></span>
-<span><span class="co">#&gt;       id                                        title frequency     units</span></span>
-<span><span class="co">#&gt; 1  HOUST    Housing Starts: Total New Privately Owned         M Thousands</span></span>
-<span><span class="co">#&gt; 2 PERMIT New Privately Owned Housing Units Authorized         M Thousands</span></span>
-<span><span class="co">#&gt;   category             description</span></span>
-<span><span class="co">#&gt; 1  Housing   Census housing starts</span></span>
-<span><span class="co">#&gt; 2  Housing Census building permits</span></span></code></pre></div>
-<p>Or browse the category tree:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_browse.html">fred_browse</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; FRED top-level categories</span></span>
-<span><span class="co">#&gt; -------------------------</span></span>
-<span><span class="co">#&gt;    32991  Money, Banking, &amp; Finance</span></span>
-<span><span class="co">#&gt;       10  Population, Employment, &amp; Labor Markets</span></span>
-<span><span class="co">#&gt;    32992  National Accounts</span></span>
-<span><span class="co">#&gt;        1  Production &amp; Business Activity</span></span>
-<span><span class="co">#&gt;    32455  Prices</span></span>
-<span><span class="co">#&gt;    32263  International Data</span></span>
-<span><span class="co">#&gt;     3008  U.S. Regional Data</span></span>
-<span><span class="co">#&gt;    33060  Academic Data</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Use fred_browse(id) to drill into a category.</span></span></code></pre></div>
-<p>For the full FRED database (800,000+ series), use
-<code><a href="../reference/fred_search.html">fred_search()</a></code> (requires API key).</p>
+<span><span class="co">#&gt;             id</span></span>
+<span><span class="co">#&gt; 1     FEDFUNDS</span></span>
+<span><span class="co">#&gt; 2          DFF</span></span>
+<span><span class="co">#&gt; 3       DGS3MO</span></span>
+<span><span class="co">#&gt; 4         DGS2</span></span>
+<span><span class="co">#&gt; 5        DGS10</span></span>
+<span><span class="co">#&gt; 6        DGS30</span></span>
+<span><span class="co">#&gt; 7       T10Y2Y</span></span>
+<span><span class="co">#&gt; 8 MORTGAGE30US</span></span>
+<span><span class="co">#&gt;                                                                                                  title</span></span>
+<span><span class="co">#&gt; 1                                                                         Federal Funds Effective Rate</span></span>
+<span><span class="co">#&gt; 2                                                                         Federal Funds Effective Rate</span></span>
+<span><span class="co">#&gt; 3 Market Yield on U.S. Treasury Securities at 3-Month Constant Maturity, Quoted on an Investment Basis</span></span>
+<span><span class="co">#&gt; 4  Market Yield on U.S. Treasury Securities at 2-Year Constant Maturity, Quoted on an Investment Basis</span></span>
+<span><span class="co">#&gt; 5 Market Yield on U.S. Treasury Securities at 10-Year Constant Maturity, Quoted on an Investment Basis</span></span>
+<span><span class="co">#&gt; 6 Market Yield on U.S. Treasury Securities at 30-Year Constant Maturity, Quoted on an Investment Basis</span></span>
+<span><span class="co">#&gt; 7                           10-Year Treasury Constant Maturity Minus 2-Year Treasury Constant Maturity</span></span>
+<span><span class="co">#&gt; 8                                             30-Year Fixed Rate Mortgage Average in the United States</span></span>
+<span><span class="co">#&gt;   frequency   units</span></span>
+<span><span class="co">#&gt; 1         M Percent</span></span>
+<span><span class="co">#&gt; 2         D Percent</span></span>
+<span><span class="co">#&gt; 3         D Percent</span></span>
+<span><span class="co">#&gt; 4         D Percent</span></span>
+<span><span class="co">#&gt; 5         D Percent</span></span>
+<span><span class="co">#&gt; 6         D Percent</span></span>
+<span><span class="co">#&gt; 7         D Percent</span></span>
+<span><span class="co">#&gt; 8         W Percent</span></span></code></pre></div>
+<p><code><a href="../reference/fred_search.html">fred_search()</a></code> searches all of FRED:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">found</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_search.html">fred_search</a></span><span class="op">(</span><span class="st">"consumer price index"</span>, limit <span class="op">=</span> <span class="fl">5</span>, order_by <span class="op">=</span> <span class="st">"popularity"</span><span class="op">)</span></span>
+<span><span class="va">found</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"title"</span>, <span class="st">"popularity"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; # FRED: search · query='consumer price index' · 5 rows</span></span>
+<span><span class="co">#&gt;               id</span></span>
+<span><span class="co">#&gt; 1       CPIAUCSL</span></span>
+<span><span class="co">#&gt; 2 FPCPITOTLZGUSA</span></span>
+<span><span class="co">#&gt; 3       CPILFESL</span></span>
+<span><span class="co">#&gt; 4       CPIAUCNS</span></span>
+<span><span class="co">#&gt; 5          PCEPI</span></span>
+<span><span class="co">#&gt;                                                                                               title</span></span>
+<span><span class="co">#&gt; 1                      Consumer Price Index for All Urban Consumers: All Items in U.S. City Average</span></span>
+<span><span class="co">#&gt; 2                                                  Inflation, consumer prices for the United States</span></span>
+<span><span class="co">#&gt; 3 Consumer Price Index for All Urban Consumers: All Items Less Food and Energy in U.S. City Average</span></span>
+<span><span class="co">#&gt; 4                      Consumer Price Index for All Urban Consumers: All Items in U.S. City Average</span></span>
+<span><span class="co">#&gt; 5                                         Personal Consumption Expenditures: Chain-type Price Index</span></span>
+<span><span class="co">#&gt;   popularity</span></span>
+<span><span class="co">#&gt; 1         94</span></span>
+<span><span class="co">#&gt; 2         82</span></span>
+<span><span class="co">#&gt; 3         81</span></span>
+<span><span class="co">#&gt; 4         81</span></span>
+<span><span class="co">#&gt; 5         81</span></span></code></pre></div>
+<p><code><a href="../reference/fred_browse.html">fred_browse()</a></code> prints FRED’s categories, and
+<code>fred_browse(&lt;number&gt;)</code> those inside one of them.</p>
 </div>
 <div class="section level2">
-<h2 id="transformations">Transformations<a class="anchor" aria-label="anchor" href="#transformations"></a>
+<h2 id="recessions-and-fed-meetings">Recessions and Fed meetings<a class="anchor" aria-label="anchor" href="#recessions-and-fed-meetings"></a>
 </h2>
-<p>Server-side transforms avoid manual computation and match exactly
-what FRED itself shows:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">gdp_growth</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, from <span class="op">=</span> <span class="st">"2000-01-01"</span>,</span>
-<span>                          transform <span class="op">=</span> <span class="st">"yoy_pct"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gdp_growth</span>, ylab <span class="op">=</span> <span class="st">"% YoY"</span><span class="op">)</span></span></code></pre></div>
-<p>Available transforms: <code>"yoy_pct"</code>, <code>"mom_pct"</code>,
-<code>"log"</code>, <code>"log_diff"</code>, and more. See
-<code><a href="../reference/fred_series.html">?fred_series</a></code>.</p>
-</div>
-<div class="section level2">
-<h2 id="recession-and-fomc-dates">Recession and FOMC dates<a class="anchor" aria-label="anchor" href="#recession-and-fomc-dates"></a>
-</h2>
-<p>Built-in reference data for event studies and annotation:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="fu"><a href="../reference/fred_recession_dates.html">fred_recession_dates</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # FRED: recession_dates · 6 rows</span></span>
+<p>Dates that charts and event studies need, offline. The NBER dates US
+recessions by month, from the peak of activity to the trough:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="fu"><a href="../reference/fred_recession_dates.html">fred_recession_dates</a></span><span class="op">(</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # FRED: recession_dates · 4 rows</span></span>
 <span><span class="co">#&gt;          peak     trough duration_months</span></span>
-<span><span class="co">#&gt; 29 1980-01-01 1980-07-01               7</span></span>
-<span><span class="co">#&gt; 30 1981-07-01 1982-11-01              17</span></span>
-<span><span class="co">#&gt; 31 1990-07-01 1991-03-01               9</span></span>
-<span><span class="co">#&gt; 32 2001-03-01 2001-11-01               9</span></span>
-<span><span class="co">#&gt; 33 2007-12-01 2009-06-01              19</span></span>
-<span><span class="co">#&gt; 34 2020-02-01 2020-04-01               3</span></span></code></pre></div>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_fomc_dates.html">fred_fomc_dates</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span></span>
+<span><span class="co">#&gt; 31 1990-07-01 1991-03-01               8</span></span>
+<span><span class="co">#&gt; 32 2001-03-01 2001-11-01               8</span></span>
+<span><span class="co">#&gt; 33 2007-12-01 2009-06-01              18</span></span>
+<span><span class="co">#&gt; 34 2020-02-01 2020-04-01               2</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_fomc_dates.html">fred_fomc_dates</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2027</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # FRED: fomc_dates · 8 rows</span></span>
 <span><span class="co">#&gt;         date    type   sep</span></span>
-<span><span class="co">#&gt; 1 2025-01-29 regular FALSE</span></span>
-<span><span class="co">#&gt; 2 2025-03-19 regular  TRUE</span></span>
-<span><span class="co">#&gt; 3 2025-05-07 regular FALSE</span></span>
-<span><span class="co">#&gt; 4 2025-06-18 regular  TRUE</span></span>
-<span><span class="co">#&gt; 5 2025-07-30 regular FALSE</span></span>
-<span><span class="co">#&gt; 6 2025-09-17 regular  TRUE</span></span>
-<span><span class="co">#&gt; 7 2025-10-29 regular FALSE</span></span>
-<span><span class="co">#&gt; 8 2025-12-10 regular  TRUE</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 2027-01-27 regular FALSE</span></span>
+<span><span class="co">#&gt; 2 2027-03-17 regular  TRUE</span></span>
+<span><span class="co">#&gt; 3 2027-04-28 regular FALSE</span></span>
+<span><span class="co">#&gt; 4 2027-06-09 regular  TRUE</span></span>
+<span><span class="co">#&gt; 5 2027-07-28 regular FALSE</span></span>
+<span><span class="co">#&gt; 6 2027-09-15 regular  TRUE</span></span>
+<span><span class="co">#&gt; 7 2027-10-27 regular FALSE</span></span>
+<span><span class="co">#&gt; 8 2027-11-17 regular  TRUE</span></span></code></pre></div>
+<p><code>sep</code> marks the meetings with new economic
+projections.</p>
 </div>
 <div class="section level2">
-<h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a>
+<h2 id="citing-the-data">Citing the data<a class="anchor" aria-label="anchor" href="#citing-the-data"></a>
 </h2>
-<p>For paper-ready workflows, <code><a href="../reference/fred_cite_series.html">fred_cite_series()</a></code> generates
-BibTeX or plain-text citations:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_cite_series.html">fred_cite_series</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, format <span class="op">=</span> <span class="st">"text"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "Federal Reserve Bank of St. Louis. (2026). GDPC1 [GDPC1]. FRED, Federal Reserve Bank of St. Louis. https://fred.stlouisfed.org/series/GDPC1. Accessed 20 December 2026."</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "Federal Reserve Bank of St. Louis. (2026). Real Gross Domestic Product [GDPC1]. FRED, Federal Reserve Bank of St. Louis. https://fred.stlouisfed.org/series/GDPC1. Accessed 26 December 2026."</span></span></code></pre></div>
+<p><code><a href="../reference/fred_manifest.html">fred_manifest()</a></code> records what each dataset holds and a
+hash of it, to keep next to your code. The same data always give the
+same hash, so a reader can check that they have what you had.</p>
 </div>
 <div class="section level2">
-<h2 id="caching">Caching<a class="anchor" aria-label="anchor" href="#caching"></a>
+<h2 id="the-cache">The cache<a class="anchor" aria-label="anchor" href="#the-cache"></a>
 </h2>
-<p>Data is cached locally for 24 hours by default. Use
-<code><a href="../reference/fred_cache_info.html">fred_cache_info()</a></code> to see what’s stored,
-<code><a href="../reference/clear_cache.html">clear_cache()</a></code> to reset, or set
-<code>options(fred.cache_ttl = 1)</code> for a 1-hour TTL.</p>
+<p>Downloads are kept for 24 hours, so running a script twice does not
+fetch the data again. <code>fred_series(..., cache = FALSE)</code>
+fetches anyway, <code>options(fred.cache_ttl = 1)</code> keeps files for
+one hour instead, and <code><a href="../reference/clear_cache.html">clear_cache()</a></code> deletes them.</p>
 </div>
 <div class="section level2">
-<h2 id="next-steps">Next steps<a class="anchor" aria-label="anchor" href="#next-steps"></a>
+<h2 id="next">Next<a class="anchor" aria-label="anchor" href="#next"></a>
 </h2>
 <ul>
 <li>
-<code><a href="../articles/multi-series-workflows.html">vignette("multi-series-workflows")</a></code> — fetch, transform,
-widen, and plot multi-series macro panels</li>
+<code><a href="../articles/multi-series-workflows.html">vignette("multi-series-workflows")</a></code>: several series at
+once, joined and changed to the same frequency.</li>
 <li>
-<code><a href="../articles/inflation-revisions.html">vignette("inflation-revisions")</a></code> — track how CPI
-estimates change across vintages using ALFRED real-time data</li>
+<code><a href="../articles/inflation-revisions.html">vignette("inflation-revisions")</a></code>: how much inflation
+figures change after they are published.</li>
 <li>
-<code><a href="../articles/nowcasting-with-fred.html">vignette("nowcasting-with-fred")</a></code> — pseudo-real-time GDP
-nowcasting backtest with monthly indicators</li>
+<code><a href="../articles/nowcasting-with-fred.html">vignette("nowcasting-with-fred")</a></code>: testing a forecast on
+the data there were at the time.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

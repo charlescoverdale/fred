@@ -1,173 +1,160 @@
-# Tracking core inflation revisions
+# How much does US inflation get revised?
 
-CPI revisions look small in absolute terms but matter materially for
-inflation-targeting central banks. The Federal Reserve targets PCE;
-markets focus on CPI; the BLS revises seasonal factors annually. A
-nowcast or policy narrative built on revised numbers can look very
-different from the same narrative built on the data that was actually
-available at the time.
+The US has two main measures of inflation. Markets watch the consumer
+price index (CPI). The Federal Reserve’s 2% target is for the price
+index of personal consumption expenditures (PCE). Core versions of both
+leave out food and energy.
 
-This vignette uses
-[`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md)
-to track how core inflation estimates have evolved across vintages, and
-[`fred_vintage_revisions()`](https://charlescoverdale.github.io/fred/reference/fred_vintage_revisions.md)
-to quantify the revision behaviour of headline series.
+One difference between them matters to anyone who tests a forecast or
+judges a past decision: how much the figures change after they are
+published. This guide measures it with FRED’s archive of past data. The
+results below were downloaded on 26 December 2026.
 
-The chunks below require an API key.
+## First published, and now
 
-## Setup
+[`fred_first_release()`](https://charlescoverdale.github.io/fred/reference/fred_first_release.md)
+gives the first number published for each month.
+[`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
+gives today’s. With `units = "pc1"` both are the change on a year
+earlier, in percent.
 
 ``` r
 
 library(fred)
+
+core <- c("CPILFESL", "PCEPILFE")
+first <- fred_first_release(core, from = "2005-01-01", to = "2025-12-31", units = "pc1")
+now <- fred_series(core, from = "2005-01-01", to = "2025-12-31", units = "pc1")
+
+both <- merge(first[, c("date", "series_id", "value")],
+              now[, c("date", "series_id", "value")],
+              by = c("date", "series_id"), suffixes = c("_first", "_now"))
+both$revision <- both$value_now - both$value_first
+both <- both[!is.na(both$revision), ]
+aggregate(abs(revision) ~ series_id, both, function(x) c(mean = mean(x), largest = max(x)))
+#>   series_id abs(revision).mean abs(revision).largest
+#> 1  CPILFESL         0.02008633            0.11655000
+#> 2  PCEPILFE         0.20727409            1.02708000
 ```
 
-## Headline vs core, revised
-
-The simple comparison most analysts start with: headline CPI vs core CPI
-(food and energy excluded), as we see them today.
+Core CPI inflation hardly changes: the first figure and today’s differ
+by 0.02 percentage points on average, and never by more than 0.12. Core
+PCE inflation changes by 0.21 points on average, and by up to 1.03. The
+PCE figure has also been revised up more often than down (76% of
+months), by 0.10 points on average.
 
 ``` r
 
-inflation_now <- fred_series(
-  c("CPIAUCSL", "CPILFESL"),
-  from = "2018-01-01",
-  transform = "yoy_pct",
-  format = "wide"
-)
-plot(inflation_now, ylab = "% YoY",
-     main = "Headline vs core CPI, latest vintage")
-```
-
-This is what shows up in most papers. But the *actual story*
-policymakers saw at each FOMC meeting is closer to the first-release
-values.
-
-## First-release inflation
-
-Use
-[`fred_first_release()`](https://charlescoverdale.github.io/fred/reference/fred_first_release.md)
-to get the value that was published at each release date, with no
-subsequent revisions:
-
-``` r
-
-core_first <- fred_first_release(
-  "CPILFESL",
-  from = "2018-01-01",
-  units = "pc1"   # YoY percent change
-)
-core_latest <- fred_series(
-  "CPILFESL",
-  from = "2018-01-01",
-  transform = "yoy_pct"
-)
-
-# Plot both on one chart
-plot(core_first$date, core_first$value, type = "l",
-     xlab = "", ylab = "% YoY",
-     main = "Core CPI: first release vs latest vintage",
-     ylim = range(c(core_first$value, core_latest$value), na.rm = TRUE))
-graphics::lines(core_latest$date, core_latest$value, col = "tomato")
-graphics::legend("topleft",
-                 legend = c("First release", "Latest vintage"),
-                 col = c("black", "tomato"), lty = 1, bty = "n")
-```
-
-The two lines diverge meaningfully across pivot points (early 2022, late
-2023). That divergence is the data revision.
-
-## Real-time panel at FOMC vintages
-
-Pull a panel of core CPI as it was seen on each FOMC SEP meeting in
-2024. This is the data that informed Summary of Economic Projections
-forecasts.
-
-``` r
-
-sep_meetings <- fred_fomc_dates(year = 2024, sep_only = TRUE)
-sep_meetings
-```
-
-``` r
-
-panel <- fred_real_time_panel(
-  "CPILFESL",
-  vintages = sep_meetings$date,
-  from = "2022-01-01"
-)
-head(panel)
-```
-
-The `realtime_start` column tells you which vintage each row belongs to.
-To visualise the four lines:
-
-``` r
-
-panel_wide <- stats::reshape(
-  panel[, c("date", "value", "realtime_start")],
-  idvar = "date", timevar = "realtime_start",
-  direction = "wide"
-)
-names(panel_wide) <- sub("^value\\.", "v", names(panel_wide))
-panel_wide <- panel_wide[order(panel_wide$date), ]
-
-cols <- c("#1F77B4", "#FF7F0E", "#2CA02C", "#D62728")
-plot(panel_wide$date, panel_wide[[2]], type = "l", col = cols[1],
-     ylim = range(unlist(panel_wide[, -1]), na.rm = TRUE),
-     xlab = "", ylab = "Core CPI level",
-     main = "Core CPI as seen at four 2024 SEP meetings")
-for (i in 3:ncol(panel_wide)) {
-  graphics::lines(panel_wide$date, panel_wide[[i]], col = cols[i - 1L])
+op <- par(mfrow = c(2, 1), mar = c(2.5, 4, 2, 1), las = 1)
+for (id in core) {
+  one_series <- both[both$series_id == id, ]
+  plot(one_series$date, one_series$revision, type = "l", ylim = range(both$revision),
+       xlab = "", ylab = "Percentage points", col = "#1f5c99", lwd = 1.5,
+       main = c(CPILFESL = "Core CPI inflation: revision since first published",
+                PCEPILFE = "Core PCE inflation: revision since first published")[[id]])
+  abline(h = 0, col = "grey60")
 }
-graphics::legend("topleft",
-                 legend = format(sep_meetings$date, "%b %Y"),
-                 col = cols, lty = 1, bty = "n", cex = 0.8)
 ```
 
-The vintage panel makes it visually obvious where revisions accumulated.
-
-## Quantifying revisions
-
-For a research-grade summary, use
-[`fred_vintage_revisions()`](https://charlescoverdale.github.io/fred/reference/fred_vintage_revisions.md):
+![Two line charts of the change between the first published figure for
+year-on-year core inflation and today's, 2005 to 2025. For CPI the line
+stays close to zero. For PCE it swings between -1.03 and +0.66
+percentage points.](figure-inflation-revisions-plot-1.png)
 
 ``` r
 
-rev <- fred_vintage_revisions("CPILFESL", from = "2020-01-01")
-head(rev)
-summary(rev$revision_total_pct)
+par(op)
 ```
 
-The output gives, per observation date: how many vintages exist, the
-first and final value, total revision (in level and percent), mean and
-SD of inter-vintage revisions, and elapsed days from first publication
-to final.
+The reason is how the two are made. The Bureau of Labor Statistics does
+not revise the CPI before seasonal adjustment. Once a year it works out
+the seasonal factors again, which moves the months about but leaves the
+change over a whole year almost as it was. The PCE index is part of the
+national accounts, which the Bureau of Economic Analysis revises every
+year as fuller data on spending come in.
 
-Use it to:
+## What the Fed could see
 
-- Pick low-revision series for nowcasting (small `revision_sd`).
-- Identify observation periods where revisions are unusually large
-  (typically structural-break or seasonal-factor years).
-
-## Reproducibility
-
-Pin the vintage in your citation, so a reviewer in 2027 sees the same
-data:
+Four times a year Fed officials publish projections for core PCE
+inflation.
+[`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md)
+gives the data as they stood on each of those days in 2024:
 
 ``` r
 
-fred_cite_series(
-  "CPILFESL",
-  vintage_date = "2024-12-18",
-  format = "bibtex"
-)
-#> [1] "@misc{FRED_CPILFESL_2024,\n  title        = {CPILFESL [CPILFESL]},\n  author       = {{Federal Reserve Bank of St. Louis}},\n  publisher    = {Federal Reserve Bank of St. Louis},\n  year         = {2024},\n  url          = {https://fred.stlouisfed.org/series/CPILFESL},\n  urldate      = {2024-12-18},\n  note         = {FRED, Federal Reserve Bank of St. Louis}\n}"
+meetings <- fred_fomc_dates(year = 2024, sep_only = TRUE)
+panel <- fred_real_time_panel("PCEPILFE", vintages = meetings$date,
+                              from = "2023-01-01", units = "pc1")
+plot(panel, main = "Core PCE inflation as seen at four Fed meetings in 2024",
+     ylab = "% on a year earlier")
 ```
 
-## Further reading
+![Line chart of core PCE inflation from January 2023 as it stood at each
+of the four Fed projection meetings of
+2024.](figure-inflation-revisions-panel-1.png)
 
-- [`vignette("nowcasting-with-fred")`](https://charlescoverdale.github.io/fred/articles/nowcasting-with-fred.md)
-  for using vintages in a nowcasting backtest.
-- [`vignette("multi-series-workflows")`](https://charlescoverdale.github.io/fred/articles/multi-series-workflows.md)
-  for the basic fetch/transform/plot pattern.
+`vintage_date` says which day a row belongs to. January 2024, as it
+looked at each meeting:
+
+``` r
+
+january <- panel[panel$date == as.Date("2024-01-01"), c("vintage_date", "value")]
+january
+#> # FRED: 1 series · 4 obs · units=pc1 · 4 vintages
+#>    vintage_date   value
+#> 13   2024-03-20 2.84946
+#> 26   2024-06-12 2.90905
+#> 42   2024-09-18 2.93885
+#> 61   2024-12-18 3.06485
+```
+
+In March officials saw 2.8%. By December the figure for the same month
+was 3.1%.
+
+## Each month’s history
+
+[`fred_vintage_revisions()`](https://charlescoverdale.github.io/fred/reference/fred_vintage_revisions.md)
+sums up the history of each observation: how many values it has had, the
+first and the latest, and the days between them.
+
+``` r
+
+history <- fred_vintage_revisions("PCEPILFE", from = "2021-01-01", to = "2021-12-31",
+                                  units = "pc1")
+history[, c("date", "n_vintages", "first_value", "final_value", "revision_total")]
+#> # FRED: 1 series · 12 obs · units=pc1
+#>          date n_vintages first_value final_value revision_total
+#> 1  2021-01-01         11     1.52812     1.58937        0.06125
+#> 2  2021-02-01          9     1.41353     1.64644        0.23291
+#> 3  2021-03-01          9     1.83253     2.13415        0.30162
+#> 4  2021-04-01         10     3.06240     3.06828        0.00588
+#> 5  2021-05-01          9     3.39320     3.43576        0.04256
+#> 6  2021-06-01          8     3.54037     3.78425        0.24388
+#> 7  2021-07-01         10     3.61764     3.84421        0.22657
+#> 8  2021-08-01          9     3.62197     3.89290        0.27093
+#> 9  2021-09-01          8     3.64055     3.92562        0.28507
+#> 10 2021-10-01         10     4.12487     4.37127        0.24640
+#> 11 2021-11-01          9     4.67521     4.79712        0.12191
+#> 12 2021-12-01          8     4.85004     5.08423        0.23419
+```
+
+`n_vintages` counts the values an observation has had, not the
+publications: a release that left it alone is not counted. The latest
+value is only final until the next revision.
+
+Use growth rates (`units = "pc1"`, `"pch"` or `"pca"`) for this. A price
+index in levels jumps each time its base year moves, and that is not a
+revision to inflation.
+
+## Citing a vintage
+
+``` r
+
+fred_cite_series("PCEPILFE", vintage_date = "2024-12-18", format = "text")
+#> [1] "Federal Reserve Bank of St. Louis. (2024). Personal Consumption Expenditures Excluding Food and Energy (Chain-Type Price Index) [PCEPILFE]. ALFRED, Federal Reserve Bank of St. Louis, vintage of 18 December 2024. https://alfred.stlouisfed.org/series?seid=PCEPILFE. Accessed 26 December 2026."
+```
+
+## Next
+
+- [`vignette("nowcasting-with-fred")`](https://charlescoverdale.github.io/fred/articles/nowcasting-with-fred.md):
+  testing a forecast on the data there were at the time.

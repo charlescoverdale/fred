@@ -1,8 +1,10 @@
 # Set the FRED API key
 
 Sets the API key used to authenticate requests to the FRED API. The key
-persists for the current R session. Alternatively, set the
-`FRED_API_KEY` environment variable in your `.Renviron` file.
+lasts for the current R session only; it is not written to disk. To keep
+it for later sessions, put `FRED_API_KEY=your_key_here` in your
+`.Renviron` file instead (`file.edit("~/.Renviron")` opens it) and
+restart R.
 
 ## Usage
 

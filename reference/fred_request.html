@@ -64,12 +64,23 @@ functions such as <code><a href="fred_series.html">fred_series()</a></code> or <
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Named parameters passed as query string arguments to the API.</p></dd>
+<dd><p>Named parameters passed as query string arguments to the API.
+Dates may be <code>Date</code> objects. <code>NULL</code> parameters are left out.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list parsed from the JSON response.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A request that FRED refuses, or that never reaches it, is an error of
+class <code>fred_error</code>, with one more class that says why:
+<code>fred_error_not_found</code> (no such series, release, category or tag),
+<code>fred_error_key</code> (no key, or a key FRED does not accept),
+<code>fred_error_request</code> (anything else FRED will not do, in its own words),
+<code>fred_error_rate_limit</code>, <code>fred_error_upstream</code> (FRED itself failed) and
+<code>fred_error_network</code> (no answer at all).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -47,7 +47,7 @@ Other utilities:
 ## Examples
 
 ``` r
-# Synthetic example — works offline
+# Synthetic example, works offline
 d <- seq(as.Date("2024-01-01"), as.Date("2024-12-31"), by = "month")
 df <- data.frame(date = d, value = seq_along(d))
 events <- as.Date(c("2024-03-15", "2024-09-15"))
@@ -64,13 +64,14 @@ fred_event_window(df, events = events, window = c(-30L, 60L))
 # \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  # With live FRED data: UNRATE around 2024 SEP meetings (needs API key)
-  if (FALSE) { # \dontrun{
+  # Unemployment around the 2024 projection meetings (needs an API key)
   ur <- fred_series("UNRATE", from = "2023-01-01")
   sep <- fred_fomc_dates(year = 2024, sep_only = TRUE)
   fred_event_window(ur, events = sep$date, window = c(-60L, 60L))
-  } # }
 })
+#> Error in fred_get_key() : No FRED API key found.
+#> ℹ Set one with `fred_set_key()` or the `FRED_API_KEY` environment variable.
+#> ℹ Register for a free key at <https://fredaccount.stlouisfed.org/apikeys>.
 options(op)
 # }
 ```

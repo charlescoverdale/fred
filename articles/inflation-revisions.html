@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Tracking core inflation revisions • fred</title>
+<title>How much does US inflation get revised? • fred</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Tracking core inflation revisions">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="How much does US inflation get revised?">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -57,11 +57,8 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Tracking core inflation revisions</h1>
-                        <h4 data-toc-skip class="author">Charles
-Coverdale</h4>
+      <h1>How much does US inflation get revised?</h1>
             
-            <h4 data-toc-skip class="date">20 December 2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/charlescoverdale/fred/blob/main/vignettes/inflation-revisions.Rmd" class="external-link"><code>vignettes/inflation-revisions.Rmd</code></a></small>
       <div class="d-none name"><code>inflation-revisions.Rmd</code></div>
@@ -69,155 +66,134 @@ Coverdale</h4>
 
     
     
-<p>CPI revisions look small in absolute terms but matter materially for
-inflation-targeting central banks. The Federal Reserve targets PCE;
-markets focus on CPI; the BLS revises seasonal factors annually. A
-nowcast or policy narrative built on revised numbers can look very
-different from the same narrative built on the data that was actually
-available at the time.</p>
-<p>This vignette uses <code><a href="../reference/fred_real_time_panel.html">fred_real_time_panel()</a></code> to track how
-core inflation estimates have evolved across vintages, and
-<code><a href="../reference/fred_vintage_revisions.html">fred_vintage_revisions()</a></code> to quantify the revision behaviour
-of headline series.</p>
-<p>The chunks below require an API key.</p>
+<p>The US has two main measures of inflation. Markets watch the consumer
+price index (CPI). The Federal Reserve’s 2% target is for the price
+index of personal consumption expenditures (PCE). Core versions of both
+leave out food and energy.</p>
+<p>One difference between them matters to anyone who tests a forecast or
+judges a past decision: how much the figures change after they are
+published. This guide measures it with FRED’s archive of past data. The
+results below were downloaded on 26 December 2026.</p>
 <div class="section level2">
-<h2 id="setup">Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
+<h2 id="first-published-and-now">First published, and now<a class="anchor" aria-label="anchor" href="#first-published-and-now"></a>
 </h2>
+<p><code><a href="../reference/fred_first_release.html">fred_first_release()</a></code> gives the first number published
+for each month. <code><a href="../reference/fred_series.html">fred_series()</a></code> gives today’s. With
+<code>units = "pc1"</code> both are the change on a year earlier, in
+percent.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/">fred</a></span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="headline-vs-core-revised">Headline vs core, revised<a class="anchor" aria-label="anchor" href="#headline-vs-core-revised"></a>
-</h2>
-<p>The simple comparison most analysts start with: headline CPI vs core
-CPI (food and energy excluded), as we see them today.</p>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/">fred</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">core</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CPILFESL"</span>, <span class="st">"PCEPILFE"</span><span class="op">)</span></span>
+<span><span class="va">first</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_first_release.html">fred_first_release</a></span><span class="op">(</span><span class="va">core</span>, from <span class="op">=</span> <span class="st">"2005-01-01"</span>, to <span class="op">=</span> <span class="st">"2025-12-31"</span>, units <span class="op">=</span> <span class="st">"pc1"</span><span class="op">)</span></span>
+<span><span class="va">now</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span><span class="va">core</span>, from <span class="op">=</span> <span class="st">"2005-01-01"</span>, to <span class="op">=</span> <span class="st">"2025-12-31"</span>, units <span class="op">=</span> <span class="st">"pc1"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">both</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">first</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"series_id"</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>              <span class="va">now</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"series_id"</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>              by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"series_id"</span><span class="op">)</span>, suffixes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_first"</span>, <span class="st">"_now"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">both</span><span class="op">$</span><span class="va">revision</span> <span class="op">&lt;-</span> <span class="va">both</span><span class="op">$</span><span class="va">value_now</span> <span class="op">-</span> <span class="va">both</span><span class="op">$</span><span class="va">value_first</span></span>
+<span><span class="va">both</span> <span class="op">&lt;-</span> <span class="va">both</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">revision</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">revision</span><span class="op">)</span> <span class="op">~</span> <span class="va">series_id</span>, <span class="va">both</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, largest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   series_id abs(revision).mean abs(revision).largest</span></span>
+<span><span class="co">#&gt; 1  CPILFESL         0.02008633            0.11655000</span></span>
+<span><span class="co">#&gt; 2  PCEPILFE         0.20727409            1.02708000</span></span></code></pre></div>
+<p>Core CPI inflation hardly changes: the first figure and today’s
+differ by 0.02 percentage points on average, and never by more than
+0.12. Core PCE inflation changes by 0.21 points on average, and by up to
+1.03. The PCE figure has also been revised up more often than down (76%
+of months), by 0.10 points on average.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">inflation_now</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CPIAUCSL"</span>, <span class="st">"CPILFESL"</span><span class="op">)</span>,</span>
-<span>  from <span class="op">=</span> <span class="st">"2018-01-01"</span>,</span>
-<span>  transform <span class="op">=</span> <span class="st">"yoy_pct"</span>,</span>
-<span>  format <span class="op">=</span> <span class="st">"wide"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">inflation_now</span>, ylab <span class="op">=</span> <span class="st">"% YoY"</span>,</span>
-<span>     main <span class="op">=</span> <span class="st">"Headline vs core CPI, latest vintage"</span><span class="op">)</span></span></code></pre></div>
-<p>This is what shows up in most papers. But the <em>actual story</em>
-policymakers saw at each FOMC meeting is closer to the first-release
-values.</p>
-</div>
-<div class="section level2">
-<h2 id="first-release-inflation">First-release inflation<a class="anchor" aria-label="anchor" href="#first-release-inflation"></a>
-</h2>
-<p>Use <code><a href="../reference/fred_first_release.html">fred_first_release()</a></code> to get the value that was
-published at each release date, with no subsequent revisions:</p>
+<code class="sourceCode R"><span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.5</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">id</span> <span class="kw">in</span> <span class="va">core</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">one_series</span> <span class="op">&lt;-</span> <span class="va">both</span><span class="op">[</span><span class="va">both</span><span class="op">$</span><span class="va">series_id</span> <span class="op">==</span> <span class="va">id</span>, <span class="op">]</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">one_series</span><span class="op">$</span><span class="va">date</span>, <span class="va">one_series</span><span class="op">$</span><span class="va">revision</span>, type <span class="op">=</span> <span class="st">"l"</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">revision</span><span class="op">)</span>,</span>
+<span>       xlab <span class="op">=</span> <span class="st">""</span>, ylab <span class="op">=</span> <span class="st">"Percentage points"</span>, col <span class="op">=</span> <span class="st">"#1f5c99"</span>, lwd <span class="op">=</span> <span class="fl">1.5</span>,</span>
+<span>       main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>CPILFESL <span class="op">=</span> <span class="st">"Core CPI inflation: revision since first published"</span>,</span>
+<span>                PCEPILFE <span class="op">=</span> <span class="st">"Core PCE inflation: revision since first published"</span><span class="op">)</span><span class="op">[[</span><span class="va">id</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0</span>, col <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="figure-inflation-revisions-plot-1.png" alt="Two line charts of the change between the first published figure for year-on-year core inflation and today's, 2005 to 2025. For CPI the line stays close to zero. For PCE it swings between -1.03 and +0.66 percentage points." width="100%"></p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">core_first</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_first_release.html">fred_first_release</a></span><span class="op">(</span></span>
-<span>  <span class="st">"CPILFESL"</span>,</span>
-<span>  from <span class="op">=</span> <span class="st">"2018-01-01"</span>,</span>
-<span>  units <span class="op">=</span> <span class="st">"pc1"</span>   <span class="co"># YoY percent change</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">core_latest</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_series.html">fred_series</a></span><span class="op">(</span></span>
-<span>  <span class="st">"CPILFESL"</span>,</span>
-<span>  from <span class="op">=</span> <span class="st">"2018-01-01"</span>,</span>
-<span>  transform <span class="op">=</span> <span class="st">"yoy_pct"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Plot both on one chart</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">core_first</span><span class="op">$</span><span class="va">date</span>, <span class="va">core_first</span><span class="op">$</span><span class="va">value</span>, type <span class="op">=</span> <span class="st">"l"</span>,</span>
-<span>     xlab <span class="op">=</span> <span class="st">""</span>, ylab <span class="op">=</span> <span class="st">"% YoY"</span>,</span>
-<span>     main <span class="op">=</span> <span class="st">"Core CPI: first release vs latest vintage"</span>,</span>
-<span>     ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">core_first</span><span class="op">$</span><span class="va">value</span>, <span class="va">core_latest</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">core_latest</span><span class="op">$</span><span class="va">date</span>, <span class="va">core_latest</span><span class="op">$</span><span class="va">value</span>, col <span class="op">=</span> <span class="st">"tomato"</span><span class="op">)</span></span>
-<span><span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>,</span>
-<span>                 legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"First release"</span>, <span class="st">"Latest vintage"</span><span class="op">)</span>,</span>
-<span>                 col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"black"</span>, <span class="st">"tomato"</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fl">1</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
-<p>The two lines diverge meaningfully across pivot points (early 2022,
-late 2023). That divergence is the data revision.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
+<p>The reason is how the two are made. The Bureau of Labor Statistics
+does not revise the CPI before seasonal adjustment. Once a year it works
+out the seasonal factors again, which moves the months about but leaves
+the change over a whole year almost as it was. The PCE index is part of
+the national accounts, which the Bureau of Economic Analysis revises
+every year as fuller data on spending come in.</p>
 </div>
 <div class="section level2">
-<h2 id="real-time-panel-at-fomc-vintages">Real-time panel at FOMC vintages<a class="anchor" aria-label="anchor" href="#real-time-panel-at-fomc-vintages"></a>
+<h2 id="what-the-fed-could-see">What the Fed could see<a class="anchor" aria-label="anchor" href="#what-the-fed-could-see"></a>
 </h2>
-<p>Pull a panel of core CPI as it was seen on each FOMC SEP meeting in
-2024. This is the data that informed Summary of Economic Projections
-forecasts.</p>
+<p>Four times a year Fed officials publish projections for core PCE
+inflation. <code><a href="../reference/fred_real_time_panel.html">fred_real_time_panel()</a></code> gives the data as they
+stood on each of those days in 2024:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sep_meetings</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_fomc_dates.html">fred_fomc_dates</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2024</span>, sep_only <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">sep_meetings</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">meetings</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_fomc_dates.html">fred_fomc_dates</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2024</span>, sep_only <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_real_time_panel.html">fred_real_time_panel</a></span><span class="op">(</span><span class="st">"PCEPILFE"</span>, vintages <span class="op">=</span> <span class="va">meetings</span><span class="op">$</span><span class="va">date</span>,</span>
+<span>                              from <span class="op">=</span> <span class="st">"2023-01-01"</span>, units <span class="op">=</span> <span class="st">"pc1"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">panel</span>, main <span class="op">=</span> <span class="st">"Core PCE inflation as seen at four Fed meetings in 2024"</span>,</span>
+<span>     ylab <span class="op">=</span> <span class="st">"% on a year earlier"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="figure-inflation-revisions-panel-1.png" alt="Line chart of core PCE inflation from January 2023 as it stood at each of the four Fed projection meetings of 2024." width="100%"></p>
+<p><code>vintage_date</code> says which day a row belongs to. January
+2024, as it looked at each meeting:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_real_time_panel.html">fred_real_time_panel</a></span><span class="op">(</span></span>
-<span>  <span class="st">"CPILFESL"</span>,</span>
-<span>  vintages <span class="op">=</span> <span class="va">sep_meetings</span><span class="op">$</span><span class="va">date</span>,</span>
-<span>  from <span class="op">=</span> <span class="st">"2022-01-01"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">panel</span><span class="op">)</span></span></code></pre></div>
-<p>The <code>realtime_start</code> column tells you which vintage each
-row belongs to. To visualise the four lines:</p>
+<code class="sourceCode R"><span><span class="va">january</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span><span class="va">panel</span><span class="op">$</span><span class="va">date</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2024-01-01"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"vintage_date"</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">january</span></span>
+<span><span class="co">#&gt; # FRED: 1 series · 4 obs · units=pc1 · 4 vintages</span></span>
+<span><span class="co">#&gt;    vintage_date   value</span></span>
+<span><span class="co">#&gt; 13   2024-03-20 2.84946</span></span>
+<span><span class="co">#&gt; 26   2024-06-12 2.90905</span></span>
+<span><span class="co">#&gt; 42   2024-09-18 2.93885</span></span>
+<span><span class="co">#&gt; 61   2024-12-18 3.06485</span></span></code></pre></div>
+<p>In March officials saw 2.8%. By December the figure for the same
+month was 3.1%.</p>
+</div>
+<div class="section level2">
+<h2 id="each-months-history">Each month’s history<a class="anchor" aria-label="anchor" href="#each-months-history"></a>
+</h2>
+<p><code><a href="../reference/fred_vintage_revisions.html">fred_vintage_revisions()</a></code> sums up the history of each
+observation: how many values it has had, the first and the latest, and
+the days between them.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">panel_wide</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/reshape.html" class="external-link">reshape</a></span><span class="op">(</span></span>
-<span>  <span class="va">panel</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"value"</span>, <span class="st">"realtime_start"</span><span class="op">)</span><span class="op">]</span>,</span>
-<span>  idvar <span class="op">=</span> <span class="st">"date"</span>, timevar <span class="op">=</span> <span class="st">"realtime_start"</span>,</span>
-<span>  direction <span class="op">=</span> <span class="st">"wide"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">panel_wide</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^value\\."</span>, <span class="st">"v"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">panel_wide</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">panel_wide</span> <span class="op">&lt;-</span> <span class="va">panel_wide</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">panel_wide</span><span class="op">$</span><span class="va">date</span><span class="op">)</span>, <span class="op">]</span></span>
-<span></span>
-<span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#1F77B4"</span>, <span class="st">"#FF7F0E"</span>, <span class="st">"#2CA02C"</span>, <span class="st">"#D62728"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">panel_wide</span><span class="op">$</span><span class="va">date</span>, <span class="va">panel_wide</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"l"</span>, col <span class="op">=</span> <span class="va">cols</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
-<span>     ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">panel_wide</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>     xlab <span class="op">=</span> <span class="st">""</span>, ylab <span class="op">=</span> <span class="st">"Core CPI level"</span>,</span>
-<span>     main <span class="op">=</span> <span class="st">"Core CPI as seen at four 2024 SEP meetings"</span><span class="op">)</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">3</span><span class="op">:</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">panel_wide</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">panel_wide</span><span class="op">$</span><span class="va">date</span>, <span class="va">panel_wide</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>, col <span class="op">=</span> <span class="va">cols</span><span class="op">[</span><span class="va">i</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>,</span>
-<span>                 legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">sep_meetings</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%b %Y"</span><span class="op">)</span>,</span>
-<span>                 col <span class="op">=</span> <span class="va">cols</span>, lty <span class="op">=</span> <span class="fl">1</span>, bty <span class="op">=</span> <span class="st">"n"</span>, cex <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></code></pre></div>
-<p>The vintage panel makes it visually obvious where revisions
-accumulated.</p>
+<code class="sourceCode R"><span><span class="va">history</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_vintage_revisions.html">fred_vintage_revisions</a></span><span class="op">(</span><span class="st">"PCEPILFE"</span>, from <span class="op">=</span> <span class="st">"2021-01-01"</span>, to <span class="op">=</span> <span class="st">"2021-12-31"</span>,</span>
+<span>                                  units <span class="op">=</span> <span class="st">"pc1"</span><span class="op">)</span></span>
+<span><span class="va">history</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"n_vintages"</span>, <span class="st">"first_value"</span>, <span class="st">"final_value"</span>, <span class="st">"revision_total"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; # FRED: 1 series · 12 obs · units=pc1</span></span>
+<span><span class="co">#&gt;          date n_vintages first_value final_value revision_total</span></span>
+<span><span class="co">#&gt; 1  2021-01-01         11     1.52812     1.58937        0.06125</span></span>
+<span><span class="co">#&gt; 2  2021-02-01          9     1.41353     1.64644        0.23291</span></span>
+<span><span class="co">#&gt; 3  2021-03-01          9     1.83253     2.13415        0.30162</span></span>
+<span><span class="co">#&gt; 4  2021-04-01         10     3.06240     3.06828        0.00588</span></span>
+<span><span class="co">#&gt; 5  2021-05-01          9     3.39320     3.43576        0.04256</span></span>
+<span><span class="co">#&gt; 6  2021-06-01          8     3.54037     3.78425        0.24388</span></span>
+<span><span class="co">#&gt; 7  2021-07-01         10     3.61764     3.84421        0.22657</span></span>
+<span><span class="co">#&gt; 8  2021-08-01          9     3.62197     3.89290        0.27093</span></span>
+<span><span class="co">#&gt; 9  2021-09-01          8     3.64055     3.92562        0.28507</span></span>
+<span><span class="co">#&gt; 10 2021-10-01         10     4.12487     4.37127        0.24640</span></span>
+<span><span class="co">#&gt; 11 2021-11-01          9     4.67521     4.79712        0.12191</span></span>
+<span><span class="co">#&gt; 12 2021-12-01          8     4.85004     5.08423        0.23419</span></span></code></pre></div>
+<p><code>n_vintages</code> counts the values an observation has had, not
+the publications: a release that left it alone is not counted. The
+latest value is only final until the next revision.</p>
+<p>Use growth rates (<code>units = "pc1"</code>, <code>"pch"</code> or
+<code>"pca"</code>) for this. A price index in levels jumps each time
+its base year moves, and that is not a revision to inflation.</p>
 </div>
 <div class="section level2">
-<h2 id="quantifying-revisions">Quantifying revisions<a class="anchor" aria-label="anchor" href="#quantifying-revisions"></a>
+<h2 id="citing-a-vintage">Citing a vintage<a class="anchor" aria-label="anchor" href="#citing-a-vintage"></a>
 </h2>
-<p>For a research-grade summary, use
-<code><a href="../reference/fred_vintage_revisions.html">fred_vintage_revisions()</a></code>:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rev</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_vintage_revisions.html">fred_vintage_revisions</a></span><span class="op">(</span><span class="st">"CPILFESL"</span>, from <span class="op">=</span> <span class="st">"2020-01-01"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">rev</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">rev</span><span class="op">$</span><span class="va">revision_total_pct</span><span class="op">)</span></span></code></pre></div>
-<p>The output gives, per observation date: how many vintages exist, the
-first and final value, total revision (in level and percent), mean and
-SD of inter-vintage revisions, and elapsed days from first publication
-to final.</p>
-<p>Use it to:</p>
-<ul>
-<li>Pick low-revision series for nowcasting (small
-<code>revision_sd</code>).</li>
-<li>Identify observation periods where revisions are unusually large
-(typically structural-break or seasonal-factor years).</li>
-</ul>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_cite_series.html">fred_cite_series</a></span><span class="op">(</span><span class="st">"PCEPILFE"</span>, vintage_date <span class="op">=</span> <span class="st">"2024-12-18"</span>, format <span class="op">=</span> <span class="st">"text"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "Federal Reserve Bank of St. Louis. (2024). Personal Consumption Expenditures Excluding Food and Energy (Chain-Type Price Index) [PCEPILFE]. ALFRED, Federal Reserve Bank of St. Louis, vintage of 18 December 2024. https://alfred.stlouisfed.org/series?seid=PCEPILFE. Accessed 26 December 2026."</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a>
-</h2>
-<p>Pin the vintage in your citation, so a reviewer in 2027 sees the same
-data:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/fred_cite_series.html">fred_cite_series</a></span><span class="op">(</span></span>
-<span>  <span class="st">"CPILFESL"</span>,</span>
-<span>  vintage_date <span class="op">=</span> <span class="st">"2024-12-18"</span>,</span>
-<span>  format <span class="op">=</span> <span class="st">"bibtex"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "@misc{FRED_CPILFESL_2024,\n  title        = {CPILFESL [CPILFESL]},\n  author       = {{Federal Reserve Bank of St. Louis}},\n  publisher    = {Federal Reserve Bank of St. Louis},\n  year         = {2024},\n  url          = {https://fred.stlouisfed.org/series/CPILFESL},\n  urldate      = {2024-12-18},\n  note         = {FRED, Federal Reserve Bank of St. Louis}\n}"</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="further-reading">Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
+<h2 id="next">Next<a class="anchor" aria-label="anchor" href="#next"></a>
 </h2>
 <ul>
 <li>
-<code><a href="../articles/nowcasting-with-fred.html">vignette("nowcasting-with-fred")</a></code> for using vintages in
-a nowcasting backtest.</li>
-<li>
-<code><a href="../articles/multi-series-workflows.html">vignette("multi-series-workflows")</a></code> for the basic
-fetch/transform/plot pattern.</li>
+<code><a href="../articles/nowcasting-with-fred.html">vignette("nowcasting-with-fred")</a></code>: testing a forecast on
+the data there were at the time.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -17,9 +17,9 @@
 
 ### Guides
 
-- [Multi-series macro panels: fetch, transform, widen,
-  plot](https://charlescoverdale.github.io/fred/articles/multi-series-workflows.md):
-- [Tracking core inflation
-  revisions](https://charlescoverdale.github.io/fred/articles/inflation-revisions.md):
-- [Real-time GDP nowcasting with monthly
-  indicators](https://charlescoverdale.github.io/fred/articles/nowcasting-with-fred.md):
+- [Working with several series at
+  once](https://charlescoverdale.github.io/fred/articles/multi-series-workflows.md):
+- [How much does US inflation get
+  revised?](https://charlescoverdale.github.io/fred/articles/inflation-revisions.md):
+- [Testing a GDP nowcast on the data of the
+  day](https://charlescoverdale.github.io/fred/articles/nowcasting-with-fred.md):

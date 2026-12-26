@@ -3,7 +3,9 @@
 Aggregates a long-format `fred_tbl` (with `date`, `series_id`, `value`)
 or a wide-format `fred_tbl` (date plus one column per series) to a
 coarser calendar frequency. For long format, aggregation is performed
-per `series_id`; for wide format, per numeric column.
+per `series_id`; for wide format, per numeric column. A panel from
+[`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md)
+is aggregated within each vintage.
 
 ## Usage
 
@@ -20,7 +22,8 @@ fred_aggregate(data, fun = "mean", by = "month")
 - fun:
 
   Character. Aggregation function. One of `"mean"`, `"sum"`, `"first"`,
-  `"last"`, `"median"`, `"min"`, `"max"`. Default `"mean"`.
+  `"last"`, `"median"`, `"min"`, `"max"`. Default `"mean"`. `"first"`
+  and `"last"` go by date, not by the order of the rows.
 
 - by:
 
@@ -29,17 +32,25 @@ fred_aggregate(data, fun = "mean", by = "month")
 
 ## Value
 
-A `fred_tbl` with the same columns as the input, with `date` collapsed
-to period start.
+A `fred_tbl` with `date` set to the first day of each period (for weeks,
+the Monday), sorted by series and date. Long format keeps `series_id`,
+`value` and `vintage_date` if there is one; wide format keeps the
+numeric columns.
 
 ## Details
 
 Use this when you have, say, daily Treasury yields and need a monthly
-average, or weekly initial claims aggregated to monthly totals. For
-server-side aggregation that mirrors FRED's own interpolation
-conventions, pass `frequency = "m"` to
+average, or weekly initial claims aggregated to monthly totals. To have
+FRED do it, pass `frequency = "m"` to
 [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
-instead.
+instead; for a daily series the monthly average, sum and last value are
+the same up to FRED's rounding.
+
+Missing values are left out. A period with no values at all is `NA`,
+whatever the function. A period for which the data have only just begun,
+or stop part way, is aggregated from the values there are: check the
+first and last rows. Each weekly value goes to the period its date falls
+in, and weekly FRED series are dated by the day the week ends.
 
 ## See also
 
@@ -74,11 +85,13 @@ fred_aggregate(wide, fun = "sum", by = "quarter")
 # \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  if (FALSE) { # \dontrun{
+  # Needs an API key
   daily_yields <- fred_series("DGS10", from = "2023-01-01")
   monthly_yields <- fred_aggregate(daily_yields, fun = "mean", by = "month")
-  } # }
 })
+#> Error in fred_get_key() : No FRED API key found.
+#> ℹ Set one with `fred_set_key()` or the `FRED_API_KEY` environment variable.
+#> ℹ Register for a free key at <https://fredaccount.stlouisfed.org/apikeys>.
 options(op)
 # }
 ```

@@ -1,8 +1,7 @@
 # Summary method for fred_tbl
 
 Prints query metadata, dimensions, date range (when present), and value
-range (when present), then dispatches to the standard
-`summary.data.frame`.
+range (when present), and returns the standard `summary.data.frame`.
 
 ## Usage
 
@@ -23,4 +22,6 @@ summary(object, ...)
 
 ## Value
 
-Invisibly returns the standard data frame summary.
+The standard data frame summary, invisibly.
+[`print()`](https://rdrr.io/r/base/print.html) it to see quartiles for
+each column.

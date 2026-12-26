@@ -21,11 +21,22 @@ fred_request(endpoint, ...)
 
 - ...:
 
-  Named parameters passed as query string arguments to the API.
+  Named parameters passed as query string arguments to the API. Dates
+  may be `Date` objects. `NULL` parameters are left out.
 
 ## Value
 
 A list parsed from the JSON response.
+
+## Details
+
+A request that FRED refuses, or that never reaches it, is an error of
+class `fred_error`, with one more class that says why:
+`fred_error_not_found` (no such series, release, category or tag),
+`fred_error_key` (no key, or a key FRED does not accept),
+`fred_error_request` (anything else FRED will not do, in its own words),
+`fred_error_rate_limit`, `fred_error_upstream` (FRED itself failed) and
+`fred_error_network` (no answer at all).
 
 ## See also
 

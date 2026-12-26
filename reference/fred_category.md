@@ -20,7 +20,8 @@ fred_category(category_id = 0L)
 
 ## Value
 
-A data frame with category metadata.
+A data frame with one row: `id`, `name` and `parent_id`. The root is its
+own parent.
 
 ## See also
 

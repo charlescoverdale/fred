@@ -1,23 +1,32 @@
 # Find tags related to a given tag
 
-Returns tags that are frequently used together with the specified tag.
+Returns the tags found on the series that carry the tag, or all of the
+tags, that you name.
 
 ## Usage
 
 ``` r
-fred_related_tags(tag_names)
+fred_related_tags(tag_names, limit = Inf)
 ```
 
 ## Arguments
 
 - tag_names:
 
-  Character. One or more tag names, separated by semicolons (e.g.
-  `"gdp"`, `"usa;quarterly"`).
+  Character. One or more tag names, as a vector or separated by
+  semicolons (e.g. `"gdp"`, `c("usa", "quarterly")`, `"usa;quarterly"`).
+
+- limit:
+
+  Maximum number of results, those with the most series first. Default
+  `Inf`: every related tag.
 
 ## Value
 
-A data frame of related tags.
+A data frame of tags, as from
+[`fred_tags()`](https://charlescoverdale.github.io/fred/reference/fred_tags.md).
+`series_count` counts the series that carry both that tag and the ones
+you named.
 
 ## See also
 

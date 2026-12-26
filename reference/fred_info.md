@@ -17,7 +17,10 @@ fred_info(series_id)
 
 ## Value
 
-A data frame with one row containing series metadata.
+A data frame with one row: `id`, `title`, `observation_start` and
+`observation_end` (dates), `frequency`, `units`, `seasonal_adjustment`,
+`last_updated` (a time, US Central), `popularity` (a number from 0 to
+100), `notes` and others, named as in FRED's reply.
 
 ## See also
 

@@ -2,8 +2,9 @@
 
 Returns the API key set via
 [`fred_set_key()`](https://charlescoverdale.github.io/fred/reference/fred_set_key.md)
-or the `FRED_API_KEY` environment variable. Raises an error if no key is
-found.
+or the `FRED_API_KEY` environment variable, in that order. Raises an
+error if no key is found. Typed on its own, it shows the key: take care
+where the output goes.
 
 ## Usage
 
@@ -26,14 +27,8 @@ Other configuration:
 ## Examples
 
 ``` r
-# \donttest{
-op <- options(fred.cache_dir = tempdir())
-try({
-  fred_get_key()
-})
-#> Error in fred_get_key() : No FRED API key found.
-#> ℹ Set one with `fred_set_key()` or the `FRED_API_KEY` environment variable.
-#> ℹ Register for a free key at <https://fredaccount.stlouisfed.org/apikeys>.
-options(op)
-# }
+# Is there a key?
+has_key <- !inherits(try(fred_get_key(), silent = TRUE), "try-error")
+has_key
+#> [1] FALSE
 ```

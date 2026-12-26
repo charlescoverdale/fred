@@ -31,8 +31,9 @@ fred_search(
 
 - limit:
 
-  Integer. Maximum number of results to return. Default 100, maximum
-  1000.
+  Maximum number of results to return. Default 100. `Inf` for every
+  match, which can be tens of thousands. A message says when there are
+  more matches than were returned.
 
 - order_by:
 
@@ -53,14 +54,16 @@ fred_search(
 
 - tag_names:
 
-  Character. Optional comma-separated tag names to filter results (e.g.
-  `"gdp"`, `"usa;quarterly"`).
+  Character. Optional tag names: only series that carry all of them are
+  returned. A vector, or one string separated by semicolons (e.g.
+  `"gdp"`, `c("usa", "quarterly")`, `"usa;quarterly"`).
 
 ## Value
 
 A data frame of matching series with columns including `id`, `title`,
-`frequency`, `units`, `seasonal_adjustment`, `last_updated`,
-`popularity`, and `notes`.
+`frequency`, `units`, `seasonal_adjustment`, `last_updated` (a time, US
+Central), `popularity` (a number from 0 to 100), and `notes`. No rows if
+nothing matches.
 
 ## See also
 
@@ -83,7 +86,7 @@ try({
 
   # Filter to monthly series only
   fred_search("consumer price index", filter_variable = "frequency",
-  filter_value = "Monthly")
+              filter_value = "Monthly")
 
   # Search by series ID pattern
   fred_search("GDP*", type = "series_id")

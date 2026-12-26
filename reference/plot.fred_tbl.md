@@ -65,8 +65,19 @@ plot(
 ## Details
 
 For long-format input (`date`, `series_id`, `value`), one line per
-`series_id`. For wide-format input (`date` plus one numeric column per
-series), one line per numeric column.
+`series_id`, or one per series and vintage for the result of
+[`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md).
+For wide-format input (`date` plus one numeric column per series), one
+line per numeric column. The result of
+[`fred_all_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_all_vintages.md)
+has many values for each date, so it cannot be drawn as it is.
+
+Recessions are shaded from the end of the peak month to the end of the
+trough month, the days that
+[`fred_recession_dates()`](https://charlescoverdale.github.io/fred/reference/fred_recession_dates.md)
+flags. Series with missing values in between are drawn with gaps, except
+where a series of lower frequency shares a wide table with one of higher
+frequency.
 
 ## Examples
 
@@ -74,15 +85,17 @@ series), one line per numeric column.
 # \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  if (FALSE) { # \dontrun{
+  # Needs an API key
   gdp <- fred_series("GDPC1", from = "2000-01-01")
   plot(gdp)
 
   panel <- fred_series(c("UNRATE", "CIVPART"), from = "2000-01-01",
-  format = "wide")
+                       format = "wide")
   plot(panel)
-  } # }
 })
+#> Error in fred_get_key() : No FRED API key found.
+#> ℹ Set one with `fred_set_key()` or the `FRED_API_KEY` environment variable.
+#> ℹ Register for a free key at <https://fredaccount.stlouisfed.org/apikeys>.
 options(op)
 # }
 ```

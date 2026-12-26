@@ -74,8 +74,9 @@ wildcards).</p></dd>
 
 
 <dt id="arg-limit">limit<a class="anchor" aria-label="anchor" href="#arg-limit"></a></dt>
-<dd><p>Integer. Maximum number of results to return. Default 100,
-maximum 1000.</p></dd>
+<dd><p>Maximum number of results to return. Default 100. <code>Inf</code> for
+every match, which can be tens of thousands. A message says when there are
+more matches than were returned.</p></dd>
 
 
 <dt id="arg-order-by">order_by<a class="anchor" aria-label="anchor" href="#arg-order-by"></a></dt>
@@ -96,15 +97,17 @@ maximum 1000.</p></dd>
 
 
 <dt id="arg-tag-names">tag_names<a class="anchor" aria-label="anchor" href="#arg-tag-names"></a></dt>
-<dd><p>Character. Optional comma-separated tag names to filter
-results (e.g. <code>"gdp"</code>, <code>"usa;quarterly"</code>).</p></dd>
+<dd><p>Character. Optional tag names: only series that carry all
+of them are returned. A vector, or one string separated by semicolons
+(e.g. <code>"gdp"</code>, <code>c("usa", "quarterly")</code>, <code>"usa;quarterly"</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame of matching series with columns including <code>id</code>,
-<code>title</code>, <code>frequency</code>, <code>units</code>, <code>seasonal_adjustment</code>, <code>last_updated</code>,
-<code>popularity</code>, and <code>notes</code>.</p>
+<code>title</code>, <code>frequency</code>, <code>units</code>, <code>seasonal_adjustment</code>, <code>last_updated</code> (a
+time, US Central), <code>popularity</code> (a number from 0 to 100), and <code>notes</code>. No
+rows if nothing matches.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -127,7 +130,7 @@ results (e.g. <code>"gdp"</code>, <code>"usa;quarterly"</code>).</p></dd>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Filter to monthly series only</span></span></span>
 <span class="r-in"><span>  <span class="fu">fred_search</span><span class="op">(</span><span class="st">"consumer price index"</span>, filter_variable <span class="op">=</span> <span class="st">"frequency"</span>,</span></span>
-<span class="r-in"><span>  filter_value <span class="op">=</span> <span class="st">"Monthly"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>              filter_value <span class="op">=</span> <span class="st">"Monthly"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Search by series ID pattern</span></span></span>
 <span class="r-in"><span>  <span class="fu">fred_search</span><span class="op">(</span><span class="st">"GDP*"</span>, type <span class="op">=</span> <span class="st">"series_id"</span><span class="op">)</span></span></span>

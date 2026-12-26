@@ -16,7 +16,8 @@ fred_category_children(category_id = 0L)
 
 ## Value
 
-A data frame of child categories.
+A data frame of child categories: `id`, `name` and `parent_id`. It has
+no rows if the category has no children.
 
 ## See also
 
