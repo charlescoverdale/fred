@@ -1,8 +1,10 @@
+published <- meta[["Date/Publication"]]
+
 bibentry(
   bibtype = "Manual",
   title   = "fred: Access Federal Reserve Economic Data",
   author  = person("Charles", "Coverdale"),
-  year    = "2026",
-  note    = "R package version 0.3.1",
+  year    = substr(if (is.null(published)) Sys.Date() else published, 1L, 4L),
+  note    = paste("R package version", meta$Version),
   url     = "https://github.com/charlescoverdale/fred"
 )

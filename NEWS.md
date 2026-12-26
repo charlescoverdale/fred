@@ -74,6 +74,7 @@ publish. Several gave wrong answers, and results change.
   were read. It now cites ALFRED and the vintage, and the day of access
   separately. `fetch_metadata = TRUE` names the agency that produced the data,
   and stops for a series that does not exist.
+* `citation("fred")` gives the installed version. It said 0.3.1.
 * `fred_catalogue()` has FRED's own titles and units. It gave consumer credit
   (`TOTALSL`) in billions, not millions, and several index base years were out
   of date. It said that the Fed's inflation target is for core PCE prices. The
