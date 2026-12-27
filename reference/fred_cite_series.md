@@ -73,11 +73,11 @@ Other reproducibility:
 ``` r
 # BibTeX without an API call
 fred_cite_series("GDPC1")
-#> [1] "@misc{FRED_GDPC1_2026,\n  title        = {Real Gross Domestic Product [GDPC1]},\n  author       = {{Federal Reserve Bank of St. Louis}},\n  publisher    = {Federal Reserve Bank of St. Louis},\n  year         = {2026},\n  url          = {https://fred.stlouisfed.org/series/GDPC1},\n  urldate      = {2026-12-26},\n  note         = {FRED, Federal Reserve Bank of St. Louis}\n}"
+#> [1] "@misc{FRED_GDPC1_2026,\n  title        = {Real Gross Domestic Product [GDPC1]},\n  author       = {{Federal Reserve Bank of St. Louis}},\n  publisher    = {Federal Reserve Bank of St. Louis},\n  year         = {2026},\n  url          = {https://fred.stlouisfed.org/series/GDPC1},\n  urldate      = {2026-12-27},\n  note         = {FRED, Federal Reserve Bank of St. Louis}\n}"
 
 # Plain-text citation pinned to a vintage date
 fred_cite_series("UNRATE", vintage_date = "2024-06-01", format = "text")
-#> [1] "Federal Reserve Bank of St. Louis. (2024). Unemployment Rate [UNRATE]. ALFRED, Federal Reserve Bank of St. Louis, vintage of 1 June 2024. https://alfred.stlouisfed.org/series?seid=UNRATE. Accessed 26 December 2026."
+#> [1] "Federal Reserve Bank of St. Louis. (2024). Unemployment Rate [UNRATE]. ALFRED, Federal Reserve Bank of St. Louis, vintage of 1 June 2024. https://alfred.stlouisfed.org/series?seid=UNRATE. Accessed 27 December 2026."
 
 # \donttest{
 try({
@@ -88,6 +88,6 @@ try({
 #> ✖ No FRED API key found. ℹ Set one with `fred_set_key()` or the `FRED_API_KEY`
 #>   environment variable. ℹ Register for a free key at
 #>   <https://fredaccount.stlouisfed.org/apikeys>.
-#> [1] "@misc{FRED_GDPC1_2026,\n  title        = {Real Gross Domestic Product [GDPC1]},\n  author       = {{Federal Reserve Bank of St. Louis}},\n  publisher    = {Federal Reserve Bank of St. Louis},\n  year         = {2026},\n  url          = {https://fred.stlouisfed.org/series/GDPC1},\n  urldate      = {2026-12-26},\n  note         = {FRED, Federal Reserve Bank of St. Louis}\n}"
+#> [1] "@misc{FRED_GDPC1_2026,\n  title        = {Real Gross Domestic Product [GDPC1]},\n  author       = {{Federal Reserve Bank of St. Louis}},\n  publisher    = {Federal Reserve Bank of St. Louis},\n  year         = {2026},\n  url          = {https://fred.stlouisfed.org/series/GDPC1},\n  urldate      = {2026-12-27},\n  note         = {FRED, Federal Reserve Bank of St. Louis}\n}"
 # }
 ```

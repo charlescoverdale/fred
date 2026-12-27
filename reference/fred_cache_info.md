@@ -33,7 +33,7 @@ Other configuration:
 op <- options(fred.cache_dir = file.path(tempdir(), "fred"))
 fred_cache_info()
 #> $dir
-#> [1] "/tmp/RtmpACDJIy/fred"
+#> [1] "/tmp/RtmpHErQij/fred"
 #> 
 #> $n_files
 #> [1] 0

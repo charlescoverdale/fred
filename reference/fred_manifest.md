@@ -58,7 +58,7 @@ Other reproducibility:
 x <- data.frame(date = as.Date("2024-01-01") + 0:2, value = c(1.5, 2, NA))
 fred_manifest(x = x)
 #> # FRED manifest
-#> created: 2026-12-26T14:31:01+0000
+#> created: 2026-12-27T07:31:46+0000
 #> r_version: 4.6.2
 #> fred_version: 0.3.2.9000
 #> n_objects: 1
