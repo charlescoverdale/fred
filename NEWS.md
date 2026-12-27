@@ -91,7 +91,8 @@ publish. Several gave wrong answers, and results change.
 
 * Requests stay within FRED's limit of 120 a minute. A long session could send
   twice as many in its first minute and be refused. If FRED does refuse, the
-  request waits and tries again.
+  request waits and tries again, unless it asks for more than a minute, which
+  is an error.
 * Failures at FRED's end (HTTP 500, 502 and 504) are tried again too.
 * A download that fails or stops half way no longer leaves a damaged file in the
   cache.

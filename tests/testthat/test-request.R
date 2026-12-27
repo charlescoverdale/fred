@@ -173,3 +173,17 @@ test_that("records keep their types, and an empty list its columns", {
   expect_equal(nrow(none), 0L)
   expect_true(all(c("id", "title", "last_updated") %in% names(none)))
 })
+
+test_that("a wait of an hour is reported, not slept through", {
+  sent <- NULL
+  httr2::local_mocked_responses(function(req) {
+    sent <<- req
+    httr2::response(200L, body = charToRaw("{}"))
+  })
+  fred_perform(httr2::request("https://fred.stlouisfed.org/x"), "FRED")
+  worth <- sent$policies$retry_is_transient
+  busy <- function(...) httr2::response(503L, headers = list(...))
+  expect_true(worth(busy()))
+  expect_true(worth(busy(`Retry-After` = "5")))
+  expect_false(worth(busy(`Retry-After` = "3600")))
+})

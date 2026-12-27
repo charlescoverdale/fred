@@ -96,7 +96,12 @@ fred_perform <- function(req, site, secret = NULL) {
   req <- httr2::req_retry(
     req,
     max_tries = 4L,
-    is_transient = function(resp) httr2::resp_status(resp) %in% fred_transient,
+    # httr2 sleeps for as long as the server asks. FRED counts by the minute;
+    # a longer wait than that is reported instead.
+    is_transient = function(resp) {
+      wait <- httr2::resp_retry_after(resp)
+      httr2::resp_status(resp) %in% fred_transient && (is.na(wait) || wait <= 60)
+    },
     backoff = function(i) getOption("fred.retry_wait", 5),
     # FRED counts requests by the minute, so a refusal for too many of them
     # (from another session with the same key, say) needs a longer wait
