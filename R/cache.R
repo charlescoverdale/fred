@@ -131,8 +131,8 @@ fred_save <- function(file, write) {
   }
   pattern <- paste0(
     "^(obs_.+_(lin|chg|ch1|pch|pc1|pca|cch|cca|",
-    "log)(_.*)?\\.rds|fred_(db_index|md_.+|qd_.+)\\.rds|",
-    "fred_part_.+|.*fred-(md|qd).*\\.zip(\\.part)?)$"
+    "log)(_.*)?\\.rds|fred_(db_index|(md|qd)_[0-9]{4}-[0-9]{2}(_rev)?)\\.rds|",
+    "fred_part_.+|historical.*fred-(md|qd).*\\.zip(\\.part)?)$"
   )
   files[grepl(pattern, basename(files)) & !dir.exists(files)]
 }
@@ -164,7 +164,7 @@ fred_save <- function(file, write) {
 #' }
 clear_cache <- function() {
   dir <- fred_cache_dir()
-  files <- if (dir.exists(dir)) .fred_cache_files(dir)
+  files <- if (dir.exists(dir)) .fred_cache_files(dir) else character(0L)
   unlink(files, recursive = TRUE)
   left <- sum(file.exists(files))
   if (left > 0L) {

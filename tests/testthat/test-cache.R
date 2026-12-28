@@ -60,14 +60,17 @@ test_that("a folder that cannot be written costs a warning, not the data", {
 test_that("clearing the cache leaves the user's own files alone", {
   dir <- withr::local_tempdir()
   withr::local_options(fred.cache_dir = dir)
-  ours <- c("obs_GDP_lin_avg.rds", "fred_md_2026-11.rds", "fred_db_index.rds",
+  ours <- c("obs_GDP_lin_avg.rds", "fred_md_2026-11_rev.rds", "fred_db_index.rds",
             "historical_fred-md.zip")
-  own <- c("thesis.docx", "my_data.rds", "obs_survey.rds", "fred_analysis.rds",
+  own <- c("thesis.docx", "my_data.rds", "obs_survey.rds", "fred_md_analysis.rds",
            "results/model.csv")
   dir.create(file.path(dir, "results"))
   for (f in c(ours, own)) writeLines("a,b", file.path(dir, f))
   expect_message(clear_cache(), "Deleted 4 saved files.*Left 5 other")
   expect_setequal(list.files(dir, recursive = TRUE), own)
+  expect_message(clear_cache(), "No saved files")
+  # Before anything has been saved there is no folder
+  withr::local_options(fred.cache_dir = file.path(dir, "not", "yet"))
   expect_message(clear_cache(), "No saved files")
 })
 

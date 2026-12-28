@@ -4,9 +4,8 @@
 
 The package had 36 functions. It now does the everyday jobs: find a series, get
 it as it is today or as it was on a past date, get FRED-MD and FRED-QD, and
-mark recessions. `fred_request()` reaches everything else that FRED has, and its
-help page now shows how. In the table, `f` is any field you want, as in
-`sapply(x, "[[", "name")`.
+mark recessions. `fred_request()` reaches everything else that FRED has. It gives
+a list, and its help page shows how to turn that into a data frame.
 
 | Removed | Use instead |
 |---|---|
