@@ -1,148 +1,106 @@
 # fred (development version)
 
-Every function was checked against what FRED, the NBER and the Federal Reserve
-publish. Several gave wrong answers, and results change.
+## Cut to thirteen functions
 
-## Past vintages
+The package had 36 functions. It now does the everyday jobs: find a series, get
+it as it is today or as it was on a past date, get FRED-MD and FRED-QD, and
+mark recessions. `fred_request()` reaches everything else that FRED has, and its
+help page now shows how. In the table, `f` is any field you want, as in
+`sapply(x, "[[", "name")`.
 
-* `fred_first_release()`, `fred_all_vintages()` and `fred_vintage_revisions()`
-  returned only missing values, because FRED names the columns of its reply
-  after each vintage and the package looked for one called `value`. They now
-  match FRED row for row. US real GDP growth in the four quarters of 2022 as
-  first announced: -1.4%, -0.9%, 2.6% and 2.9% at an annual rate.
-* `fred_all_vintages()` has one row for each value an observation has had, with
-  the days between which it stood.
-* `fred_first_release()` gives the first number published, not the "missing"
-  that sometimes stands before it. It warns when FRED's archive starts after
-  the observation was published, so that the first release is not known.
-* `fred_real_time_panel()` returns one complete snapshot for each date, labelled
-  in the new column `vintage_date`. It left out observations that had not
-  changed since the previous vintage, and labelled the others with the release
-  date, not the date asked for.
-* Two panels with the same number of vintages and the same first and last date
-  shared a cached file, so the second call returned the first call's data.
-* `frequency` is refused by the functions for which FRED cannot change it. Use
-  `fred_as_of()` or `fred_real_time_panel()`.
-* `fred_vintage_revisions()` gains `units`, for revisions to growth rates. In
-  levels, a new base year counts as a revision.
+| Removed | Use instead |
+|---|---|
+| `fred_releases()` | `fred_request("releases")$releases` |
+| `fred_release_series()` | `fred_request("release/series", release_id = 53)$seriess` |
+| `fred_sources()` | `fred_request("sources")$sources` |
+| `fred_source_releases()` | `fred_request("source/releases", source_id = 18)$releases` |
+| `fred_category()` | `fred_request("category", category_id = 106)$categories` |
+| `fred_category_children()`, `fred_browse()` | `fred_request("category/children", category_id = 0)$categories` |
+| `fred_category_series()` | `fred_request("category/series", category_id = 106)$seriess` |
+| `fred_tags()` | `fred_request("tags", search_text = "inflation")$tags` |
+| `fred_related_tags()` | `fred_request("related_tags", tag_names = "usa;quarterly")$tags` |
+| `fred_updates()` | `fred_request("series/updates")$seriess` |
+| `fred_catalogue()` | `fred_search("gdp", order_by = "popularity")` |
+| `fred_all_vintages()` | `fred_request("series/observations", series_id = "GDPC1", realtime_start = "1776-07-04", realtime_end = "9999-12-31")$observations` |
+| `fred_real_time_panel()` | `do.call(rbind, lapply(days, function(day) fred_as_of("GDPC1", day)))` |
+| `fred_vintage_revisions()` | `fred_series()` minus `fred_first_release()`, both with `units = "pca"` or another growth rate |
+| `fred_aggregate()` | `fred_series("DGS10", frequency = "m")`, with `aggregation = "avg"`, `"sum"` or `"eop"` |
+| `fred_interpolate()` | `approx(x$date, x$value, xout = x$date)`; add `method = "constant"` to carry the last value forward |
+| `fred_event_window()` | `x[abs(as.numeric(x$date - event)) <= 5, ]` |
+| `fred_fomc_dates()` | The [Fed's calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) |
+| `fred_cite_series()` | "Suggested citation" on the series' page on the [FRED website](https://fred.stlouisfed.org/) |
+| `fred_manifest()` | `saveRDS()` keeps the data and `attr(x, "fred_query")` says how they were asked for |
+| `fred_cache_info()` | `list.files(tools::R_user_dir("fred", "cache"))` |
+| `fred_get_key()` | `Sys.getenv("FRED_API_KEY")` |
 
-## Recessions and Fed meetings
+FRED sends at most 1,000 entries at a time. `?fred_request` shows how to ask for
+the next ones.
 
+## If you used a removed function
+
+These faults are in version 0.3.2:
+
+* `fred_all_vintages()` and `fred_vintage_revisions()` returned only missing
+  values.
+* `fred_real_time_panel()` gave an observation once, not once for each date asked
+  for, if it had not changed between them. It labelled the others with the day
+  they were published, not the date asked for.
+* `fred_aggregate()` gave 0 as the sum of a period with no values, and
+  `by = "week"` could fail.
+* `fred_interpolate(method = "linear")` went by row, not by date, so a gap of 31
+  days counted the same as one of 28.
+* `fred_tags()` repeated some tags and missed others: asked for 3,000, it gave
+  5,986 rows with 4,999 different tags.
+* `fred_catalogue()` had consumer credit (`TOTALSL`) in billions of dollars. It is
+  in millions.
+* `fred_cite_series()` with `vintage_date` gave that date as the day the data were
+  read.
+
+## Corrections: results change
+
+* `fred_first_release()` returned only missing values. It now gives the first
+  number published for each date, and warns when the date is older than FRED's
+  archive, so that the first number is not known. US growth in the four quarters
+  of 2022 as first announced: -1.4%, -0.9%, 2.6% and 2.9% at an annual rate.
 * `fred_recession_dates()` gave durations one month too long: the 2007 to 2009
   recession lasted 18 months, not 19. They now match the NBER for all 34
   recessions.
-* The `flag` argument, and the shading in `plot()`, stopped on the first day of
-  the trough month. Days are now flagged from the month after the peak to the
-  end of the trough month, as in FRED's `USREC` and `USRECD`, which they match
-  on every day since 1858.
-* `fred_fomc_dates()` has the 2027 meetings, and warns for years outside its
-  table.
+* `fred_recession_dates(flag = )`, and the shading in `plot()`, ended on the first
+  day of the last month and began a month early. They now match FRED's `USREC`
+  and `USRECD`. A date before December 1854, where the NBER's dates start, is `NA`
+  with a warning. `flag` together with `from` or `to` is an error: it said that
+  1991 was not in a recession if `from` was 2000.
+* `fred_search()` stopped at 1,000 series whatever `limit` said. It goes to 5,000,
+  which is the most FRED allows, and says how many matches there are.
+* In the results of `fred_search()`, `fred_info()` and `fred_release_dates()`, dates
+  are dates and counts are numbers. They were text, so popularity 9 sorted above
+  80. The columns are the same when nothing is found.
+* A release that does not exist is an error. It was an empty table.
+* A series asked for twice in one call is returned once.
+* `clear_cache()` deletes only files that the package saved. If
+  `options(fred.cache_dir = )` pointed at a folder with your own work in it, it
+  deleted that too. The usual folder was never affected.
 
-## Aggregating and filling
+## New
 
-* `fred_aggregate(by = "week")` lost the first days of the year or failed. Weeks
-  start on Monday.
-* A period with no values is `NA`. The sum was 0, and the minimum and maximum
-  were infinite.
-* `"first"` and `"last"` go by date, not by the order of the rows.
-* `fred_interpolate(method = "linear")` goes by date. It went by row, so a gap
-  of 31 days counted the same as one of 28.
-* `fred_interpolate()` gains `by`, to turn a quarterly series into a monthly one,
-  which its help said it did.
-* Both stop if a series has more than one value for a date, and treat the
-  vintages of a panel apart.
-
-## Lists from FRED
-
-* `fred_tags()` and `fred_related_tags()` repeated some tags and missed others
-  when there were more than 1,000. FRED's own replies vary a little, so a few
-  tags can still be missing from a long list; the help says so.
-* `limit` was ignored by the category, release and tag functions, which are now
-  complete by default.
-* `fred_updates()` returns at most 1,000 series. Beyond that FRED's own pages
-  repeat some and miss others.
-* `popularity` and other counts are numbers, and `last_updated` is a time. They
-  were text, so sorting by popularity put 9 above 80.
-* A release, source, category or tag that does not exist is an error, not an
-  empty result.
-
-## Series, citations and the catalogue
-
-* An error names the series at fault. Errors have classes, such as
-  `fred_error_not_found`; see `?fred_request`.
-* `fred_cite_series()` with `vintage_date` gave that date as the day the data
-  were read. It now cites ALFRED and the vintage, and the day of access
-  separately. `fetch_metadata = TRUE` names the agency that produced the data,
-  and stops for a series that does not exist.
-* `citation("fred")` gives the installed version. It said 0.3.1.
-* `fred_catalogue()` has FRED's own titles and units. It gave consumer credit
-  (`TOTALSL`) in billions, not millions, and several index base years were out
-  of date. It said that the Fed's inflation target is for core PCE prices. The
-  target is for headline PCE prices.
-* `fred_manifest()` gave a different hash for the same data in different versions
-  of R. Hashes from earlier versions of fred do not match the new ones.
-* `fred_browse()` reports a failed download. It printed an empty category.
-* `fred_qd()` finds the vintages of January to March 2019.
+* `fred_md()` and `fred_qd()` download FRED-MD and FRED-QD, McCracken and Ng's
+  research databases, in any edition since August 1999 and May 2018.
+  `transform = TRUE` applies each series' code as the authors' own program does.
+  No key is needed.
+* When FRED cannot be reached, a saved copy is used even if it is more than a day
+  old, with a warning that gives its date.
+* Requests give up if FRED stops answering. They used to wait for ever. Passing
+  faults are tried again, and the package stays within FRED's limit of 120
+  requests a minute.
+* Errors say which argument or series is at fault, and have classes such as
+  `fred_error_not_found`. See `?fred_request`.
 * `plot()` puts dates at round years or months, keeps the legend off the lines,
-  draws a line for each vintage of a panel, and draws a quarterly series that
-  shares a table with a monthly one, which was invisible.
-
-## Requests
-
-* Requests stay within FRED's limit of 120 a minute. A long session could send
-  twice as many in its first minute and be refused. If FRED does refuse, the
-  request waits and tries again, unless it asks for more than a minute, which
-  is an error.
-* Failures at FRED's end (HTTP 500, 502 and 504) are tried again too.
-* A download that fails or stops half way no longer leaves a damaged file in the
-  cache.
-* fred now needs httr2 1.2.2 or later.
-
-## Guides
-
-* All four guides are rebuilt from FRED data. The charts in "Getting started"
-  were drawn from made-up numbers, and that guide wrongly said that
-  `fred_set_key()` saves the key. The guide on revisions said that core CPI
-  inflation changes a lot after it is published. It hardly changes; core PCE
-  inflation does. The guide on nowcasting said that errors in real time are 30%
-  to 100% larger, with no source. It now runs the test.
-
-## The cache
-
-* `clear_cache()` deletes only files that fred downloaded. If you had
-  pointed `options(fred.cache_dir = )` at a folder that held your own work,
-  it deleted everything in it, including subfolders. The default cache
-  folder was never affected. `fred_cache_info()` counts the same files. The
-  package's tests no longer clear your own cache.
-
-## FRED-MD and FRED-QD
-
-`fred_md()` and `fred_qd()` download McCracken and Ng's monthly and
-quarterly databases for macroeconomic research from the St. Louis Fed
-website. No API key is needed. Any vintage can be requested, back to August
-1999 for FRED-MD and May 2018 for FRED-QD, for pseudo-real-time forecasting;
-vintages from past years come from zip archives that are downloaded once and
-cached. `transform = TRUE` applies each series' transformation code as the
-authors' MATLAB code does; on the November 2026 vintages the result is
-identical to `BVAR::fred_transform()`. FRED-QD dates are moved to the first
-day of the quarter, so they join with `fred_series()` output.
-
-The latest vintage is read from the list of files on the St. Louis Fed page,
-not from the site's `current.csv`, which on 2026-12-20 still held the October
-2025 vintage.
-
-Wide results with more than 20 columns now print only their first 8 columns
-and 10 rows, and `fred_manifest()` records the dataset and source file of
-FRED-MD and FRED-QD results.
-
-## Stalled requests no longer hang the session
-
-`fred_request()`, and every function built on it, set no HTTP timeout, so
-a FRED server that accepted the connection and then stalled hung the R
-session indefinitely (and would hang a CRAN check). Requests now give up
-if the connection takes over 20 seconds to open or the transfer stalls for
-60 seconds, and report the usual "Failed to connect to the FRED API"
-error. Slow but progressing downloads are unaffected.
+  and draws a quarterly series that shares a table with a monthly one, which did
+  not show.
+* The guides are down to two, both run on FRED's data. The one on revisions said
+  that core CPI inflation changes a lot after it is published. It hardly changes.
+  Core PCE inflation does.
+* The package now needs httr2 1.2.2 or later, and rlang.
 
 # fred 0.3.2
 

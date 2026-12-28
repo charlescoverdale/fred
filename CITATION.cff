@@ -3,11 +3,10 @@ message: "If you use the fred R package in your research, please cite it as belo
 type: software
 title: "fred: Access Federal Reserve Economic Data"
 abstract: >
-  An R package providing clean, tidy access to economic data from the Federal
-  Reserve Economic Data (FRED) API maintained by the Federal Reserve Bank of
-  St. Louis. Supports multi-series fetching, server-side transformations,
-  vintage-aware real-time data, local caching, and an S3 class with provenance
-  metadata for reproducible macroeconomic research.
+  Download US and international economic data from FRED, the database of the
+  Federal Reserve Bank of St. Louis, into R, as it is today or as it stood on a
+  past date. Also reads any vintage of the FRED-MD and FRED-QD research
+  databases, and looks up the dates of US recessions.
 authors:
   - family-names: Coverdale
     given-names: Charles
@@ -23,7 +22,7 @@ keywords:
   - FRED
   - Federal Reserve
   - real-time data
-  - reproducibility
+  - data revisions
   - vintages
   - ALFRED
   - econometrics

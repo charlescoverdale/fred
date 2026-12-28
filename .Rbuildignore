@@ -19,3 +19,4 @@
 ^\.gitattributes$
 ^\.[^/]+$
 ^vignettes/articles$
+^man/figures/README-.*\.png$

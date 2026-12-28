@@ -1,6 +1,6 @@
 # fred: full API reference
 
-> Provides clean, tidy access to economic data from the 'Federal Reserve Economic Data' ('FRED') API.
+> Download US and international economic data from 'FRED', the database of the Federal Reserve Bank of St.
 
 - Version: 0.3.2.9000
 - Install: `install.packages("fred")`
@@ -15,9 +15,9 @@ function with its signature, arguments, return value, and example.
 
 ## `clear_cache()`
 
-**Clear the fred cache**
+**Delete the saved downloads**
 
-Deletes all locally cached FRED data files. The next call to any data function will re-download from the FRED API.
+fred keeps what it downloads, so that running a script twice does not fetch the data twice. `clear_cache()` deletes those files, and the next call downloads again.
 
 **Usage**
 
@@ -27,7 +27,7 @@ clear_cache()
 
 **Returns**
 
-Invisible `NULL`.
+`NULL`, invisibly.
 
 **Example**
 
@@ -39,103 +39,11 @@ options(op)
 
 ---
 
-## `fred_aggregate()`
-
-**Aggregate FRED observations to a coarser frequency**
-
-Aggregates a long-format `fred_tbl` (with `date`, `series_id`, `value`) or a wide-format `fred_tbl` (date plus one column per series) to a coarser calendar frequency. For long format, aggregation is performed per `series_id`; for wide format, per numeric column. A panel from `fred_real_time_panel()` is aggregated within each vintage.
-
-**Usage**
-
-```r
-fred_aggregate(data, fun = "mean", by = "month")
-```
-
-**Arguments**
-
-- `data`: A `fred_tbl` or `data.frame` with a `date` column.
-- `fun`: Character. Aggregation function. One of `"mean"`, `"sum"`, `"first"`, `"last"`, `"median"`, `"min"`, `"max"`. Default `"mean"`. `"first"` and `"last"` go by date, not by the order of the rows.
-- `by`: Character. Target frequency. One of `"week"`, `"month"`, `"quarter"`, `"year"`. Default `"month"`.
-
-**Returns**
-
-A `fred_tbl` with `date` set to the first day of each period (for weeks, the Monday), sorted by series and date. Long format keeps `series_id`, `value` and `vintage_date` if there is one; wide format keeps the numeric columns.
-
-**Example**
-
-```r
-# Synthetic example: aggregate daily synthetic data to monthly means
-d <- seq(as.Date("2024-01-01"), as.Date("2024-06-30"), by = "day")
-daily <- data.frame(date = d, series_id = "X", value = rnorm(length(d)))
-fred_aggregate(daily, fun = "mean", by = "month")
-
-# Wide-format input also works
-wide <- data.frame(date = d, A = rnorm(length(d)), B = rnorm(length(d)))
-fred_aggregate(wide, fun = "sum", by = "quarter")
-
-
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Needs an API key
-  daily_yields <- fred_series("DGS10", from = "2023-01-01")
-  monthly_yields <- fred_aggregate(daily_yields, fun = "mean", by = "month")
-})
-options(op)
-```
-
----
-
-## `fred_all_vintages()`
-
-**Fetch every vintage of a series**
-
-Returns the full revision history: one row for each value an observation has had, with the days between which that value stood. The rows whose `realtime_end` is `9999-12-31` are the series as it is today.
-
-**Usage**
-
-```r
-fred_all_vintages(
-  series_id,
-  from = NULL,
-  to = NULL,
-  units = "lin",
-  frequency = NULL,
-  aggregation = "avg",
-  cache = TRUE
-)
-```
-
-**Arguments**
-
-- `series_id`: Character. One or more FRED series IDs.
-- `from, to`: Optional observation date range.
-- `units`: Character. Raw FRED units code. Default `"lin"` (levels). See `fred_series()` for the codes. Growth rates use only the data of the same vintage.
-- `frequency`: Not available here, because FRED changes frequency one vintage at a time. Anything but `NULL` is an error. Use `fred_as_of()` or `fred_real_time_panel()` with `frequency`.
-- `aggregation`: Not used.
-- `cache`: Logical. Cache results locally for 24 hours (see the `cache` argument of `fred_series()`). Default `TRUE`.
-
-**Returns**
-
-A `fred_tbl` with columns `date`, `series_id`, `value`, `realtime_start` and `realtime_end`, sorted by date and then by when each value was published.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Every value published for each quarter since 2020
-  gdp_vint <- fred_all_vintages("GDP", from = "2020-01-01")
-})
-options(op)
-```
-
----
-
 ## `fred_as_of()`
 
-**Fetch a series as it appeared on a given vintage date**
+**Get a series as it stood on a past date**
 
-Returns the values that were available in FRED on `date`, before any subsequent revisions. This is the standard real-time data access pattern. Useful for backtesting forecasting models against the data that was actually available at the time, not the revised series we see today.
+Economic figures are revised after they are published. `fred_as_of()` gives the figures that were in FRED at the end of a given day: what a forecaster or a policymaker could see then.
 
 **Usage**
 
@@ -154,16 +62,17 @@ fred_as_of(
 
 **Arguments**
 
-- `series_id`: Character. One or more FRED series IDs.
-- `date`: Character or Date. The vintage date (`"YYYY-MM-DD"`).
-- `from, to`: Optional observation date range.
-- `units`: Character. Raw FRED units code. Default `"lin"` (levels). See `fred_series()` for the codes. Growth rates use only the data of the same vintage.
-- `frequency, aggregation`: Optional frequency aggregation arguments (see `fred_series()`).
-- `cache`: Logical. Cache results locally for 24 hours (see the `cache` argument of `fred_series()`). Default `TRUE`.
+- `series_id`: One or more FRED series IDs, such as `"GDP"` or `c("GDP", "UNRATE", "CPIAUCSL")`. Case does not matter; results use capitals, as FRED does.
+- `date`: The past date: a `Date` or a `"YYYY-MM-DD"` string.
+- `from, to`: Optional first and last date: a `Date` or a `"YYYY-MM-DD"` string.
+- `units`: FRED's code for a transformation, as in `fred_series()`. Default `"lin"`, for none. Growth rates use only the figures of that day.
+- `frequency`: A lower frequency to turn the series into: `"d"` (daily), `"w"` (weekly), `"bw"` (every two weeks), `"m"` (monthly), `"q"` (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the default, keeps the series' own. A higher frequency is an error.
+- `aggregation`: How to combine the values when `frequency` is given: `"avg"` (average, the default), `"sum"` or `"eop"` (the last value of the period).
+- `cache`: `TRUE` (the default) uses the copy on your computer if it is less than 24 hours old. `FALSE` downloads the data again and replaces that copy. See `clear_cache()`.
 
 **Returns**
 
-A `fred_tbl` with columns `date`, `series_id`, `value`, `realtime_start`, `realtime_end`. The last two both hold the vintage date.
+A data frame of class `fred_tbl` with the columns `date`, `series_id`, `value`, `realtime_start` and `realtime_end`. The last two both hold the date you asked for.
 
 **Example**
 
@@ -178,308 +87,11 @@ options(op)
 
 ---
 
-## `fred_browse()`
-
-**Browse the FRED category tree**
-
-Pretty-prints the FRED category tree. With no arguments, shows the eight top-level FRED categories from a built-in static reference (no API call). Pass a `category_id` to drill into its children, which asks the API each time. Use this to discover where series live before listing those in a category with `fred_category_series()`.
-
-**Usage**
-
-```r
-fred_browse(category_id = 0L, depth = 1L)
-```
-
-**Arguments**
-
-- `category_id`: Integer. Category to browse. Default `0` (root). The root's own children come from a static reference, with no API call.
-- `depth`: Integer. How many levels deep to print. Default `1` (only immediate children). Higher values need one API call for each category printed above the last level.
-
-**Returns**
-
-A `fred_tbl` of the immediate children, invisibly, whatever the `depth`.
-
-**Example**
-
-```r
-# Top-level categories (no API call)
-fred_browse()
-
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Drill into "National Accounts" (id 32992)
-  fred_browse(32992)
-})
-options(op)
-```
-
----
-
-## `fred_cache_info()`
-
-**Inspect the local fred cache**
-
-Returns information about the local cache: where it lives, how many files it contains, and how much disk space they take. Useful when debugging stale results or deciding whether to call `clear_cache()`.
-
-**Usage**
-
-```r
-fred_cache_info()
-```
-
-**Returns**
-
-A list with elements `dir`, `n_files`, `size_bytes`, `size_human`, and `files` (a data frame with `name`, `size_bytes`, and `modified` columns). Returns the same shape with zero counts if the cache directory does not yet exist.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = file.path(tempdir(), "fred"))
-fred_cache_info()
-options(op)
-```
-
----
-
-## `fred_catalogue()`
-
-**Browse a curated catalogue of popular FRED series**
-
-Returns a data frame of around 50 of the most widely used FRED series organised by economic category. The catalogue is curated and embedded in the package: no API call is made. Use it as a starting point for common workflows or as a quick reference when you cannot remember a series ID.
-
-**Usage**
-
-```r
-fred_catalogue(category = NULL, query = NULL)
-```
-
-**Arguments**
-
-- `category`: Character. Optional category filter. One of `"GDP & Output"`, `"Employment"`, `"Inflation"`, `"Interest Rates"`, `"Housing"`, `"Financial"`, `"Money & Credit"`, `"Trade & FX"`, `"Consumer"`, `"Government & Fiscal"`. Multiple categories may be passed.
-- `query`: Character. Optional free-text filter (e.g. `"unemployment"`, `"mortgage"`). Titles and units were copied from FRED on 26 December 2026. FRED changes them now and then, for instance when an index gets a new base year; `fred_info()` gives them as they are now.
-
-**Returns**
-
-A `fred_tbl` (a `data.frame` subclass) with columns `id`, `title`, `frequency` (`"D"`, `"W"`, `"M"`, `"Q"` or `"A"`), `units`, `seasonal_adjustment` (`"SA"` adjusted, `"SAAR"` adjusted and at an annual rate, `"NSA"` not adjusted), `category` and `description`.
-
-**Example**
-
-```r
-# Full catalogue
-fred_catalogue()
-
-# Inflation series only
-fred_catalogue(category = "Inflation")
-
-# Free-text search
-fred_catalogue(query = "mortgage")
-
-# Combined
-fred_catalogue(category = "Interest Rates", query = "treasury")
-```
-
----
-
-## `fred_category()`
-
-**Get a FRED category**
-
-Returns information about a single category. The FRED category tree starts at category 0 (the root) and branches into 8 top-level categories: Money, Banking & Finance; Population, Employment & Labor Markets; National Accounts; Production & Business Activity; Prices; International Data; U.S. Regional Data; and Academic Data.
-
-**Usage**
-
-```r
-fred_category(category_id = 0L)
-```
-
-**Arguments**
-
-- `category_id`: Integer. The category ID. Default `0` (root).
-
-**Returns**
-
-A data frame with one row: `id`, `name` and `parent_id`. The root is its own parent.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Root category
-  fred_category()
-
-  # National Accounts (category 32992)
-  fred_category(32992)
-})
-options(op)
-```
-
----
-
-## `fred_category_children()`
-
-**List child categories**
-
-Returns the child categories for a given parent category.
-
-**Usage**
-
-```r
-fred_category_children(category_id = 0L)
-```
-
-**Arguments**
-
-- `category_id`: Integer. The parent category ID. Default `0` (root).
-
-**Returns**
-
-A data frame of child categories: `id`, `name` and `parent_id`. It has no rows if the category has no children.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Top-level categories
-  fred_category_children()
-})
-options(op)
-```
-
----
-
-## `fred_category_series()`
-
-**List series in a category**
-
-Returns the series that sit directly in a category. Series in its child categories are not included; find those with `fred_category_children()`.
-
-**Usage**
-
-```r
-fred_category_series(category_id, limit = Inf)
-```
-
-**Arguments**
-
-- `category_id`: Integer. The category ID.
-- `limit`: Maximum number of results to return, in order of series ID. Default `Inf`: every series, however many pages FRED needs.
-
-**Returns**
-
-A data frame of series metadata, one row per series, with the columns of `fred_info()`.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Series on real GDP and its components (category 106)
-  fred_category_series(106, limit = 20)
-})
-options(op)
-```
-
----
-
-## `fred_cite_series()`
-
-**Generate a citation for a FRED series**
-
-Produces a citation string for a single FRED series in BibTeX, plain text, or `bibentry` form. Works offline by default, with the series title if the series is in `fred_catalogue()` and the series ID alone if not. An ID typed wrongly is then not noticed.
-
-**Usage**
-
-```r
-fred_cite_series(
-  series_id,
-  vintage_date = NULL,
-  format = c("bibtex", "text", "bibentry"),
-  fetch_metadata = FALSE,
-  accessed = Sys.Date()
-)
-```
-
-**Arguments**
-
-- `series_id`: Character. A single FRED series ID.
-- `vintage_date`: Optional character or Date. The vintage used. `NULL` (the default) cites the series as it stands on `accessed`.
-- `format`: Character. One of `"bibtex"` (default), `"text"`, or `"bibentry"` (an R `utils::bibentry` object).
-- `fetch_metadata`: Logical. If `TRUE`, look up the title and the source. Requires an API key. If FRED cannot be reached, the offline citation is given, with a warning. Default `FALSE`.
-- `accessed`: Character or Date. The day the data were downloaded. Default today.
-
-**Returns**
-
-A character string (`"bibtex"`, `"text"`) or a `bibentry` object.
-
-**Example**
-
-```r
-# BibTeX without an API call
-fred_cite_series("GDPC1")
-
-# Plain-text citation pinned to a vintage date
-fred_cite_series("UNRATE", vintage_date = "2024-06-01", format = "text")
-
-
-try({
-  # The official title and source (requires an API key)
-  fred_cite_series("GDPC1", fetch_metadata = TRUE)
-})
-```
-
----
-
-## `fred_event_window()`
-
-**Extract data windows around event dates**
-
-Given a `fred_tbl` (or any data frame with a `date` column) and a vector of event dates, returns one row per (event, observation) pair where the observation falls inside the requested window. Useful for event studies around FOMC decisions, recession peaks, or release dates.
-
-**Usage**
-
-```r
-fred_event_window(data, events, window = c(-30L, 90L))
-```
-
-**Arguments**
-
-- `data`: A `fred_tbl` or `data.frame` with a `date` column.
-- `events`: A character or Date vector of event dates.
-- `window`: Integer length-2. Days before (negative or zero) and after (positive or zero) each event date. Default `c(-30L, 90L)`.
-
-**Returns**
-
-A `fred_tbl` with the original columns plus `event_date` and `days_from_event`.
-
-**Example**
-
-```r
-# Synthetic example, works offline
-d <- seq(as.Date("2024-01-01"), as.Date("2024-12-31"), by = "month")
-df <- data.frame(date = d, value = seq_along(d))
-events <- as.Date(c("2024-03-15", "2024-09-15"))
-fred_event_window(df, events = events, window = c(-30L, 60L))
-
-
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Unemployment around the 2024 projection meetings (needs an API key)
-  ur <- fred_series("UNRATE", from = "2023-01-01")
-  sep <- fred_fomc_dates(year = 2024, sep_only = TRUE)
-  fred_event_window(ur, events = sep$date, window = c(-60L, 60L))
-})
-options(op)
-```
-
----
-
 ## `fred_first_release()`
 
-**Fetch the first-release ("real-time") version of a series**
+**Get the first figure published for each date**
 
-Returns the first value published for each observation date, with no subsequent revisions. Useful when you want a clean comparison between what policymakers saw at the time versus what the data look like after revisions.
+The first number ever published for each observation, before any revision, and the day it came out. Set it beside `fred_series()`, which gives today's figures, to see how much a series is revised.
 
 **Usage**
 
@@ -497,103 +109,34 @@ fred_first_release(
 
 **Arguments**
 
-- `series_id`: Character. One or more FRED series IDs.
-- `from, to`: Optional observation date range.
-- `units`: Character. Raw FRED units code. Default `"lin"` (levels). See `fred_series()` for the codes. Growth rates use only the data of the same vintage.
-- `frequency`: Not available here, because FRED changes frequency one vintage at a time. Anything but `NULL` is an error. Use `fred_as_of()` or `fred_real_time_panel()` with `frequency`.
-- `aggregation`: Not used.
-- `cache`: Logical. Cache results locally for 24 hours (see the `cache` argument of `fred_series()`). Default `TRUE`.
+- `series_id`: One or more FRED series IDs, such as `"GDP"` or `c("GDP", "UNRATE", "CPIAUCSL")`. Case does not matter; results use capitals, as FRED does.
+- `from, to`: Optional first and last date: a `Date` or a `"YYYY-MM-DD"` string.
+- `units`: FRED's code for a transformation, as in `fred_series()`. Default `"lin"`, for none. Growth rates use only the figures of that day.
+- `frequency, aggregation`: Not available here, because FRED cannot change the frequency of first figures. Anything but `NULL` for `frequency` is an error.
+- `cache`: `TRUE` (the default) uses the copy on your computer if it is less than 24 hours old. `FALSE` downloads the data again and replaces that copy. See `clear_cache()`.
 
 **Returns**
 
-A `fred_tbl` with columns `date`, `series_id`, `value`, `realtime_start` and `realtime_end`: the days on which that first value was published and last stood (`9999-12-31` if it still stands).
+A data frame of class `fred_tbl` with the columns `date`, `series_id`, `value`, `realtime_start` and `realtime_end`: the day the first figure came out, and the last day it stood (`9999-12-31` if it still does).
 
 **Example**
 
 ```r
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Initial-release GDP, never revised
-  gdp_first <- fred_first_release("GDP", from = "2018-01-01")
-
   # Real GDP growth as first announced, at an annual rate
-  growth_first <- fred_first_release("GDPC1", from = "2018-01-01",
-                                     units = "pca")
+  first <- fred_first_release("GDPC1", from = "2018-01-01", units = "pca")
 })
 options(op)
 ```
 
 ---
 
-## `fred_fomc_dates()`
-
-**FOMC scheduled meeting dates and decisions**
-
-Returns the dates of FOMC decisions from 2017 to 2027: the last day of each scheduled meeting, when the statement is released, and the two unscheduled rate cuts of 3 and 15 March 2020. Each row also has the meeting type and a flag for whether a Summary of Economic Projections (SEP) was, or is due to be, released. Useful as a left table for event-study windows around monetary-policy decisions.
-
-**Usage**
-
-```r
-fred_fomc_dates(from = NULL, to = NULL, year = NULL, sep_only = FALSE)
-```
-
-**Arguments**
-
-- `from`: Optional character or Date. Filter to meetings on or after this date.
-- `to`: Optional character or Date. Filter to meetings on or before this date.
-- `year`: Optional integer vector. Filter to specific calendar years. A year the table does not cover gives a warning.
-- `sep_only`: Logical. If `TRUE`, return only meetings that released an SEP (typically four per year). Default `FALSE`.
-
-**Returns**
-
-A `fred_tbl` with columns `date`, `type`, `sep`.
-
-**Example**
-
-```r
-# All meetings since 2017
-fred_fomc_dates()
-
-# 2022 hiking cycle
-fred_fomc_dates(year = 2022)
-
-# Meetings with projections only
-fred_fomc_dates(year = 2024, sep_only = TRUE)
-```
-
----
-
-## `fred_get_key()`
-
-**Get the current FRED API key**
-
-Returns the API key set via `fred_set_key()` or the `FRED_API_KEY` environment variable, in that order. Raises an error if no key is found. Typed on its own, it shows the key: take care where the output goes.
-
-**Usage**
-
-```r
-fred_get_key()
-```
-
-**Returns**
-
-Character. The API key.
-
-**Example**
-
-```r
-# Is there a key?
-has_key <- !inherits(try(fred_get_key(), silent = TRUE), "try-error")
-has_key
-```
-
----
-
 ## `fred_info()`
 
-**Get metadata for a FRED series**
+**Describe a FRED series**
 
-Returns descriptive information about a series, including its title, units, frequency, seasonal adjustment, and notes.
+Gives the title, units, frequency, dates and notes of a series.
 
 **Usage**
 
@@ -603,119 +146,29 @@ fred_info(series_id)
 
 **Arguments**
 
-- `series_id`: Character. A single FRED series ID.
+- `series_id`: A single FRED series ID.
 
 **Returns**
 
-A data frame with one row: `id`, `title`, `observation_start` and `observation_end` (dates), `frequency`, `units`, `seasonal_adjustment`, `last_updated` (a time, US Central), `popularity` (a number from 0 to 100), `notes` and others, named as in FRED's reply.
+A data frame with one row and the columns `id`, `realtime_start`, `realtime_end`, `title`, `observation_start`, `observation_end`, `frequency`, `frequency_short`, `units`, `units_short`, `seasonal_adjustment`, `seasonal_adjustment_short`, `last_updated` (a time, US Central), `popularity` (0 to 100) and `notes`, which is `NA` if FRED has none.
 
 **Example**
 
 ```r
-op <- options(fred.cache_dir = tempdir())
 try({
-  fred_info("GDP")
+  info <- fred_info("GDPC1")
+  info$title
+  info$units
 })
-options(op)
-```
-
----
-
-## `fred_interpolate()`
-
-**Fill missing values in a FRED series, or move it to a higher frequency**
-
-Fills `NA` values in the `value` column (long format) or in numeric columns (wide format). Two methods are supported: last-observation-carry-forward (`"locf"`) and linear interpolation between adjacent observed values (`"linear"`). With `by`, rows are first added for the periods in between, so a quarterly series becomes a monthly one.
-
-**Usage**
-
-```r
-fred_interpolate(data, method = c("locf", "linear"), by = NULL)
-```
-
-**Arguments**
-
-- `data`: A `fred_tbl` or `data.frame` with a `date` column.
-- `method`: Character. `"locf"` (default) carries the last observed value forward. `"linear"` does linear interpolation between adjacent non-`NA` values.
-- `by`: Character. Optional higher frequency to add rows for: `"day"`, `"week"` (Mondays), `"month"` or `"quarter"`. `NULL` (the default) fills only the rows already there.
-
-**Returns**
-
-A `fred_tbl` with interior `NA`s filled (see the boundary note above), sorted by series and date. In rows added by `by`, columns other than the date, the series, the vintage and the values are `NA`.
-
-**Example**
-
-```r
-# Synthetic example: fill interior NAs
-d <- seq(as.Date("2024-01-01"), by = "month", length.out = 6L)
-df <- data.frame(date = d, series_id = "X",
-                 value = c(NA, 2, NA, NA, 5, NA))
-fred_interpolate(df, method = "locf")
-fred_interpolate(df, method = "linear")
-
-# Quarterly to monthly
-q <- data.frame(date = as.Date(c("2024-01-01", "2024-04-01")),
-                series_id = "Q", value = c(100, 109))
-fred_interpolate(q, method = "linear", by = "month")
-
-
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Needs an API key
-  gdp <- fred_series("GDPC1", from = "2020-01-01")
-  gdp_monthly <- fred_interpolate(gdp, method = "linear", by = "month")
-})
-options(op)
-```
-
----
-
-## `fred_manifest()`
-
-**Snapshot a session's FRED downloads as a YAML manifest**
-
-Produces a YAML manifest describing one or more `fred_tbl` objects, with query metadata, dimensions, date ranges, and an MD5 hash of each object. Intended to be saved alongside paper code for reproducibility checks: if the manifest still hashes to the same values, the data underlying the analysis has not changed.
-
-**Usage**
-
-```r
-fred_manifest(..., file = NULL)
-```
-
-**Arguments**
-
-- `...`: `fred_tbl` objects (positional or named) or a single list of `fred_tbl` objects.
-- `file`: Optional path to write the YAML manifest. If `NULL` (default), the manifest is returned as a `fred_manifest` object (printable).
-
-**Returns**
-
-A `fred_manifest` object (a character string with an attached print method). If `file` is supplied, written to disk and returned invisibly.
-
-**Example**
-
-```r
-x <- data.frame(date = as.Date("2024-01-01") + 0:2, value = c(1.5, 2, NA))
-fred_manifest(x = x)
-
-
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Needs an API key
-  gdp <- fred_series("GDPC1", from = "2020-01-01")
-  un  <- fred_series("UNRATE", from = "2020-01-01")
-  fred_manifest(gdp = gdp, unrate = un)
-  fred_manifest(gdp = gdp, file = file.path(tempdir(), "manifest.yml"))
-})
-options(op)
 ```
 
 ---
 
 ## `fred_md()`
 
-**FRED-MD monthly database for macroeconomic research**
+**FRED-MD: about 125 monthly US series in one table**
 
-Download FRED-MD, the monthly panel of about 125 US macroeconomic series maintained by Michael McCracken at the Federal Reserve Bank of St. Louis. It is the standard dataset for factor models, diffusion-index forecasting and machine-learning forecasts of US macro aggregates. No API key is needed: the files come from the St. Louis Fed website, not the FRED API. `fred_qd()` gives the quarterly companion, FRED-QD.
+FRED-MD is a table of about 125 monthly US series, from industrial production to share prices, chosen by Michael McCracken and Serena Ng for research on the whole economy and kept up to date by the St. Louis Fed. `fred_qd()` gives FRED-QD, the quarterly one. Neither needs an API key.
 
 **Usage**
 
@@ -730,27 +183,27 @@ fred_md(
 
 **Arguments**
 
-- `vintage`: The vintage to download: a `"YYYY-MM"` string or a `Date` (only its year and month are used). `NULL`, the default, downloads the latest vintage.
-- `transform`: Logical. If `TRUE`, apply each series' transformation code (see Details). Default `FALSE` returns the series as published.
-- `format`: Character. `"wide"` (the default) returns one row per date with one column per series. `"long"` returns one row per (date, series_id).
-- `cache`: Logical. If `TRUE` (the default), a vintage once downloaded is kept and reused, and the list of available vintages is refreshed after 24 hours (see `options(fred.cache_ttl = )`). Set to `FALSE` to download everything again.
+- `vintage`: The vintage to download: a `"YYYY-MM"` string or a `Date`, of which only the year and month count. `NULL`, the default, is the latest.
+- `transform`: `TRUE` applies the codes. `FALSE`, the default, gives the series as published.
+- `format`: `"wide"` (the default) gives a row for each date and a column for each series. `"long"` gives a row for each date and series.
+- `cache`: `TRUE` (the default) keeps each vintage once it is downloaded, and looks for a new one once a day. `FALSE` downloads again and replaces the saved copy. See `clear_cache()`.
 
 **Returns**
 
-A `fred_tbl`. In wide format, columns are `date` plus one numeric column per series, named as in the source file. In long format, columns are `date`, `series_id` and `value`. The transformation codes are in `attr(x, "fred_query")$tcode`, a named integer vector.
+A data frame of class `fred_tbl`. Wide: `date` and a numeric column for each series, named as in the source file. Long: `date`, `series_id` and `value`. The codes are in `attr(x, "fred_query")$tcode`, a named integer vector, and the vintage is in `attr(x, "fred_query")$vintage`.
 
 **Example**
 
 ```r
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Latest vintage, as published
+  # The latest vintage, as published
   md <- fred_md()
 
-  # Stationary panel, ready for a factor model
+  # Changed by the codes, ready for a factor model
   x <- fred_md(transform = TRUE)
 
-  # Transformation codes
+  # The codes
   head(attr(md, "fred_query")$tcode)
 })
 options(op)
@@ -760,9 +213,9 @@ options(op)
 
 ## `fred_qd()`
 
-**FRED-QD quarterly database for macroeconomic research**
+**FRED-QD: about 245 quarterly US series in one table**
 
-Download FRED-QD, the quarterly companion to `fred_md()`: about 245 US macroeconomic series, with vintages back to May 2018. It works as `fred_md()` does, including vintages, transformation codes and caching, and needs no API key.
+FRED-QD is the quarterly companion of `fred_md()`, with vintages back to May 2018. It works the same way: see there for vintages and codes. It needs no API key.
 
 **Usage**
 
@@ -777,75 +230,22 @@ fred_qd(
 
 **Arguments**
 
-- `vintage`: The vintage to download: a `"YYYY-MM"` string or a `Date` (only its year and month are used). `NULL`, the default, downloads the latest vintage.
-- `transform`: Logical. If `TRUE`, apply each series' transformation code (see Details). Default `FALSE` returns the series as published.
-- `format`: Character. `"wide"` (the default) returns one row per date with one column per series. `"long"` returns one row per (date, series_id).
-- `cache`: Logical. If `TRUE` (the default), a vintage once downloaded is kept and reused, and the list of available vintages is refreshed after 24 hours (see `options(fred.cache_ttl = )`). Set to `FALSE` to download everything again.
+- `vintage`: The vintage to download: a `"YYYY-MM"` string or a `Date`, of which only the year and month count. `NULL`, the default, is the latest.
+- `transform`: `TRUE` applies the codes. `FALSE`, the default, gives the series as published.
+- `format`: `"wide"` (the default) gives a row for each date and a column for each series. `"long"` gives a row for each date and series.
+- `cache`: `TRUE` (the default) keeps each vintage once it is downloaded, and looks for a new one once a day. `FALSE` downloads again and replaces the saved copy. See `clear_cache()`.
 
 **Returns**
 
-A `fred_tbl`, as for `fred_md()`. The transformation codes are in `attr(x, "fred_query")$tcode`, and `attr(x, "fred_query")$factors` flags the series McCracken and Ng use to estimate factors.
+As for `fred_md()`. `attr(x, "fred_query")$factors` is 1 for the series that McCracken and Ng use to estimate factors, and 0 for the rest.
 
 **Example**
 
 ```r
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Latest vintage, long format
   qd <- fred_qd(format = "long")
-
-  # Stationary panel
   x <- fred_qd(transform = TRUE)
-})
-options(op)
-```
-
----
-
-## `fred_real_time_panel()`
-
-**Fetch a real-time panel of a series across selected vintages**
-
-Returns the series as it stood on each of a chosen set of dates: the same as calling `fred_as_of()` once for each date and stacking the results. Instead of asking for every revision (potentially huge), you ask for only the snapshots you care about, e.g. quarterly vintages aligned to GDP release dates.
-
-**Usage**
-
-```r
-fred_real_time_panel(
-  series_id,
-  vintages,
-  from = NULL,
-  to = NULL,
-  units = "lin",
-  frequency = NULL,
-  aggregation = "avg",
-  cache = TRUE
-)
-```
-
-**Arguments**
-
-- `series_id`: Character. One or more FRED series IDs.
-- `vintages`: Character or Date vector. Vintage dates to fetch. They need not be release dates.
-- `from, to`: Optional observation date range.
-- `units`: Character. Raw FRED units code. Default `"lin"`.
-- `frequency, aggregation`: Optional frequency aggregation arguments (see `fred_series()`). With `frequency`, FRED is asked once for each vintage.
-- `cache`: Logical. Cache results locally for 24 hours (see the `cache` argument of `fred_series()`). Default `TRUE`.
-
-**Returns**
-
-A `fred_tbl` with columns `date`, `series_id`, `value`, `vintage_date`, `realtime_start` and `realtime_end`. `vintage_date` says which snapshot a row belongs to; the last two repeat it, as in `fred_as_of()`.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  # GDP as published at three quarterly snapshots
-  gdp_panel <- fred_real_time_panel(
-    "GDP",
-    vintages = c("2023-04-30", "2023-07-31", "2023-10-31")
-  )
 })
 options(op)
 ```
@@ -854,9 +254,9 @@ options(op)
 
 ## `fred_recession_dates()`
 
-**NBER US business-cycle reference dates**
+**Dates of US recessions**
 
-Returns the NBER Business Cycle Dating Committee's reference dates for US business-cycle peaks and troughs since 1857. With `flag = NULL` (default), returns one row per recession (peak, trough, duration). Pass a vector of observation dates as `flag` to get back a data frame indicating whether each observation falls within a recession.
+The start and end of every US recession since 1857, as dated by the National Bureau of Economic Research (NBER). With `flag`, says for each of your own dates whether it was in a recession. Needs no key and no internet.
 
 **Usage**
 
@@ -866,68 +266,30 @@ fred_recession_dates(from = NULL, to = NULL, flag = NULL)
 
 **Arguments**
 
-- `from`: Optional character or Date. Filter to recessions whose peak is on or after this date.
-- `to`: Optional character or Date. Filter to recessions whose trough is on or before this date.
-- `flag`: Optional vector of dates. If supplied, returns a data frame `data.frame(date, in_recession)` indicating whether each date falls within an NBER recession. Useful as a regression covariate or for plotting. The latest dates may change: the NBER announces a peak or trough months after it happens.
+- `from, to`: Optional dates: keep recessions with a peak on or after `from` and a trough on or before `to`. A `Date` or a `"YYYY-MM-DD"` string.
+- `flag`: Optional vector of dates to look up. Cannot be used with `from` or `to`.
 
 **Returns**
 
-A `fred_tbl`. Default columns: `peak`, `trough`, `duration_months`. With `flag`: `date`, `in_recession`.
+A data frame of class `fred_tbl`. Without `flag`, a row for each recession: `peak` and `trough` (months, given by their first day) and `duration_months`, counted from peak to trough as the NBER does. With `flag`, a row for each of your dates: `date` and `in_recession` (`TRUE` or `FALSE`). A missing date gives `NA`, and so does one before December 1854, where the NBER's dates begin, with a warning.
 
 **Example**
 
 ```r
-# All recessions since 1857
-fred_recession_dates()
-
-# Modern era only
 fred_recession_dates(from = "1948-01-01")
 
-# Flag a vector of dates
-fred_recession_dates(flag = seq(as.Date("2007-01-01"), as.Date("2010-12-01"),
-                                by = "month"))
-```
-
----
-
-## `fred_related_tags()`
-
-**Find tags related to a given tag**
-
-Returns the tags found on the series that carry the tag, or all of the tags, that you name.
-
-**Usage**
-
-```r
-fred_related_tags(tag_names, limit = Inf)
-```
-
-**Arguments**
-
-- `tag_names`: Character. One or more tag names, as a vector or separated by semicolons (e.g. `"gdp"`, `c("usa", "quarterly")`, `"usa;quarterly"`).
-- `limit`: Maximum number of results, those with the most series first. Default `Inf`: every related tag.
-
-**Returns**
-
-A data frame of tags, as from `fred_tags()`. `series_count` counts the series that carry both that tag and the ones you named.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  fred_related_tags("gdp")
-})
-options(op)
+# Was the US in recession in each month of 2020?
+fred_recession_dates(flag = seq(as.Date("2020-01-01"), by = "month",
+                                length.out = 12))
 ```
 
 ---
 
 ## `fred_release_dates()`
 
-**Get release dates**
+**List the dates on which a release came out**
 
-Returns the past dates on which data for a release were published. Useful for understanding the data calendar and when revisions occurred. Dates still to come are not included.
+FRED groups series into releases: Gross Domestic Product is number 53, and the Consumer Price Index number 10. This gives the days on which each was published. Dates still to come are not included.
 
 **Usage**
 
@@ -937,91 +299,28 @@ fred_release_dates(release_id)
 
 **Arguments**
 
-- `release_id`: Integer. The release ID, as in `fred_releases()`.
+- `release_id`: The number of a release, such as `53`.
 
 **Returns**
 
-A data frame with columns `release_id` and `date` (a `Date`), earliest first.
+A data frame of class `fred_tbl` with the columns `release_id` (integer) and `date` (`Date`), earliest first.
 
 **Example**
 
 ```r
-op <- options(fred.cache_dir = tempdir())
 try({
-  fred_release_dates(53)
+  # When GDP came out
+  tail(fred_release_dates(53))
 })
-options(op)
-```
-
----
-
-## `fred_release_series()`
-
-**List series in a release**
-
-Returns the series belonging to a given release. Some releases have thousands: Gross Domestic Product (53) has more than 12,000.
-
-**Usage**
-
-```r
-fred_release_series(release_id, limit = Inf)
-```
-
-**Arguments**
-
-- `release_id`: Integer. The release ID, as in `fred_releases()`.
-- `limit`: Maximum number of results to return, in order of series ID. Default `Inf`: every series, however many pages FRED needs.
-
-**Returns**
-
-A data frame of series metadata, one row per series, with the columns of `fred_info()`.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  # G.19 Consumer Credit release
-  fred_release_series(14)
-})
-options(op)
-```
-
----
-
-## `fred_releases()`
-
-**List all FRED releases**
-
-Returns all data releases available on FRED. A release is a collection of related series published together (e.g. "Employment Situation", "GDP").
-
-**Usage**
-
-```r
-fred_releases()
-```
-
-**Returns**
-
-A data frame of releases with columns including `id`, `name`, `press_release`, and `link`.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  fred_releases()
-})
-options(op)
 ```
 
 ---
 
 ## `fred_request()`
 
-**Make a raw request to the FRED API**
+**Ask FRED for anything else**
 
-Low-level function that sends a request to any FRED API endpoint and returns the parsed JSON as a list. Most users should use the higher-level functions such as `fred_series()` or `fred_search()`.
+FRED's service has about 30 endpoints: addresses that each answer one kind of question. The other functions in this package cover the ones most people need. `fred_request()` reaches all of them, among them FRED's tags, categories, releases and sources. It returns FRED's reply as a list.
 
 **Usage**
 
@@ -1031,30 +330,38 @@ fred_request(endpoint, ...)
 
 **Arguments**
 
-- `endpoint`: Character. The API endpoint path (e.g. `"series/observations"`).
-- `...`: Named parameters passed as query string arguments to the API. Dates may be `Date` objects. `NULL` parameters are left out.
+- `endpoint`: The endpoint, such as `"series/observations"`: what follows https://api.stlouisfed.org/fred/ in FRED's documentation.
+- `...`: Parameters by name, each a single value, such as `series_id = "GDP"`. Several tags go in one string, separated by semicolons: `tag_names = "usa;quarterly"`. Dates can be `Date` values. `NULL` leaves a parameter out. The key is added for you.
 
 **Returns**
 
-A list parsed from the JSON response.
+FRED's reply, as a list. Nothing is saved in the cache.
 
 **Example**
 
 ```r
-op <- options(fred.cache_dir = tempdir())
 try({
-  fred_request("series", series_id = "GDP")
+  # The release that GDP belongs to
+  fred_request("series/release", series_id = "GDP")$releases[[1]]$name
+
+  # Tags about inflation, as a data frame
+  tags <- fred_request("tags", search_text = "inflation")$tags
+  data.frame(name = sapply(tags, `[[`, "name"),
+             series = sapply(tags, `[[`, "series_count"))
+
+  # The top of the category tree
+  top <- fred_request("category/children", category_id = 0)$categories
+  data.frame(id = sapply(top, `[[`, "id"), name = sapply(top, `[[`, "name"))
 })
-options(op)
 ```
 
 ---
 
 ## `fred_search()`
 
-**Search for FRED series**
+**Search FRED for a series**
 
-Searches the FRED database by keywords or series ID substring. Returns matching series with their metadata, ordered by relevance.
+Looks for words in the titles, units, frequencies, tags and notes of FRED's series, and returns a table of the matches. The IDs in its `id` column are what `fred_series()` wants.
 
 **Usage**
 
@@ -1072,43 +379,40 @@ fred_search(
 
 **Arguments**
 
-- `query`: Character. Search terms (e.g. `"GDP"`, `"unemployment rate"`).
-- `type`: Character. Either `"full_text"` (default) for keyword search or `"series_id"` for series ID substring matching (supports `*` wildcards).
-- `limit`: Maximum number of results to return. Default 100. `Inf` for every match, which can be tens of thousands. A message says when there are more matches than were returned.
-- `order_by`: Character. How to order results. One of `"search_rank"` (default), `"series_id"`, `"title"`, `"units"`, `"frequency"`, `"seasonal_adjustment"`, `"last_updated"`, `"popularity"`, `"group_popularity"`.
-- `filter_variable`: Character. Optional variable to filter by. One of `"frequency"`, `"units"`, or `"seasonal_adjustment"`.
-- `filter_value`: Character. The value to filter on (e.g. `"Monthly"`, `"Quarterly"`). Required if `filter_variable` is specified.
-- `tag_names`: Character. Optional tag names: only series that carry all of them are returned. A vector, or one string separated by semicolons (e.g. `"gdp"`, `c("usa", "quarterly")`, `"usa;quarterly"`).
+- `query`: Words to look for, such as `"unemployment rate"`.
+- `type`: `"full_text"` (the default) searches for words. `"series_id"` searches the IDs, and takes `*` for any characters: `"GDP*"`.
+- `limit`: Most matches to return. Default 100. `Inf` for as many as FRED gives.
+- `order_by`: `"search_rank"` (best match first, the default) or `"popularity"` (most popular first). Or `"series_id"`, `"title"`, `"units"`, `"frequency"`, `"seasonal_adjustment"`, `"last_updated"` or `"group_popularity"`, which start from the lowest: `"last_updated"` puts the longest untouched first.
+- `filter_variable, filter_value`: Keep only series of one kind. `filter_variable` is `"frequency"`, `"units"` or `"seasonal_adjustment"`, and `filter_value` its value as FRED writes it, capitals included: `"Monthly"`, `"Percent"`, `"Seasonally Adjusted"`.
+- `tag_names`: Keep only series that carry all of these tags, such as `c("usa", "quarterly")`. A tag that FRED does not have is an error.
 
 **Returns**
 
-A data frame of matching series with columns including `id`, `title`, `frequency`, `units`, `seasonal_adjustment`, `last_updated` (a time, US Central), `popularity` (a number from 0 to 100), and `notes`. No rows if nothing matches.
+A data frame of class `fred_tbl`, one row for each match, with the columns of `fred_info()` and `group_popularity`. No rows if nothing matches.
 
 **Example**
 
 ```r
-op <- options(fred.cache_dir = tempdir())
 try({
-  # Keyword search
-  fred_search("unemployment rate")
+  found <- fred_search("consumer price index", order_by = "popularity")
+  head(found[, c("id", "title", "frequency")])
 
-  # Filter to monthly series only
-  fred_search("consumer price index", filter_variable = "frequency",
-              filter_value = "Monthly")
+  # Monthly series only
+  fred_search("house prices", filter_variable = "frequency",
+              filter_value = "Monthly", limit = 10)
 
-  # Search by series ID pattern
-  fred_search("GDP*", type = "series_id")
+  # IDs that start with GDPC
+  fred_search("GDPC*", type = "series_id")
 })
-options(op)
 ```
 
 ---
 
 ## `fred_series()`
 
-**Fetch observations for one or more FRED series**
+**Download one or more FRED series**
 
-The main function in the package. Downloads time series observations from FRED and returns a tidy data frame. Multiple series can be fetched in a single call, in either long or wide format.
+The main function in the package. Give it series IDs and it returns a data frame with a row for each date.
 
 **Usage**
 
@@ -1128,38 +432,33 @@ fred_series(
 
 **Arguments**
 
-- `series_id`: Character. One or more FRED series IDs (e.g. `"GDP"`, `c("GDP", "UNRATE", "CPIAUCSL")`). Case does not matter; results use capitals, as FRED does.
-- `from`: Optional start date. Character (`"YYYY-MM-DD"`) or Date.
-- `to`: Optional end date. Character (`"YYYY-MM-DD"`) or Date.
-- `units`: Character. Raw FRED units code. Default `"lin"` (levels). Mutually exclusive with `transform`.
-- `transform`: Character. Readable transformation name. See Details.
-- `frequency`: Character. Frequency aggregation. One of `"d"` (daily), `"w"` (weekly), `"bw"` (biweekly), `"m"` (monthly), `"q"` (quarterly), `"sa"` (semiannual), `"a"` (annual), or `NULL` (native frequency, the default). It must not be finer than the series' own frequency.
-- `aggregation`: Character. Aggregation method when `frequency` is specified. One of `"avg"` (default), `"sum"`, or `"eop"` (end of period).
-- `format`: Character. `"long"` (default) returns one row per (series_id, date). `"wide"` returns one row per date with one column per series, and `NA` where a series has no value for that date. Series of different frequencies are not aligned: a quarterly series has a value only in the first month of each quarter.
-- `cache`: Logical. If `TRUE` (the default), results are cached locally and returned from the cache on subsequent calls for 24 hours, after which they are downloaded again (set `options(fred.cache_ttl = )` to a number of hours to change this). Set to `FALSE` to force a fresh download from the API.
+- `series_id`: One or more FRED series IDs, such as `"GDP"` or `c("GDP", "UNRATE", "CPIAUCSL")`. Case does not matter; results use capitals, as FRED does.
+- `from, to`: Optional first and last date: a `Date` or a `"YYYY-MM-DD"` string.
+- `units`: FRED's code for a transformation. Default `"lin"`, for none.
+- `transform`: A readable name for a transformation: see Details.
+- `frequency`: A lower frequency to turn the series into: `"d"` (daily), `"w"` (weekly), `"bw"` (every two weeks), `"m"` (monthly), `"q"` (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the default, keeps the series' own. A higher frequency is an error.
+- `aggregation`: How to combine the values when `frequency` is given: `"avg"` (average, the default), `"sum"` or `"eop"` (the last value of the period).
+- `format`: `"long"` (the default) gives a row for each series and date. `"wide"` gives a row for each date and a column for each series, with `NA` where a series has no value. A quarterly series beside a monthly one has a value only in the first month of each quarter.
+- `cache`: `TRUE` (the default) uses the copy on your computer if it is less than 24 hours old. `FALSE` downloads the data again and replaces that copy. See `clear_cache()`.
 
 **Returns**
 
-A `fred_tbl` (a `data.frame` subclass that prints with a one-line provenance header). In long format, columns are `date`, `series_id`, `value`. In wide format, columns are `date` plus one numeric column per series. Values FRED marks as missing are `NA`.
+A data frame of class `fred_tbl`, which prints with a line on top that says what it holds. Long: `date` (`Date`), `series_id` and `value`. Wide: `date` and a numeric column for each series. A value that FRED marks as missing is `NA`. FRED dates a period by its first day, so `2026-07-01` is the third quarter of 2026 in a quarterly series.
 
 **Example**
 
 ```r
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Single series
   gdp <- fred_series("GDP")
 
-  # Multiple series, long format
-  macro <- fred_series(c("GDP", "UNRATE", "CPIAUCSL"))
+  # Several series, a column for each
+  macro <- fred_series(c("GDP", "UNRATE"), format = "wide")
 
-  # Multiple series, wide format
-  macro_w <- fred_series(c("GDP", "UNRATE"), format = "wide")
-
-  # Readable transformation: year-on-year percent change
+  # Percent change on a year earlier
   gdp_growth <- fred_series("GDP", transform = "yoy_pct")
 
-  # Aggregate daily to monthly
+  # The monthly average of a daily series
   rates <- fred_series("DGS10", frequency = "m")
 })
 options(op)
@@ -1171,7 +470,7 @@ options(op)
 
 **Set the FRED API key**
 
-Sets the API key used to authenticate requests to the FRED API. The key lasts for the current R session only; it is not written to disk. To keep it for later sessions, put `FRED_API_KEY=your_key_here` in your `.Renviron` file instead (`file.edit("~/.Renviron")` opens it) and restart R.
+FRED needs a free key. Get one at https://fredaccount.stlouisfed.org/apikeys.
 
 **Usage**
 
@@ -1181,205 +480,25 @@ fred_set_key(key)
 
 **Arguments**
 
-- `key`: Character. A 32-character FRED API key.
+- `key`: Your key: 32 letters and digits, as a character string.
 
 **Returns**
 
-Invisible `NULL`.
+`NULL`, invisibly.
 
 **Example**
 
 ```r
-fred_set_key("your_api_key_here")
-```
-
----
-
-## `fred_source_releases()`
-
-**List releases from a source**
-
-Returns all releases published by a given data source.
-
-**Usage**
-
-```r
-fred_source_releases(source_id)
-```
-
-**Arguments**
-
-- `source_id`: Integer. The source ID, as in `fred_sources()`.
-
-**Returns**
-
-A data frame of releases.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Bureau of Labor Statistics
-  fred_source_releases(22)
-})
-options(op)
-```
-
----
-
-## `fred_sources()`
-
-**List all FRED data sources**
-
-Returns all data sources that contribute series to FRED. Sources include the Bureau of Labor Statistics, Bureau of Economic Analysis, Federal Reserve Board, U.S. Census Bureau, and over 100 others.
-
-**Usage**
-
-```r
-fred_sources()
-```
-
-**Returns**
-
-A data frame of sources with columns including `id`, `name`, and `link`.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  fred_sources()
-})
-options(op)
-```
-
----
-
-## `fred_tags()`
-
-**List or search FRED tags**
-
-Returns FRED tags, optionally filtered by a search query. Tags are keywords used to categorise series (e.g. "gdp", "monthly", "usa", "seasonally adjusted").
-
-**Usage**
-
-```r
-fred_tags(query = NULL, limit = Inf)
-```
-
-**Arguments**
-
-- `query`: Character. Optional search string to filter tags.
-- `limit`: Maximum number of results, those with the most series first. Default `Inf`: every tag FRED sends, or every match for `query`.
-
-**Returns**
-
-A data frame of tags with columns including `name`, `group_id`, `notes`, `popularity`, and `series_count`, with the largest `series_count` first.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  fred_tags("inflation")
-
-  # The 20 tags with the most series
-  fred_tags(limit = 20)
-})
-options(op)
-```
-
----
-
-## `fred_updates()`
-
-**List recently updated FRED series**
-
-Returns the series that FRED updated or revised most recently, latest first.
-
-**Usage**
-
-```r
-fred_updates(limit = 100L)
-```
-
-**Arguments**
-
-- `limit`: Maximum number of results. Default 100, maximum 1000. FRED's list changes as it is read, so more than one page would repeat some series and miss others.
-
-**Returns**
-
-A data frame of series metadata, with the columns of `fred_info()`. `last_updated` is a time, US Central.
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  fred_updates()
-})
-options(op)
-```
-
----
-
-## `fred_vintage_revisions()`
-
-**Summarise revision behaviour for a FRED series**
-
-For each observation date, summarises how the value has been revised: how many values have been published, the first and the current one, the total revision (current minus first), the mean and standard deviation of the changes, and how long the revising went on. Useful for choosing series for real-time analysis (low-revision series are more reliable for nowcasting).
-
-**Usage**
-
-```r
-fred_vintage_revisions(
-  series_id,
-  from = NULL,
-  to = NULL,
-  cache = TRUE,
-  units = "lin"
-)
-```
-
-**Arguments**
-
-- `series_id`: Character. A single FRED series ID.
-- `from, to`: Optional observation date range.
-- `cache`: Logical. Cache the underlying vintage download for 24 hours (see the `cache` argument of `fred_series()`). Default `TRUE`.
-- `units`: Character. Raw FRED units code. Default `"lin"` (levels). See Details for when to use another.
-
-**Returns**
-
-A `fred_tbl` with one row per observation date and columns
-
-- `series_id, date`: the observation
-- `n_vintages`: how many different values were published, one after another; a release that left the value as it was does not count
-- `first_value, final_value`: the first value published and the current one
-- `revision_total`: current minus first
-- `revision_total_pct`: the same as a percentage of the size of the first value; `NA` if that is zero. It means little for a series that is itself a rate
-- `revision_mean, revision_sd`: mean and standard deviation of the changes from one value to the next; `NA` with too few changes
-- `days_to_final`: days from the first publication to the current value's
-
-**Example**
-
-```r
-op <- options(fred.cache_dir = tempdir())
-try({
-  # Revisions to real GDP growth, in percentage points at an annual rate
-  rev <- fred_vintage_revisions("GDPC1", from = "2018-01-01", units = "pca")
-  summary(abs(rev$revision_total))
-})
-options(op)
+fred_set_key("your_key_here")
 ```
 
 ---
 
 ## `fred_vintages()`
 
-**Get vintage dates for a FRED series**
+**List the dates on which a series changed**
 
-Returns the dates on which FRED received new or revised data for a series: the dates `fred_as_of()` can tell apart. The first is the start of FRED's archive for the series, which is often long after the series itself began.
+Each date is a day on which FRED received new or revised figures for the series. Between two of them, `fred_as_of()` gives the same answer.
 
 **Usage**
 
@@ -1389,20 +508,18 @@ fred_vintages(series_id)
 
 **Arguments**
 
-- `series_id`: Character. A single FRED series ID.
+- `series_id`: A single FRED series ID.
 
 **Returns**
 
-A data frame with columns `series_id` and `vintage_date`.
+A data frame with the columns `series_id` and `vintage_date` (`Date`), earliest first.
 
 **Example**
 
 ```r
-op <- options(fred.cache_dir = tempdir())
 try({
-  fred_vintages("GDP")
+  tail(fred_vintages("GDP"))
 })
-options(op)
 ```
 
 ---

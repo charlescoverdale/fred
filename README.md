@@ -1,170 +1,355 @@
+
 <!-- README.md is made from README.Rmd by vignettes/precompute.R. Edit README.Rmd. -->
 
-
-
 # fred
-[![CRAN status](https://www.r-pkg.org/badges/version/fred)](https://CRAN.R-project.org/package=fred) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/fred)](https://CRAN.R-project.org/package=fred) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/fred)](https://CRAN.R-project.org/package=fred) [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-**fred** brings US economic data from [FRED](https://fred.stlouisfed.org/), the St. Louis Fed's database of about 850,000 series from 128 sources, into R as tidy data frames. It also does three things most FRED wrappers don't: it returns any series as it stood on a past date, it downloads the FRED-MD and FRED-QD research databases, and it writes the citations and data manifests a paper needs.
+<!-- badges: start -->
 
-```r
-install.packages("fred")
-```
+[![CRAN
+status](https://www.r-pkg.org/badges/version/fred)](https://CRAN.R-project.org/package=fred)
+[![CRAN
+downloads](https://cranlogs.r-pkg.org/badges/fred)](https://CRAN.R-project.org/package=fred)
+[![Total
+Downloads](https://cranlogs.r-pkg.org/badges/grand-total/fred)](https://CRAN.R-project.org/package=fred)
+[![R-CMD-check](https://github.com/charlescoverdale/fred/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/fred/actions/workflows/R-CMD-check.yaml)
+[![License:
+MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+<!-- badges: end -->
 
-<img src="https://charlescoverdale.github.io/fred/articles/figures/economy-curve-chart-1.png" alt="Heat map of the daily spread between the 10-year and 2-year US Treasury yields from 1976 to 2026, with NBER recessions outlined. Inversions, in red, come before every recession." width="100%" />
+Download US economic data into R from FRED, the database of the Federal
+Reserve Bank of St. Louis, as it is today or as it stood on a past date.
 
-*Every inversion of the Treasury yield curve since 1976, made with fred. From [The US economy in five charts](https://charlescoverdale.github.io/fred/articles/economy.html).*
+## The past keeps changing
 
-## Quick start
+On 30 January 2009 the US government said how the economy had done in
+the worst months of the financial crisis: it had shrunk at an annual
+rate of 3.8%. Less than three weeks later a rescue plan costed at [USD
+787 billion](https://www.cbo.gov/publication/49958) became law. Today
+the figure for the same three months is 8.5%.
 
-FRED needs a free API key. Request one at [fredaccount.stlouisfed.org/apikeys](https://fredaccount.stlouisfed.org/apikeys), add this line to your `~/.Renviron` file (open it with `file.edit("~/.Renviron")`), and restart R:
+Nobody made a mistake. The first figure for a quarter is an estimate,
+and it is revised for years as tax records, surveys and new methods come
+in. But it means that a chart drawn from today’s data shows something
+that nobody could see at the time. Test a forecast on it, or judge a
+decision by it, and you are cheating a little.
 
-```
-FRED_API_KEY=your_key_here
-```
+[FRED](https://fred.stlouisfed.org/) solves this. It holds hundreds of
+thousands of series, and an archive called
+[ALFRED](https://alfred.stlouisfed.org/) keeps the old versions of many
+of them. The data are free. Getting at them takes some care:
 
-To try it without editing files, run `fred_set_key("your_key_here")` instead; it lasts for the session.
+- **Every series has a code.** Unemployment is `UNRATE`. The price index
+  that the Fed’s inflation target is set in is `PCEPI`
+- **Numbers arrive as text,** with a full stop where a value is missing
+- **The archive has its own rules,** such as how many versions a request
+  may cover
+- **Two well-known research databases, FRED-MD and FRED-QD,** are not in
+  the service at all. They are files on another website, with past years
+  in large zip archives
 
-```r
-library(fred)
+`fred` handles this and gives you a data frame.
 
-# GDP, unemployment and CPI in one tidy data frame
-macro <- fred_series(c("GDP", "UNRATE", "CPIAUCSL"))
+## How is this different from what already exists?
 
-# Year-on-year inflation, computed by FRED
-cpi <- fred_series("CPIAUCSL", transform = "yoy_pct", from = "2020-01-01")
-
-# Daily 10-year Treasury yield, averaged to monthly
-yields <- fred_series("DGS10", frequency = "m")
-
-# One column per series, plotted with NBER recessions shaded
-labour <- fred_series(c("UNRATE", "CIVPART"), from = "2000-01-01",
-                      format = "wide")
-plot(labour)
-```
-
-Results are cached for 24 hours, so re-running a script or re-knitting a report does not download the data again.
-
-## The data as it was: vintages
-
-Economic data gets revised, sometimes by a lot. US GDP growth in the last quarter of 2008 was first published as -3.8% at an annual rate; today's figure is -8.5%. To backtest a forecast or judge a past decision, you need the data as it stood at the time. FRED's archive, ALFRED, keeps every vintage, and fred makes each one a single call.
-
+You can ask FRED yourself. For growth as it was known on 30 January
+2009, that looks like this:
 
 ``` r
-# Real GDP growth in 2022 as first announced, at an annual rate
-fred_first_release("GDPC1", from = "2022-01-01", to = "2022-12-31", units = "pca")
-#> # FRED: 1 series · 4 obs · units=pca · first release
-#>         date series_id    value realtime_start realtime_end
-#> 1 2022-01-01     GDPC1 -1.41411     2022-04-28   2022-05-25
-#> 2 2022-04-01     GDPC1 -0.93418     2022-07-28   2022-08-24
-#> 3 2022-07-01     GDPC1  2.56665     2022-10-27   2022-11-29
-#> 4 2022-10-01     GDPC1  2.89158     2023-01-26   2023-02-22
+# Without fred
+url <- paste0("https://api.stlouisfed.org/fred/series/observations?series_id=GDPC1",
+              "&units=pca&realtime_start=2009-01-30&realtime_end=2009-01-30",
+              "&file_type=json&api_key=", Sys.getenv("FRED_API_KEY"))
+gdp <- jsonlite::fromJSON(url)$observations
+gdp$date <- as.Date(gdp$date)
+gdp$value[gdp$value == "."] <- NA
+gdp$value <- as.numeric(gdp$value)
+# ... then wait and try again if FRED is busy, and save the result ...
 
-# How far each of those has been revised since, in percentage points
-revised <- fred_vintage_revisions("GDPC1", from = "2022-01-01", to = "2022-12-31", units = "pca")
-revised[, c("date", "first_value", "final_value", "revision_total")]
-#> # FRED: 1 series · 4 obs · units=pca
-#>         date first_value final_value revision_total
-#> 1 2022-01-01    -1.41411    -1.01347        0.40064
-#> 2 2022-04-01    -0.93418     0.55909        1.49327
-#> 3 2022-07-01     2.56665     2.72286        0.15621
-#> 4 2022-10-01     2.89158     2.70574       -0.18584
+# With fred
+gdp <- fred_as_of("GDPC1", "2009-01-30", units = "pca")
 ```
 
-```r
-# GDP as it looked on 1 March 2020
-fred_as_of("GDP", date = "2020-03-01")
+There are other packages, and one may suit you better:
 
-# Snapshots on chosen dates, stacked, with the date in `vintage_date`
-fred_real_time_panel("GDP",
-                     vintages = c("2020-04-30", "2020-07-31", "2021-01-31"))
+- [fredr](https://CRAN.R-project.org/package=fredr) has a function for
+  each of the 31 parts of FRED’s service, so it is the better choice for
+  browsing categories, tags and sources. It takes one series at a time
+  and does not save downloads. Its last release was in January 2021
+- [eFRED](https://CRAN.R-project.org/package=eFRED) covers most of the
+  service too, takes several series at once, and builds tables of one
+  measure for every US state. It was updated in October 2026
+- [alfred](https://CRAN.R-project.org/package=alfred) gives every
+  version of a series between two dates
+- [fbi](https://github.com/cykbennie/fbi) reads a FRED-MD or FRED-QD
+  file that you have downloaded, and can remove its outliers and fill
+  its gaps
+
+`fred` is for the everyday job. It takes several series at once, works
+out growth rates, saves what it downloads, gives the first figure
+published for each date, and finds any past edition of FRED-MD and
+FRED-QD.
+
+## Installation
+
+``` r
+install.packages("fred")
+
+# Or install the development version from GitHub
+# install.packages("devtools")
+devtools::install_github("charlescoverdale/fred")
 ```
 
-Two guides use them on real questions: [how much US inflation gets revised](https://charlescoverdale.github.io/fred/articles/inflation-revisions.html), and [testing a GDP nowcast on the data of the day](https://charlescoverdale.github.io/fred/articles/nowcasting-with-fred.html).
+This page describes the development version. The [change
+log](https://charlescoverdale.github.io/fred/news/) lists what differs
+from the version on CRAN.
 
-## FRED-MD and FRED-QD (no API key needed)
+FRED needs a key, which is free: [ask for one
+here](https://fredaccount.stlouisfed.org/apikeys). Then open the file
+`.Renviron` with `file.edit("~/.Renviron")`, add this line, and restart
+R:
 
-[FRED-MD and FRED-QD](https://www.stlouisfed.org/research/economists/mccracken/fred-databases) are McCracken and Ng's monthly (about 125 series) and quarterly (about 245 series) panels of US macro data, the standard inputs for factor models and macro forecasting. They come from the St. Louis Fed website, not the API, so they work without a key.
+    FRED_API_KEY=your_key_here
 
-```r
-# Latest vintage, as published
-md <- fred_md()
+## Examples
 
-# Each series transformed to stationarity by its code, ready for a factor model
-x <- fred_md(transform = TRUE)
+How bad was 2008, and who knew? Each example adds a piece to the answer.
 
-# The database as it stood in April 2020, for a pseudo-real-time backtest
-md_2020 <- fred_md(vintage = "2020-04")
+### 1. What did the crisis do to jobs?
 
-# Quarterly database
-qd <- fred_qd()
+``` r
+library(fred)
+
+jobs <- fred_series("UNRATE", from = "2000-01-01")
+tail(jobs, 3)
+#> # FRED: 1 series · 3 obs
+#>           date series_id value
+#> 321 2026-09-01    UNRATE   4.2
+#> 322 2026-10-01    UNRATE   4.1
+#> 323 2026-11-01    UNRATE   4.0
+
+par(mar = c(2.5, 4, 2.5, 1), las = 1, bty = "l")
+plot(jobs, main = "US unemployment rate, with recessions shaded",
+     ylab = "% of the labour force", ylim = c(0, 16), yaxs = "i")
 ```
 
-Vintages go back to August 1999 (FRED-MD) and May 2018 (FRED-QD). Past years come from zip archives of 20 to 50 MB, downloaded once and kept in the cache.
+<img src="man/figures/README-jobs-1.png" alt="Line chart of the US unemployment rate since 2000, with recessions shaded"  />
 
-## Finding a series
+Unemployment doubled, from 5.0% in December 2007 to 10.0% in October
+2009. The recession, shaded, was over by then.
 
-Every FRED series has a short ID, such as `GDP`, `UNRATE` or `CPIAUCSL`.
+For several series at once, use
+`fred_series(c("UNRATE", "CPIAUCSL"), format = "wide")`, which gives a
+column for each.
 
-```r
-# About 50 popular series, offline
-fred_catalogue(category = "Inflation")
+### 2. How fast did the economy shrink?
 
-# Search the whole database
-fred_search("consumer price index")
+`units = "pca"` asks for the change on the quarter before, at an annual
+rate, which is how the US reports growth:
 
-# Browse the category tree
-fred_browse()
+``` r
+now <- fred_series("GDPC1", from = "2008-01-01", to = "2009-12-31", units = "pca")
+first <- fred_first_release("GDPC1", from = "2008-01-01", to = "2009-12-31", units = "pca")
+
+data.frame(quarter = paste(format(now$date, "%Y"), quarters(now$date)),
+           first_published = first$realtime_start,
+           first = round(first$value, 1),
+           now = round(now$value, 1))
+#>   quarter first_published first  now
+#> 1 2008 Q1      2008-04-30   0.6 -1.7
+#> 2 2008 Q2      2008-07-31   1.9  2.4
+#> 3 2008 Q3      2008-10-30  -0.3 -2.1
+#> 4 2008 Q4      2009-01-30  -3.8 -8.5
+#> 5 2009 Q1      2009-04-29  -6.1 -4.5
+#> 6 2009 Q2      2009-07-31  -1.0 -0.7
+#> 7 2009 Q3      2009-10-29   3.5  1.4
+#> 8 2009 Q4      2010-01-29   5.7  4.4
 ```
 
-## For papers and reports
+The first figures, from `fred_first_release()`, said that the economy
+was still growing in early 2008. Today’s say that it was shrinking.
 
-```r
-# BibTeX citation with the vintage you used and the agency that made the data
-fred_cite_series("GDPC1", vintage_date = "2024-12-18", fetch_metadata = TRUE)
+### 3. How long did it take to find out?
 
-# YAML manifest with a hash of each dataset, to save alongside your code
-gdp <- fred_series("GDPC1", from = "2020-01-01")
-fred_manifest(gdp = gdp, file = "manifest.yml")
+`fred_vintages()` lists the days on which a series changed, and
+`fred_as_of()` gives it as it stood on any day. Together they show one
+quarter through time:
 
-# NBER recession dates and FOMC meeting dates, offline
-fred_recession_dates(from = "1948-01-01")
-fred_fomc_dates(year = 2024, sep_only = TRUE)
+``` r
+days <- fred_vintages("GDPC1")$vintage_date
+days <- days[days >= as.Date("2009-01-30") & days <= as.Date("2012-12-31")]
 
-# Unemployment in the 60 days either side of each 2024 projections meeting
-ur <- fred_series("UNRATE", from = "2023-01-01")
-meetings <- fred_fomc_dates(year = 2024, sep_only = TRUE)
-fred_event_window(ur, events = meetings$date, window = c(-60L, 60L))
+q4 <- do.call(rbind, lapply(days, function(day) {
+  fred_as_of("GDPC1", day, from = "2008-10-01", to = "2008-12-31", units = "pca")
+}))
+
+par(mar = c(2.5, 4, 2.5, 1), las = 1, bty = "l")
+plot(q4$realtime_start, q4$value, type = "s", lwd = 2, col = "#1f4e79",
+     main = "Growth in the last quarter of 2008, by the date you looked",
+     xlab = "", ylab = "% at an annual rate", ylim = c(-10, 0), yaxs = "i")
 ```
 
-## Compared with fredr
+<img src="man/figures/README-revisions-1.png" alt="Step chart of the growth rate for the last quarter of 2008 as published on each date since January 2009"  />
 
-[fredr](https://cran.r-project.org/package=fredr) has had no CRAN release since 29 January 2021. fred fetches several series in one call, caches results, reads FRED's long lists to the end instead of stopping at the first 1,000 rows, keeps within FRED's limit of 120 requests a minute, and adds the vintage, FRED-MD and citation tools above. It is built on `httr2`, and its only dependencies outside base R are `cli` and `httr2`.
+A month after the first estimate the figure was −6.2%. It took until
+July 2011 for it to reach −8.9%.
 
-## Learn more
+### 4. What did a forecaster have to work with?
 
-- [Function reference](https://charlescoverdale.github.io/fred/reference/): every function, with examples
-- [The US economy in five charts](https://charlescoverdale.github.io/fred/articles/economy.html): a worked showcase
-- [Working with several series at once](https://charlescoverdale.github.io/fred/articles/multi-series-workflows.html): joining, changing frequency, plotting
+[FRED-MD](https://www.stlouisfed.org/research/economists/mccracken/fred-databases)
+is a table of about 125 monthly series that researchers use to test
+forecasts. A new edition comes out each month, and you can ask for any
+of them. No key is needed.
+
+``` r
+md <- fred_md(vintage = "2009-01")
+dim(md)
+#> [1] 600 127
+tail(md[c("date", "PAYEMS", "UNRATE", "INDPRO")], 3)
+#> # FRED: FRED-MD · vintage 2009-01 · 3 series · 3 months
+#>           date PAYEMS UNRATE   INDPRO
+#> 598 2008-10-01 136597    6.6 107.1369
+#> 599 2008-11-01 136013    6.8 105.7123
+#> 600 2008-12-01 135489    7.2 103.5966
+```
+
+In January 2009 a forecaster saw unemployment of 7.2% for December 2008.
+`fred_md(vintage = "2009-01", transform = TRUE)` also takes out the
+trends, using the code that the database gives for each series.
+
+### 5. How do I find a series?
+
+``` r
+found <- fred_search("consumer sentiment", order_by = "popularity", limit = 3)
+found[c("id", "title", "frequency", "units")]
+#> # FRED: search · query='consumer sentiment' · 3 rows
+#>                id                                                             title frequency
+#> 1         UMCSENT                        University of Michigan: Consumer Sentiment   Monthly
+#> 2            MICH                     University of Michigan: Inflation Expectation   Monthly
+#> 3 CSCICP02CNM460S Consumer Opinion Surveys: Composite Consumer Confidence for China   Monthly
+#>                units
+#> 1  Index 1966:Q1=100
+#> 2            Percent
+#> 3 Percentage balance
+```
+
+The `id` goes into `fred_series()`. The code is also in the address of
+every page on the [FRED website](https://fred.stlouisfed.org/).
+
+There are two guides: [The US economy in five
+charts](https://charlescoverdale.github.io/fred/articles/economy.html)
+and [How much does US inflation get
+revised?](https://charlescoverdale.github.io/fred/articles/inflation-revisions.html).
+
+## Functions
+
+### Series
+
+| Function | Description |
+|----|----|
+| `fred_series()` | One or more series, with growth rates or a lower frequency if you ask |
+| `fred_search()` | Find series by words in their title, or by code |
+| `fred_info()` | What a series measures: title, units, frequency, dates and notes |
+
+### Past versions
+
+| Function | Description |
+|----|----|
+| `fred_as_of()` | A series as it stood on one day |
+| `fred_first_release()` | The first figure published for each date, and the day it came out |
+| `fred_vintages()` | The days on which a series changed |
+| `fred_release_dates()` | The days on which a publication, such as the jobs report, came out |
+
+### Research databases
+
+| Function | Description |
+|----|----|
+| `fred_md()` | FRED-MD: about 125 monthly series, in any edition since August 1999 |
+| `fred_qd()` | FRED-QD: about 245 quarterly series, in any edition since May 2018 |
+
+### Recessions
+
+| Function | Description |
+|----|----|
+| `fred_recession_dates()` | Start and end of each US recession since 1857, or whether a date was in one. Works offline |
+| `plot()` | A line for each series, with recessions shaded |
+
+### Everything else
+
+| Function | Description |
+|----|----|
+| `fred_request()` | Any part of FRED’s service: categories, tags, sources and releases. Its help page has a recipe for each |
+| `fred_set_key()` | Use a key for this session only |
+| `clear_cache()` | Delete the files that the package has saved |
+
+### Good to know
+
+- **Saved files.** Downloads are kept in
+  `tools::R_user_dir("fred", "cache")` and used for a day.
+  `cache = FALSE` downloads again. `options(fred.cache_ttl = 1)` changes
+  the day to an hour, and `options(fred.cache_dir = "path")` saves
+  elsewhere
+- **When FRED is down,** you get the saved copy and a warning with its
+  date
+- **How far back.** The archive starts on a different day for each
+  series: in December 1991 for GDP, and not at all for some.
+  `fred_first_release()` warns about observations that are older than
+  the archive
+- **Growth rates, not levels.** When the base year of a price index or
+  of real GDP moves, every level jumps. That is not a revision. Compare
+  versions with `units = "pch"`, `"pca"` or `"pc1"`
+- **Recession dates.** The NBER gives the month of the peak and of the
+  trough. Like FRED’s own `USREC`, the package counts a recession from
+  the month after the peak
+- **Limits.** FRED allows 120 requests a minute, and the package slows
+  down to stay below that. A search returns 5,000 series at most
+
+## Academic references
+
+- Croushore, D. (2011). Frontiers of real-time data analysis. *Journal
+  of Economic Literature*, 49(1), 72-100.
+  [doi:10.1257/jel.49.1.72](https://doi.org/10.1257/jel.49.1.72). A
+  survey of what revisions do to forecasts, to models and to the study
+  of monetary policy. A good place to start.
+- McCracken, M. W. and Ng, S. (2016). FRED-MD: A monthly database for
+  macroeconomic research. *Journal of Business & Economic Statistics*,
+  34(4), 574-589.
+  [doi:10.1080/07350015.2015.1086655](https://doi.org/10.1080/07350015.2015.1086655).
+  How the monthly database is built, and what it can be used for. Cite
+  it if you use `fred_md()`.
+- McCracken, M. W. and Ng, S. (2020). FRED-QD: A quarterly database for
+  macroeconomic research. NBER Working Paper 26872.
+  [doi:10.3386/w26872](https://doi.org/10.3386/w26872). The same for the
+  quarterly database, with a study of how the choice of codes affects
+  forecasts. Cite it if you use `fred_qd()`.
 
 ## Related packages
 
-| Package | Description |
-|---|---|
-| [`boe`](https://github.com/charlescoverdale/boe) | Bank of England data (peer central bank) |
-| [`readecb`](https://github.com/charlescoverdale/readecb) | European Central Bank data (peer central bank) |
-| [`readoecd`](https://github.com/charlescoverdale/readoecd) | OECD international data |
-| [`yieldcurves`](https://github.com/charlescoverdale/yieldcurves) | Yield curve fitting (Nelson-Siegel, Svensson) |
-| [`mpshock`](https://github.com/charlescoverdale/mpshock) | Monetary policy shock series (US/UK/AU) |
-| [`inflationkit`](https://github.com/charlescoverdale/inflationkit) | Inflation analysis (decomposition, persistence, Phillips curve) |
-| [`nowcast`](https://github.com/charlescoverdale/nowcast) | Economic nowcasting (bridge equations) |
-| [`debtkit`](https://github.com/charlescoverdale/debtkit) | Debt sustainability analysis |
-| [`readimf`](https://github.com/charlescoverdale/readimf) | IMF data (IFS, WEO, COFER, Direction of Trade) |
+| Package | What it adds |
+|----|----|
+| [nowcast](https://github.com/charlescoverdale/nowcast) | Estimates of the current quarter from monthly data |
+| [inflationkit](https://github.com/charlescoverdale/inflationkit) | Tools to take inflation apart |
+| [yieldcurves](https://github.com/charlescoverdale/yieldcurves) | Curves fitted to interest rates such as FRED’s Treasury yields |
+| [mpshock](https://github.com/charlescoverdale/mpshock) | Published measures of surprise changes in interest rates |
+| [readecb](https://github.com/charlescoverdale/readecb), [boe](https://github.com/charlescoverdale/boe) | Data from the European Central Bank and the Bank of England |
+| [readoecd](https://github.com/charlescoverdale/readoecd) | Comparable figures for the OECD’s member countries |
+| [fredr](https://CRAN.R-project.org/package=fredr), [eFRED](https://CRAN.R-project.org/package=eFRED) | A function for each part of FRED’s service |
+| [fbi](https://github.com/cykbennie/fbi) | Ways to fill the gaps in FRED-MD |
 
-## Attribution
+## Licence
 
-This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
+The package is under the MIT licence. This product uses the FRED® API
+but is not endorsed or certified by the Federal Reserve Bank of
+St. Louis. FRED’s [terms of
+use](https://fred.stlouisfed.org/docs/api/terms_of_use.html) apply to
+the data. Some series belong to others, such as share price indexes, and
+need the owner’s permission for anything but personal use. Their notes,
+in `fred_info()`, contain the word “Copyright”.
+
+Please report problems at [GitHub
+Issues](https://github.com/charlescoverdale/fred/issues).
 
 ## Keywords
 
-FRED, Federal Reserve, economic data, macroeconomic data, time series, US economy, interest rates, inflation, GDP, unemployment, monetary policy, St. Louis Fed, API, R package, ALFRED, real-time data, vintages, FRED-MD, FRED-QD
+FRED, ALFRED, Federal Reserve, St. Louis Fed, US economic data, GDP,
+inflation, unemployment, interest rates, real-time data, vintages, data
+revisions, FRED-MD, FRED-QD, recessions, time series
