@@ -308,7 +308,7 @@ change then or a year later") +
   geom_point(data = pk, size = 2) +
   geom_point(data = ends, size = 1.6) +   # the latest month stands alone after the gap
   geom_text(data = pk, aes(label = lab), family = "Lato", size = 3.3,
-            vjust = -0.9, hjust = c(1, 0.5)) +
+            vjust = -0.9, hjust = c(1, 0.1)) +
   geom_text(data = ends, aes(y = y, label = lab), hjust = 0, nudge_x = 30,
             family = "Lato", fontface = "bold", size = 3.4) +
   scale_colour_manual(values = cols, guide = "none") +
@@ -374,7 +374,7 @@ real$sign <- real$real_rate >= 0
 ggplot(real, aes(date, real_rate, fill = sign)) +
   geom_col(width = 31) +
   geom_hline(yintercept = 0, colour = "#9aa6b3", linewidth = 0.35) +
-  annotate("text", x = lo$date - 200, y = lo$real_rate + 0.7, hjust = 1,
+  annotate("text", x = lo$date - 600, y = lo$real_rate + 0.7, hjust = 1,
            family = "Lato", colour = warm, size = 3.5, fontface = "bold",
            lineheight = 1.05,
            label = sprintf("%s%% in %s,\nthe lowest on record", pct(lo$real_rate),
