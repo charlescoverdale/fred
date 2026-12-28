@@ -1,10 +1,9 @@
-# S3 class for FRED query results.
+# The class of the package's data frames
 
-#' Construct a fred_tbl
+#' Give a data frame the class `fred_tbl`
 #'
-#' @param df A data frame.
-#' @param query A list of query metadata.
-#' @return A `fred_tbl` (subclass of data.frame).
+#' @param query A list that says what was asked for. It becomes the attribute
+#'   `fred_query`.
 #' @noRd
 new_fred_tbl <- function(df, query = list()) {
   if (!is.data.frame(df)) {
@@ -16,16 +15,16 @@ new_fred_tbl <- function(df, query = list()) {
 }
 
 
-#' Print method for fred_tbl
+#' Print FRED data
 #'
-#' Adds a one-line provenance header above the data frame body. The header
-#' summarises the query: number of series, observation count, transformation
-#' in effect, vintage information, or for non-observation queries, the
-#' endpoint and result count.
+#' Prints a line that says what the table holds, such as the number of series
+#' and the transformation, and then the table. A table with more than 20 columns,
+#' such as FRED-MD, shows only its first 8 columns and 10 rows.
 #'
-#' @param x A `fred_tbl`.
-#' @param ... Passed to the underlying `print.data.frame` method.
+#' @param x A data frame from this package.
+#' @param ... Passed on to [print.data.frame()].
 #' @return `x`, invisibly.
+#' @family fred_tbl methods
 #' @export
 print.fred_tbl <- function(x, ...) {
   cat(sprintf("# FRED: %s\n", .fred_tbl_header(x)))
@@ -47,15 +46,16 @@ print.fred_tbl <- function(x, ...) {
 }
 
 
-#' Summary method for fred_tbl
+#' Summarise FRED data
 #'
-#' Prints query metadata, dimensions, date range (when present), and value
-#' range (when present), and returns the standard `summary.data.frame`.
+#' Prints the series, the size of the table and the range of its dates and
+#' values.
 #'
-#' @param object A `fred_tbl`.
-#' @param ... Passed to the underlying `summary.data.frame` method.
-#' @return The standard data frame summary, invisibly. `print()` it to see
-#'   quartiles for each column.
+#' @param object A data frame from this package.
+#' @param ... Passed on to [summary.data.frame()].
+#' @return R's usual summary of a data frame, invisibly. `print()` it to see the
+#'   quartiles of each column.
+#' @family fred_tbl methods
 #' @export
 summary.fred_tbl <- function(object, ...) {
   q <- attr(object, "fred_query")
@@ -86,18 +86,18 @@ summary.fred_tbl <- function(object, ...) {
 }
 
 
-#' Subset method for fred_tbl
+#' Take part of a FRED table
 #'
-#' Preserves the `fred_tbl` class and `fred_query` attribute when subsetting
-#' rows or columns. Falls back to a plain vector when `drop = TRUE` reduces
-#' the result to a single column (matching `data.frame` behaviour).
+#' Works as for any data frame, and keeps the line on top that says what the
+#' table holds.
 #'
-#' @param x A `fred_tbl`.
-#' @param i Row selector.
-#' @param j Column selector.
-#' @param ... Other arguments passed to `[.data.frame`.
-#' @param drop Logical. As in `[.data.frame`.
-#' @return A `fred_tbl` (or a vector if `drop` collapses the result).
+#' @param x A data frame from this package.
+#' @param i,j Rows and columns.
+#' @param ... Passed on to `[.data.frame`.
+#' @param drop As for any data frame: `TRUE`, the default, turns a single column
+#'   into a vector.
+#' @return A data frame of class `fred_tbl`, or a vector.
+#' @family fred_tbl methods
 #' @export
 `[.fred_tbl` <- function(x, i, j, ..., drop = TRUE) {
   q <- attr(x, "fred_query")
@@ -147,41 +147,24 @@ summary.fred_tbl <- function(object, ...) {
     if (!is.null(q$frequency) && nzchar(q$frequency)) {
       parts <- c(parts, paste0("freq=", q$frequency))
     }
-    if (is.list(q$aggregation)) {
-      parts <- c(parts, sprintf("%s by %s", q$aggregation$fun, q$aggregation$by))
-    }
-    if (!is.null(q$interpolation)) {
-      parts <- c(parts, paste0("filled (", q$interpolation, ")"))
-    }
-    if (!is.null(q$vintage) && nzchar(q$vintage)) {
-      n <- length(strsplit(q$vintage, ",", fixed = TRUE)[[1L]])
-      parts <- c(parts, if (identical(q$vintage, "first_release")) {
-        "first release"
-      } else if (n > 1L) {
-        sprintf("%d vintages", n)
+    if (identical(q$vintage, "first_release")) {
+      parts <- c(parts, "first release")
+    } else if (!is.null(q$vintage)) {
+      # Several dates, if results of fred_as_of() have been stacked
+      days <- unique(c(x[["realtime_start"]], as.Date(character(0L))))
+      parts <- c(parts, if (length(days) > 1L) {
+        sprintf("as of %d dates", length(days))
       } else {
         paste0("as_of=", q$vintage)
       })
-    }
-    if (!is.null(q$output_type)) {
-      label <- switch(as.character(q$output_type),
-                      "2" = "all vintages",
-                      paste0("output_type=", q$output_type))
-      parts <- c(parts, label)
     }
   } else if (!is.null(q$endpoint)) {
     parts <- c(parts, q$endpoint)
     if (!is.null(q$search_query)) {
       parts <- c(parts, sprintf("query='%s'", q$search_query))
     }
-    if (!is.null(q$category_id)) {
-      parts <- c(parts, sprintf("category=%d", as.integer(q$category_id)))
-    }
     if (!is.null(q$release_id)) {
       parts <- c(parts, sprintf("release=%d", as.integer(q$release_id)))
-    }
-    if (!is.null(q$source_id)) {
-      parts <- c(parts, sprintf("source=%d", as.integer(q$source_id)))
     }
     parts <- c(parts, sprintf("%d row%s", nrow(x), if (nrow(x) == 1L) "" else "s"))
   } else {

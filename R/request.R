@@ -6,59 +6,112 @@ fred_user_agent <- "fred R package (https://github.com/charlescoverdale/fred)"
 # Statuses that often clear by themselves, so worth another try.
 fred_transient <- c(429L, 500L, 502L, 503L, 504L)
 
-#' Make a raw request to the FRED API
+#' Ask FRED for anything else
 #'
-#' Low-level function that sends a request to any FRED API endpoint and
-#' returns the parsed JSON as a list. Most users should use the higher-level
-#' functions such as [fred_series()] or [fred_search()].
+#' FRED's service has about 30 endpoints: addresses that each answer one kind of
+#' question. The other functions in this package cover the ones most people
+#' need. `fred_request()` reaches all of them, among them FRED's tags,
+#' categories, releases and sources. It returns FRED's reply as a list.
 #'
-#' A request that FRED refuses, or that never reaches it, is an error of
-#' class `fred_error`, with one more class that says why:
-#' `fred_error_not_found` (no such series, release, category or tag),
-#' `fred_error_key` (no key, or a key FRED does not accept),
-#' `fred_error_request` (anything else FRED will not do, in its own words),
-#' `fred_error_rate_limit`, `fred_error_upstream` (FRED itself failed) and
-#' `fred_error_network` (no answer at all).
+#' @section Which endpoint:
+#' These are the common ones. The [full
+#' list](https://fred.stlouisfed.org/docs/api/fred/) gives every parameter.
 #'
-#' @param endpoint Character. The API endpoint path (e.g.
-#'   `"series/observations"`).
-#' @param ... Named parameters passed as query string arguments to the API.
-#'   Dates may be `Date` objects. `NULL` parameters are left out.
+#' | To get | `endpoint` | Parameters | Look in |
+#' |---|---|---|---|
+#' | Every release | `"releases"` | | `$releases` |
+#' | The release a series belongs to | `"series/release"` | `series_id` | `$releases` |
+#' | The series in a release | `"release/series"` | `release_id` | `$seriess` |
+#' | Every source | `"sources"` | | `$sources` |
+#' | The releases of a source | `"source/releases"` | `source_id` | `$releases` |
+#' | A category | `"category"` | `category_id` | `$categories` |
+#' | The categories inside it (0 is the top) | `"category/children"` | `category_id` | `$categories` |
+#' | The series in a category | `"category/series"` | `category_id` | `$seriess` |
+#' | Tags | `"tags"` | `search_text` | `$tags` |
+#' | Tags found together with others | `"related_tags"` | `tag_names` | `$tags` |
+#' | The series with some tags | `"tags/series"` | `tag_names` | `$seriess` |
+#' | Series updated lately | `"series/updates"` | | `$seriess` |
+#' | Every value a series has had | `"series/observations"` | `series_id`, `realtime_start = "1776-07-04"`, `realtime_end = "9999-12-31"` | `$observations` |
 #'
-#' @return A list parsed from the JSON response.
+#' `$seriess`, with two s's, is FRED's own spelling.
 #'
-#' @family configuration
+#' @section Turning the reply into a data frame:
+#' Each entry is a list, and FRED leaves out fields that are empty. So pick the
+#' fields you want by name:
+#'
+#' ```r
+#' releases <- fred_request("releases")$releases
+#' data.frame(id = sapply(releases, `[[`, "id"),
+#'            name = sapply(releases, `[[`, "name"))
+#' ```
+#'
+#' @section Long lists:
+#' FRED sends at most 1,000 entries at a time (100,000 for observations), and
+#' `$count` says how many there are. Ask for the next ones with `offset`, in an
+#' order that has no ties:
+#'
+#' ```r
+#' first <- fred_request("release/series", release_id = 53, order_by = "series_id")
+#' second <- fred_request("release/series", release_id = 53, order_by = "series_id",
+#'                        offset = 1000)
+#' ```
+#'
+#' Tags come in order of how many series they have, and many are level. Use
+#' `order_by = "name"` to read more than 1,000 of them.
+#'
+#' @section When FRED says no:
+#' A failed request is an error of class `fred_error`, with one more class that
+#' says why, for use with [tryCatch()]:
+#'
+#' * `fred_error_not_found`: no such series, release, category, tag or endpoint
+#' * `fred_error_key`: no key, or one that FRED does not accept
+#' * `fred_error_request`: anything else FRED will not do, in its own words
+#' * `fred_error_rate_limit`: too many requests
+#' * `fred_error_upstream`: FRED itself failed
+#' * `fred_error_network`: no answer at all
+#'
+#' A request that fails for a passing reason is tried up to four times.
+#'
+#' @param endpoint The endpoint, such as `"series/observations"`: what follows
+#'   `https://api.stlouisfed.org/fred/` in FRED's documentation.
+#' @param ... Parameters by name, each a single value, such as
+#'   `series_id = "GDP"`. Several tags go in one string, separated by
+#'   semicolons: `tag_names = "usa;quarterly"`. Dates can be `Date` values.
+#'   `NULL` leaves a parameter out. The key is added for you.
+#'
+#' @return FRED's reply, as a list. Nothing is saved in the cache.
+#'
+#' @family settings
 #' @export
 #' @examples
 #' \donttest{
-#' op <- options(fred.cache_dir = tempdir())
 #' try({
-#'   fred_request("series", series_id = "GDP")
+#'   # The release that GDP belongs to
+#'   fred_request("series/release", series_id = "GDP")$releases[[1]]$name
+#'
+#'   # Tags about inflation, as a data frame
+#'   tags <- fred_request("tags", search_text = "inflation")$tags
+#'   data.frame(name = sapply(tags, `[[`, "name"),
+#'              series = sapply(tags, `[[`, "series_count"))
+#'
+#'   # The top of the category tree
+#'   top <- fred_request("category/children", category_id = 0)$categories
+#'   data.frame(id = sapply(top, `[[`, "id"), name = sapply(top, `[[`, "name"))
 #' })
-#' options(op)
 #' }
 fred_request <- function(endpoint, ...) {
-  if (!is.character(endpoint) || length(endpoint) != 1L || is.na(endpoint) ||
-      !nzchar(endpoint)) {
-    cli::cli_abort("{.arg endpoint} must be a single character string.")
-  }
-  params <- list(...)
-  if (length(params) && (is.null(names(params)) || !all(nzchar(names(params))))) {
-    cli::cli_abort("Every parameter in {.arg ...} must be named.")
-  }
-  own <- intersect(names(params), c("api_key", "file_type"))
-  if (length(own)) {
+  if (missing(endpoint)) endpoint <- NULL
+  ok <- is.character(endpoint) && length(endpoint) == 1L && !is.na(endpoint)
+  if (ok) endpoint <- gsub("^/+|/+$", "", trimws(endpoint))
+  if (!ok || !grepl("^[a-z_]+(/[a-z_]+)*$", endpoint)) {
     cli::cli_abort(c(
-      "{.arg {own}} {?is/are} set by the package.",
-      "i" = "Use {.fn fred_set_key} for the key. Replies are always JSON."
+      "{.arg endpoint} must be a single character string, such as {.val series/observations}.",
+      "i" = "It is what follows {.code https://api.stlouisfed.org/fred/} in FRED's documentation."
     ))
   }
-  params <- lapply(params, function(p) {
-    if (inherits(p, c("Date", "POSIXt"))) format(p, "%Y-%m-%d") else p
-  })
-  key <- fred_get_key()
-
   req <- httr2::request(paste0(fred_base_url, endpoint))
+  params <- check_params(list(...))
+  key <- api_key()
   req <- httr2::req_url_query(req, api_key = key, file_type = "json", !!!params)
   # FRED allows 120 requests a minute. A burst of 30 and then three every two
   # seconds is never more. (`rate = 2` would let through 240 in the first
@@ -70,14 +123,46 @@ fred_request <- function(endpoint, ...) {
   body <- tryCatch(httr2::resp_body_json(resp, check_type = FALSE),
                    error = function(e) NULL)
 
-  if (status >= 400L) fred_stop_status(status, body[["error_message"]])
+  if (status >= 400L) fred_stop_status(status, body[["error_message"]], endpoint)
   if (!is.list(body)) {
     cli::cli_abort(
-      c("FRED sent a reply that could not be read.", "i" = "Try again later."),
+      c("FRED sent a reply that could not be read.",
+        "i" = "The FRED API may be down or may have changed. Try again later."),
       class = c("fred_error_upstream", "fred_error"), call = NULL
     )
   }
   body
+}
+
+
+#' Check the parameters of a request, and write them as FRED wants them
+#' @noRd
+check_params <- function(params, call = parent.frame()) {
+  if (length(params) && (is.null(names(params)) || !all(nzchar(names(params))))) {
+    cli::cli_abort("Every parameter in {.arg ...} must be named, as in {.code series_id = \"GDP\"}.",
+                   call = call)
+  }
+  own <- intersect(names(params), c("api_key", "file_type"))
+  if (length(own)) {
+    cli::cli_abort(c(
+      "{.arg {own}} {?is/are} set by the package.",
+      "i" = "Use {.fn fred_set_key} for the key. Replies are always JSON."
+    ), call = call)
+  }
+  params <- params[!vapply(params, is.null, logical(1L))]
+  for (p in names(params)) {
+    if (!is.atomic(params[[p]]) || length(params[[p]]) != 1L || is.na(params[[p]])) {
+      cli::cli_abort(c(
+        "{.arg {p}} must be a single value.",
+        "i" = "Put several tags in one string with semicolons, {.val usa;quarterly}, and several dates with commas."
+      ), call = call)
+    }
+  }
+  lapply(params, function(p) {
+    if (inherits(p, c("Date", "POSIXt"))) return(format(p, "%Y-%m-%d"))
+    if (is.logical(p)) return(tolower(p))
+    p
+  })
 }
 
 
@@ -129,7 +214,7 @@ fred_perform <- function(req, site, secret = NULL) {
     cli::cli_abort(
       c("Failed to connect to {site}.",
         "x" = "{reason}",
-        "i" = "You may be offline, or the site may be down."),
+        "i" = "You may be offline, or the site may be down. Try again later."),
       class = c("fred_error_network", "fred_error"), call = NULL
     )
   })
@@ -141,7 +226,7 @@ fred_perform <- function(req, site, secret = NULL) {
 #' FRED explains a refusal in the body, for example "Bad Request.  The series
 #' does not exist." or "The value for variable api_key is not registered."
 #' @noRd
-fred_stop_status <- function(status, detail = NULL) {
+fred_stop_status <- function(status, detail = NULL, endpoint = NULL) {
   detail <- if (is.character(detail) && length(detail) == 1L) {
     trimws(gsub("\\s+", " ", sub("^Bad Request\\.\\s*", "", detail)))
   }
@@ -171,7 +256,11 @@ fred_stop_status <- function(status, detail = NULL) {
   }
   cli::cli_abort(
     c("FRED refused the request (HTTP {status}).",
-      "x" = if (length(detail)) "{detail}",
+      "x" = if (status == 404L) {
+        "It has no endpoint {.val {endpoint}}."
+      } else if (length(detail)) {
+        "{detail}"
+      },
       "i" = if (kind == "fred_error_key") {
         "Set your key with {.fn fred_set_key}, or register for one at {.url https://fredaccount.stlouisfed.org/apikeys}."
       }),
@@ -185,54 +274,52 @@ fred_stop_status <- function(status, detail = NULL) {
 #' FRED answers from several servers whose lists are not quite the same, so an
 #' entry can move between one page and the next. Pages read end to end then
 #' repeat some entries and miss others. So each page starts a little before the
-#' last one ended: entries seen twice are dropped, and two pages that do not
-#' meet are an error. FRED's own count is no test of whether a list is
-#' complete, because for tags it is too high.
+#' last one ended, and entries seen twice are dropped. Two pages that do not
+#' meet, or a list shorter than FRED says it is, are an error.
 #'
-#' @param endpoint Character. The API endpoint path.
-#' @param result_key Character. The JSON key that holds the results.
-#' @param ... Query parameters. The order asked for must not leave ties.
+#' @param endpoint The API endpoint.
+#' @param result_key The name in the reply that holds the results.
+#' @param ... Parameters of the request.
 #' @param limit Most entries to return.
 #' @param page_limit Most entries FRED gives in one page.
+#' @param max_offset The last place in the list that a page may start.
 #' @return A list of records, with FRED's count of all matches as attribute
 #'   `count`.
 #' @noRd
 fred_fetch_all <- function(endpoint, result_key, ..., limit = Inf,
-                           page_limit = 1000L) {
+                           page_limit = 1000L, max_offset = Inf) {
   overlap <- 50L
   items <- list()
   seen <- character(0L)
   offset <- 0
   repeat {
-    size <- if (offset == 0) limit else limit - length(items) + overlap
-    size <- min(page_limit, size)
-    resp <- fred_request(endpoint, ..., limit = as.integer(size),
+    size <- if (offset == 0) limit else limit - min(offset, length(items) - overlap)
+    resp <- fred_request(endpoint, ..., limit = as.integer(min(page_limit, size)),
                          offset = as.integer(offset))
     got <- resp[[result_key]]
     total <- resp[["count"]]
-    reached <- offset + length(got)
-    if (length(got) == 0L) break
-
-    if (offset == 0) {
-      items <- got
-    } else {
-      if (!length(seen)) seen <- .entry_key(items)
-      key <- .entry_key(got)
-      fresh <- !key %in% seen
-      if (all(fresh)) {
-        cli::cli_abort(
-          c("FRED's list changed while it was being read, and part may be missing.",
-            "i" = "Try again."),
-          class = c("fred_error_upstream", "fred_error"), call = NULL
-        )
-      }
-      if (!any(fresh)) break
-      items <- c(items, got[fresh])
-      seen <- c(seen, key[fresh])
+    if (!result_key %in% names(resp) || !is.numeric(total)) {
+      cli::cli_abort(
+        c("FRED's reply to {.val {endpoint}} is not in the usual form.",
+          "i" = "The FRED API may have changed. Please report this at {.url https://github.com/charlescoverdale/fred/issues}."),
+        class = c("fred_error_upstream", "fred_error"), call = NULL
+      )
     }
-    if (length(items) >= limit) break
-    if (if (is.null(total)) length(got) < size else reached >= total) break
-    offset <- max(reached - overlap, 1)
+    key <- .entry_key(got)
+    fresh <- !key %in% seen
+    met <- offset == 0 || !all(fresh)
+    items <- c(items, got[fresh])
+    seen <- c(seen, key[fresh])
+    done <- length(items) >= min(limit, total) || offset >= max_offset
+    if (!met || (!done && !any(fresh))) {
+      cli::cli_abort(
+        c("FRED's list changed while it was being read, or part of it is missing.",
+          "i" = "Try again in a few minutes."),
+        class = c("fred_error_upstream", "fred_error"), call = NULL
+      )
+    }
+    if (done) break
+    offset <- min(max(offset + length(got) - overlap, 1), max_offset)
   }
 
   items <- utils::head(items, min(limit, length(items)))
@@ -245,98 +332,55 @@ fred_fetch_all <- function(endpoint, result_key, ..., limit = Inf,
 #' @noRd
 .entry_key <- function(items) {
   vapply(items, function(x) {
-    if (!is.list(x)) {
-      as.character(x)
-    } else if (!is.null(x$id)) {
-      as.character(x$id)
-    } else if (!is.null(x$name)) {
-      paste(x$group_id, x$name)
-    } else {
-      paste(x$date, x$realtime_start)
-    }
+    if (!is.list(x)) return(as.character(x))
+    if (!is.null(x$id)) return(as.character(x$id))
+    paste(x$date, x$realtime_start)
   }, character(1L))
 }
 
 
-#' The number of results asked for: a whole number of at least one, or `Inf`
-#' @noRd
-check_limit <- function(limit, max = Inf, call = parent.frame()) {
-  if (!is.numeric(limit) || length(limit) != 1L || is.na(limit) || limit < 1 ||
-      (is.finite(limit) && limit != round(limit))) {
-    cli::cli_abort("{.arg limit} must be a single whole number of at least 1.",
-                   call = call)
-  }
-  if (limit > max) {
-    cli::cli_abort("{.arg limit} can be at most {max}.", call = call)
-  }
-  limit
-}
-
-
-#' The number of a release, source or category
-#' @noRd
-check_id <- function(id, arg, call = parent.frame()) {
-  num <- if (is.character(id) && length(id) == 1L && grepl("^[0-9]+$", id)) {
-    as.numeric(id)
-  } else {
-    id
-  }
-  if (!is.numeric(num) || length(num) != 1L || is.na(num) || num < 0 ||
-      num != round(num) || num > .Machine$integer.max) {
-    cli::cli_abort("{.arg {arg}} must be a single whole number, such as {.val {53L}}.",
-                   call = call)
-  }
-  as.integer(num)
-}
-
-
-# Columns FRED always sends, so that an empty result has them too.
+# The columns of each kind of table, and their types. A result has all of them,
+# whatever FRED leaves out.
 fred_cols <- list(
-  series = c("id", "realtime_start", "realtime_end", "title",
-             "observation_start", "observation_end", "frequency",
-             "frequency_short", "units", "units_short", "seasonal_adjustment",
-             "seasonal_adjustment_short", "last_updated", "popularity",
-             "group_popularity", "notes"),
-  release = c("id", "realtime_start", "realtime_end", "name", "press_release",
-              "link", "notes"),
-  source = c("id", "realtime_start", "realtime_end", "name", "link", "notes"),
-  tag = c("name", "group_id", "notes", "created", "popularity", "series_count"),
-  category = c("id", "name", "parent_id"),
-  date = c("release_id", "date")
+  info = c(id = "character", realtime_start = "Date", realtime_end = "Date",
+           title = "character", observation_start = "Date",
+           observation_end = "Date", frequency = "character",
+           frequency_short = "character", units = "character",
+           units_short = "character", seasonal_adjustment = "character",
+           seasonal_adjustment_short = "character", last_updated = "time",
+           popularity = "integer", notes = "character"),
+  release_date = c(release_id = "integer", date = "Date")
 )
+# A search has one column more
+fred_cols$search <- append(fred_cols$info, c(group_popularity = "integer"), after = 14L)
 
 
-#' Convert a list of FRED JSON records to a data frame
-#'
-#' Numbers and TRUE/FALSE keep their type. Dates become `Date`, and the time a
-#' series was last updated becomes `POSIXct` in US Central time, as FRED
-#' shows it.
+#' Turn a list of FRED's records into a data frame
 #'
 #' @param items A list of named lists (parsed JSON records).
-#' @param cols Columns to give an empty result.
-#' @return A data frame.
+#' @param cols The columns and their types, from `fred_cols`.
 #' @noRd
-list_to_df <- function(items, cols = character(0L)) {
-  if (length(items)) cols <- unique(unlist(lapply(items, names)))
-  out <- lapply(cols, function(col) {
-    vals <- lapply(items, `[[`, col)
-    vals[lengths(vals) == 0L] <- NA
-    x <- unlist(vals, use.names = FALSE)
-    if (is.null(x)) x <- character(0L)
-    if (col %in% c("realtime_start", "realtime_end", "observation_start",
-                   "observation_end", "date")) {
-      as.Date(as.character(x))
-    } else if (col %in% c("last_updated", "created")) {
-      # "2026-12-23 07:57:12-06"
-      as.POSIXct(sub("([+-][0-9]{2})$", "\\100", as.character(x)),
-                 format = "%Y-%m-%d %H:%M:%S%z", tz = "America/Chicago")
-    } else if (is.logical(x) && all(is.na(x))) {
-      as.character(x)
-    } else {
-      x
-    }
+list_to_df <- function(items, cols) {
+  # FRED leaves out `notes` when there are none, and nothing else
+  gone <- setdiff(names(cols), c("notes", unlist(lapply(items, names))))
+  if (length(items) && length(gone)) {
+    cli::cli_abort(
+      c("FRED's reply has no {.field {gone}}.",
+        "i" = "The FRED API may have changed. Please report this at {.url https://github.com/charlescoverdale/fred/issues}."),
+      class = c("fred_error_upstream", "fred_error"), call = NULL
+    )
+  }
+  out <- lapply(names(cols), function(col) {
+    x <- vapply(items, function(i) as.character(i[[col]] %||% NA), character(1L))
+    switch(cols[[col]],
+      character = x,
+      integer = as.integer(x),
+      Date = as.Date(x),
+      # "2026-12-23 07:57:12-06", which is US Central time
+      time = as.POSIXct(sub("([+-][0-9]{2})$", "\\100", x),
+                        format = "%Y-%m-%d %H:%M:%S%z", tz = "America/Chicago")
+    )
   })
-  names(out) <- cols
-  if (!length(out)) return(data.frame())
-  as.data.frame(out, stringsAsFactors = FALSE, optional = TRUE)
+  names(out) <- names(cols)
+  as.data.frame(out, stringsAsFactors = FALSE)
 }

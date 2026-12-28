@@ -1,4 +1,4 @@
-# Offline fixtures shaped like the St. Louis Fed page and files ----------
+# fred_md() and fred_qd(), on small files shaped like the St. Louis Fed's
 
 db_page <- paste0(
   '<a href="/-/media/project/frbstl/stlouisfed/research/fred-md/monthly/2026-01-md.csv">Jan</a>',
@@ -52,56 +52,77 @@ mock_db_site <- function(files) {
   }
 }
 
+# A zip archive with these files, as bytes
+zip_of <- function(files) {
+  skip_if(!nzchar(Sys.which("zip")), "no zip program")
+  dir <- withr::local_tempdir()
+  for (f in names(files)) {
+    dir.create(dirname(file.path(dir, f)), showWarnings = FALSE)
+    writeLines(files[[f]], file.path(dir, f))
+  }
+  zipfile <- withr::local_tempfile(fileext = ".zip")
+  withr::with_dir(dir, utils::zip(zipfile, names(files), flags = "-q"))
+  readBin(zipfile, "raw", file.size(zipfile))
+}
 
-# Index ----------------------------------------------------------------
+local_db_site <- function(..., env = parent.frame()) {
+  withr::local_options(fred.cache_dir = withr::local_tempdir(.local_envir = env), .local_envir = env)
+  httr2::local_mocked_responses(mock_db_site(list(...)), env = env)
+}
 
-test_that("the page index finds vintage files and archives", {
+test_that("the page lists the files, and a changed page is an error", {
   idx <- .fred_db_parse_index(db_page)
-
   csv <- idx[idx$kind == "csv", ]
   expect_setequal(paste(csv$db, csv$first, csv$rev),
-                  c("md 2026-01 FALSE", "md 2026-02 FALSE", "md 2026-02 TRUE",
-                    "qd 2026-01 FALSE"))
-  expect_true(all(startsWith(idx$url, "https://www.stlouisfed.org/-/media/")))
-
+                  c("md 2026-01 FALSE", "md 2026-02 FALSE", "md 2026-02 TRUE", "qd 2026-01 FALSE"))
   zip <- idx[idx$kind == "zip", ]
   expect_equal(nrow(zip), 3L)
   old <- zip[grepl("historical_fred-md", zip$url), ]
-  expect_equal(old$first, "1999-08")
-  expect_equal(old$last, "2014-12")
-  expect_true(grepl("&hash=ABC", old$url, fixed = TRUE))
-  expect_false(any(grepl("appendix", idx$url)))
+  expect_equal(c(old$first, old$last), c("1999-08", "2014-12"))
+  expect_match(old$url, "^https://www.stlouisfed.org/-/media/.*&hash=ABC$")
+
+  withr::local_options(fred.cache_dir = withr::local_tempdir())
+  replies <- list("Found no list" = httr2::response(200L, body = charToRaw("<html>New design</html>")),
+                  "empty reply" = httr2::response(200L), "HTTP 500" = httr2::response(500L))
+  for (why in names(replies)) {
+    httr2::local_mocked_responses(function(req) replies[[why]])
+    expect_error(fred_md(), why, class = "fred_error_upstream")
+  }
 })
 
-
-# Parsing --------------------------------------------------------------
-
-test_that("FRED-MD files parse into dates, values and codes", {
-  p <- .fred_db_parse(md_lines, "md")
-  expect_equal(p$date, as.Date(c("1959-01-01", "1959-02-01",
-                                 "1959-03-01", "1959-04-01")))
-  expect_equal(colnames(p$values), c("RPI", "UNRATE", "S&P 500"))
-  expect_equal(p$tcode, c(RPI = 5L, UNRATE = 2L, `S&P 500` = 1L))
-  expect_null(p$factors)
-  expect_equal(p$values[, "RPI"], c(100, 110, 121, NA))
-  expect_equal(p$values[, "S&P 500"], c(55.1, 56.0, NA, NA))
+test_that("the latest vintage is read as published, from a reissued file if there is one", {
+  again <- sub("100.000000", "99", md_lines, fixed = TRUE)
+  local_db_site("2026-rev-02-md.csv" = again, "2026-02-md.csv" = md_lines)
+  md <- fred_md()
+  expect_equal(as.data.frame(md), data.frame(
+    date = as.Date(c("1959-01-01", "1959-02-01", "1959-03-01", "1959-04-01")),
+    RPI = c(99, 110, 121, NA), UNRATE = c(5, 5.5, 5.25, 6), `S&P 500` = c(55.1, 56, NA, NA),
+    check.names = FALSE
+  ), ignore_attr = TRUE)
+  q <- attr(md, "fred_query")
+  expect_equal(q$vintage, "2026-02")
+  expect_equal(q$tcode, c(RPI = 5L, UNRATE = 2L, `S&P 500` = 1L))
+  expect_match(utils::capture.output(print(md))[1L], "FRED-MD . vintage 2026-02 . 3 series . 4 months")
 })
 
-test_that("FRED-QD files parse factors and move dates to the quarter start", {
-  p <- .fred_db_parse(qd_lines, "qd")
-  expect_equal(p$date, as.Date(c("1959-01-01", "1959-04-01",
-                                 "1959-07-01", "1959-10-01")))
-  expect_equal(p$tcode, c(GDPC1 = 5L, UNRATE = 1L))
-  expect_equal(p$factors, c(GDPC1 = 0L, UNRATE = 1L))
+test_that("transform applies the codes and drops the first two dates", {
+  local_db_site("2026-01-md.csv" = md_lines)
+  x <- fred_md(vintage = "2026-01", transform = TRUE)
+  expect_equal(x$date, as.Date(c("1959-03-01", "1959-04-01")))
+  expect_equal(x$RPI, c(log(121) - log(110), NA))
+  expect_equal(x$UNRATE, c(-0.25, 0.75))
 })
 
-test_that("a file without transformation codes is an error", {
-  expect_error(.fred_db_parse(md_lines[-2], "md"), "transformation codes")
-  expect_error(.fred_db_parse(c("sasdate,RPI"), "md"), "empty or malformed")
+test_that("quarters are dated by their first day, and long format has a row for each value", {
+  local_db_site("2026-01-qd.csv" = qd_lines)
+  qd <- fred_qd(format = "long")
+  expect_equal(as.data.frame(qd), data.frame(
+    date = rep(as.Date(c("1959-01-01", "1959-04-01", "1959-07-01", "1959-10-01")), 2L),
+    series_id = rep(c("GDPC1", "UNRATE"), each = 4L),
+    value = c(3352.1, 3427.7, 3430.1, 3439.8, 5.8, 5.1, 5.3, 5.6)
+  ), ignore_attr = TRUE)
+  expect_equal(attr(qd, "fred_query")$factors, c(GDPC1 = 0L, UNRATE = 1L))
 })
-
-
-# Transformations ------------------------------------------------------
 
 test_that("each transformation code matches prepare_missing.m", {
   x <- c(100, 110, 121, 133.1)
@@ -131,199 +152,67 @@ test_that("an invalid code warns and gives NA", {
   expect_true(all(is.na(out[, "B"])))
 })
 
-
-# Arguments ------------------------------------------------------------
-
-test_that("vintage accepts YYYY-MM, YYYY-MM-DD and Date", {
-  expect_null(.fred_db_vintage(NULL))
-  expect_equal(.fred_db_vintage("2020-04"), "2020-04")
-  expect_equal(.fred_db_vintage("2020-04-17"), "2020-04")
-  expect_equal(.fred_db_vintage(as.Date("2020-04-17")), "2020-04")
-  for (bad in list("2020-13", "April 2020", 202004, c("2020-01", "2020-02"),
-                   NA_character_)) {
-    expect_error(.fred_db_vintage(bad), "YYYY-MM")
+test_that("a file that is not in the usual form is an error, and is not kept", {
+  files <- list(
+    "series names" = "<html>Maintenance</html>",
+    "series names" = md_lines[1:2],
+    "transformation codes" = md_lines[-2L],
+    "a row starts with" = c(md_lines, "Note: revised,1,2,3"),
+    "is not a number" = sub("5.25", "n/a", md_lines, fixed = TRUE),
+    "a date appears twice" = c(md_lines, "4/1/1959,1,2,3"),
+    "a series appears twice" = sub("UNRATE", "RPI", md_lines),
+    "longer than" = c(md_lines, "5/1/1959,1,2,3,,4")
+  )
+  for (k in seq_along(files)) {
+    local_db_site("2026-01-md.csv" = files[[k]])
+    expect_error(fred_md(vintage = "2026-01"), names(files)[k], class = "fred_error_upstream")
+    expect_length(list.files(fred_cache_dir(), "fred_md"), 0L)
   }
 })
 
-test_that("transform must be TRUE or FALSE", {
-  expect_error(fred_md(transform = "yes"), "TRUE")
-  expect_error(fred_md(transform = NA), "TRUE")
+test_that("bad arguments and vintages are named", {
+  local_db_site()
+  for (bad in list("2020-13", "April 2020", 202004, c("2020-01", "2020-02"), NA_character_)) {
+    expect_error(fred_md(vintage = bad), "`vintage` must be")
+  }
+  expect_error(fred_md(transform = "yes"), "`transform` must be")
+  expect_error(fred_qd(format = "tall"), "`format` must be one of")
+  expect_error(fred_qd(cache = NA), "`cache` must be")
+  expect_error(fred_md(vintage = "1990-01"), "1999-08 to 2026-02", class = "fred_error_not_found")
+  expect_error(fred_qd(vintage = as.Date("2017-01-31")), "2018-05 to 2026-01")
 })
 
-
-# End to end with mocked responses -------------------------------------
-
-test_that("fred_md returns the latest vintage, preferring a reissued file", {
-  skip_if_not(utils::packageVersion("httr2") >= "1.1.0")
-  withr::local_options(fred.cache_dir = withr::local_tempdir())
-  rev <- md_lines
-  rev[3] <- "01/01/1959,99,5.0,55.1"
-  httr2::local_mocked_responses(mock_db_site(list(
-    "2026-rev-02-md.csv" = rev,
-    "2026-02-md.csv" = md_lines
-  )))
-
-  md <- fred_md()
-  expect_s3_class(md, "fred_tbl")
-  expect_equal(names(md), c("date", "RPI", "UNRATE", "S&P 500"))
-  expect_equal(md$RPI[1], 99)
-  q <- attr(md, "fred_query")
-  expect_equal(q$dataset, "FRED-MD")
-  expect_equal(q$vintage, "2026-02")
-  expect_true(grepl("2026-rev-02-md.csv", q$source, fixed = TRUE))
-  expect_equal(q$tcode[["RPI"]], 5L)
-  expect_match(.fred_tbl_header(md), "FRED-MD \u00b7 vintage 2026-02 \u00b7 3 series \u00b7 4 months")
-})
-
-test_that("transform = TRUE applies codes and drops the first two dates", {
-  skip_if_not(utils::packageVersion("httr2") >= "1.1.0")
-  withr::local_options(fred.cache_dir = withr::local_tempdir())
-  httr2::local_mocked_responses(mock_db_site(list("2026-01-md.csv" = md_lines)))
-
-  x <- fred_md(vintage = "2026-01", transform = TRUE)
-  expect_equal(x$date, as.Date(c("1959-03-01", "1959-04-01")))
-  expect_equal(x$RPI, c(log(121) - log(110), NA))
-  expect_equal(x$UNRATE, c(-0.25, 0.75))
-  expect_match(.fred_tbl_header(x), "transformed")
-})
-
-test_that("long format has date, series_id and value", {
-  skip_if_not(utils::packageVersion("httr2") >= "1.1.0")
-  withr::local_options(fred.cache_dir = withr::local_tempdir())
-  httr2::local_mocked_responses(mock_db_site(list("2026-01-qd.csv" = qd_lines)))
-
-  qd <- fred_qd(format = "long")
-  expect_equal(names(qd), c("date", "series_id", "value"))
-  expect_equal(nrow(qd), 8L)
-  expect_equal(unique(qd$series_id), c("GDPC1", "UNRATE"))
-  expect_equal(attr(qd, "fred_query")$factors, c(GDPC1 = 0L, UNRATE = 1L))
-  expect_match(.fred_tbl_header(qd), "FRED-QD .* 2 series .* 4 quarters")
-})
-
-test_that("a cached vintage is reused without touching the network", {
-  skip_if_not(utils::packageVersion("httr2") >= "1.1.0")
-  withr::local_options(fred.cache_dir = withr::local_tempdir())
-  local({
-    httr2::local_mocked_responses(mock_db_site(list("2026-01-md.csv" = md_lines)))
-    fred_md(vintage = "2026-01")
-  })
-  httr2::local_mocked_responses(function(req) stop("network used"))
-  expect_equal(fred_md(vintage = "2026-01")$RPI, c(100, 110, 121, NA))
-})
-
-test_that("an unavailable vintage names the available range", {
-  skip_if_not(utils::packageVersion("httr2") >= "1.1.0")
-  withr::local_options(fred.cache_dir = withr::local_tempdir())
-  httr2::local_mocked_responses(mock_db_site(list()))
-  expect_error(fred_md(vintage = "1990-01"), "1999-08 to 2026-02")
-  expect_error(fred_qd(vintage = "2017-01"), "2018-05 to 2026-01")
-})
-
-test_that("an HTTP error from the website is reported", {
-  skip_if_not(utils::packageVersion("httr2") >= "1.1.0")
-  withr::local_options(fred.cache_dir = withr::local_tempdir())
-  httr2::local_mocked_responses(function(req) httr2::response(status_code = 500L))
-  expect_error(fred_md(), "HTTP 500")
-})
-
-test_that("past vintages are read from the archive and the archive is cached", {
-  skip_if_not(utils::packageVersion("httr2") >= "1.1.0")
-  skip_if(!nzchar(Sys.which("zip")), "no zip program")
-  withr::local_options(fred.cache_dir = withr::local_tempdir())
-
-  src <- withr::local_tempdir()
-  writeLines(md_lines, file.path(src, "FRED-MD_2020m04.csv"))
-  zipfile <- file.path(withr::local_tempdir(), "archive.zip")
-  withr::with_dir(src, utils::zip(zipfile, "FRED-MD_2020m04.csv", flags = "-q"))
-  zip_bytes <- readBin(zipfile, "raw", file.size(zipfile))
-
-  httr2::local_mocked_responses(mock_db_site(list(
-    "fred-md-2015-01-to-2025-12.zip" = zip_bytes
-  )))
-  expect_message(md <- fred_md(vintage = "2020-04"), "Downloading")
-  expect_equal(attr(md, "fred_query")$vintage, "2020-04")
-  expect_equal(md$UNRATE, c(5.0, 5.5, 5.25, 6))
-  expect_true(file.exists(file.path(
-    getOption("fred.cache_dir"),
-    "historical-vintages-of-fred-md-2015-01-to-2025-12.zip"
-  )))
-  expect_error(fred_md(vintage = "2020-05"), "not in the archive")
-})
-
-
-test_that("every way the archives name a month is found", {
-  # As in the archives themselves; 2019 has one-digit months
+test_that("past vintages are found in the archives, however they name a month", {
+  # As in the archives themselves; FRED-QD has one-digit months in 2019
   for (name in c("2015-01.csv", "FRED-MD_2015m01.csv", "FRED-MD-2015m01.csv",
                  "FRED-QD_2015m1.csv", "old/FRED-QD_2015m1.csv")) {
-    dir <- withr::local_tempdir()
-    dir.create(file.path(dir, "old"))
-    skip_if(!nzchar(Sys.which("zip")), "no zip program")
-    decoys <- c("FRED-MD_2015m11.csv", "2015-10.csv")
-    for (f in decoys) writeLines(sub("5.25", "9.99", md_lines), file.path(dir, f))
-    writeLines(md_lines, file.path(dir, name))
-    zipfile <- withr::local_tempfile(fileext = ".zip")
-    withr::with_dir(dir, utils::zip(zipfile, c(decoys, name), flags = "-q"))
-    bytes <- readBin(zipfile, "raw", file.size(zipfile))
-    withr::local_options(fred.cache_dir = withr::local_tempdir())
-    httr2::local_mocked_responses(mock_db_site(list("fred-md-2015-01-to-2025-12.zip" = bytes)))
-    md <- quiet(fred_md(vintage = "2015-01"))
+    other <- sub("5.25", "9.99", md_lines, fixed = TRUE)
+    files <- stats::setNames(list(other, other, md_lines), c("FRED-MD_2015m11.csv", "2015-10.csv", name))
+    local_db_site("fred-md-2015-01-to-2025-12.zip" = zip_of(files))
+    expect_message(md <- fred_md(vintage = "2015-01"), "Downloading the archive")
     expect_equal(md$UNRATE, c(5, 5.5, 5.25, 6), info = name)
   }
+  # The archive is kept, and used again without the site
+  httr2::local_mocked_responses(function(req) stop("no internet"))
+  expect_no_message(expect_equal(fred_md(vintage = "2015-10")$UNRATE[3L], 9.99))
+  expect_error(fred_md(vintage = "2015-02"), "0 files for \"2015-02\"")
 })
 
-test_that("a page sent in place of the archive is not kept", {
-  withr::local_options(fred.cache_dir = withr::local_tempdir())
-  httr2::local_mocked_responses(mock_db_site(list(
-    "fred-md-2015-01-to-2025-12.zip" = "<html>Maintenance</html>"
-  )))
-  expect_error(quiet(fred_md(vintage = "2020-04")), "zip", class = "fred_error_upstream")
+test_that("a page sent in place of the archive is not kept, and a damaged one is deleted", {
+  local_db_site("fred-md-2015-01-to-2025-12.zip" = "<html>Maintenance</html>")
+  expect_error(quiet(fred_md(vintage = "2020-04")), "did not send a zip", class = "fred_error_upstream")
+  expect_length(list.files(fred_cache_dir(), pattern = "zip$"), 0L)
+  whole <- zip_of(list("FRED-MD_2020m04.csv" = md_lines))
+  local_db_site("fred-md-2015-01-to-2025-12.zip" = whole[seq_len(length(whole) %/% 2L)])
+  expect_error(quiet(fred_md(vintage = "2020-04")), "damaged", class = "fred_error_upstream")
   expect_length(list.files(fred_cache_dir(), pattern = "zip$"), 0L)
 })
 
-test_that("an empty reply from the website is an error", {
-  withr::local_options(fred.cache_dir = withr::local_tempdir())
-  httr2::local_mocked_responses(function(req) httr2::response(200L))
-  expect_error(fred_md(), "empty reply", class = "fred_error_upstream")
-})
-
-
-# Printing -------------------------------------------------------------
-
-test_that("a wide panel prints only a corner", {
-  df <- as.data.frame(matrix(1, nrow = 30, ncol = 25))
-  df <- cbind(date = as.Date("2000-01-01") + 0:29, df)
-  x <- new_fred_tbl(df, query = list(dataset = "FRED-MD", vintage = "2026-01"))
-  out <- capture.output(print(x))
-  expect_match(out[1], "FRED-MD")
-  expect_true(any(grepl("18 more columns and 20 more rows", out)))
-  expect_lt(length(out), 20L)
-})
-
-test_that("the manifest records dataset and source", {
-  x <- new_fred_tbl(data.frame(date = as.Date("2000-01-01"), A = 1),
-                    query = list(dataset = "FRED-MD", vintage = "2026-01",
-                                 source = "https://example.org/2026-01-md.csv"))
-  m <- fred_manifest(md = x)
-  expect_match(m, "dataset: FRED-MD")
-  expect_match(m, "source: https://example.org/2026-01-md.csv")
-})
-
-
-# Live -----------------------------------------------------------------
-
-test_that("live: the latest FRED-MD and FRED-QD vintages download", {
-  skip_on_cran()
-  skip_if_offline("www.stlouisfed.org")
-  withr::local_options(fred.cache_dir = withr::local_tempdir())
-
+test_that("when the site is down, what was downloaded can still be used", {
+  local_db_site("2026-rev-02-md.csv" = md_lines)
   md <- fred_md()
-  q <- attr(md, "fred_query")
-  expect_gt(ncol(md), 100L)
-  expect_equal(length(q$tcode), ncol(md) - 1L)
-  expect_true(all(q$tcode %in% 1:7))
-  expect_true(q$vintage >= "2026-11")
-
-  qd <- fred_qd()
-  expect_gt(ncol(qd), 200L)
-  expect_setequal(unique(format(qd$date, "%m")), c("01", "04", "07", "10"))
+  Sys.setFileTime(list.files(fred_cache_dir(), full.names = TRUE), as.POSIXct("2026-03-01 09:30"))
+  httr2::local_mocked_responses(function(req) stop("no internet"))
+  expect_warning(again <- fred_md(), "saved on 2026-03-01 09:30")
+  expect_equal(again, md)
 })

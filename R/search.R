@@ -1,89 +1,107 @@
-# Series search functions
-
-#' Search for FRED series
+#' Search FRED for a series
 #'
-#' Searches the FRED database by keywords or series ID substring. Returns
-#' matching series with their metadata, ordered by relevance.
+#' Looks for words in the titles, units, frequencies, tags and notes of FRED's
+#' series, and returns a table of the matches. The IDs in its `id` column are
+#' what [fred_series()] wants.
 #'
-#' @param query Character. Search terms (e.g. `"GDP"`, `"unemployment rate"`).
-#' @param type Character. Either `"full_text"` (default) for keyword search
-#'   or `"series_id"` for series ID substring matching (supports `*`
-#'   wildcards).
-#' @param limit Maximum number of results to return. Default 100. `Inf` for
-#'   every match, which can be tens of thousands. A message says when there are
-#'   more matches than were returned.
-#' @param order_by Character. How to order results. One of `"search_rank"`
-#'   (default), `"series_id"`, `"title"`, `"units"`, `"frequency"`,
-#'   `"seasonal_adjustment"`, `"last_updated"`, `"popularity"`,
-#'   `"group_popularity"`.
-#' @param filter_variable Character. Optional variable to filter by. One of
-#'   `"frequency"`, `"units"`, or `"seasonal_adjustment"`.
-#' @param filter_value Character. The value to filter on (e.g. `"Monthly"`,
-#'   `"Quarterly"`). Required if `filter_variable` is specified.
-#' @param tag_names Character. Optional tag names: only series that carry all
-#'   of them are returned. A vector, or one string separated by semicolons
-#'   (e.g. `"gdp"`, `c("usa", "quarterly")`, `"usa;quarterly"`).
+#' FRED gives at most 5,000 matches for one search. A message says when there are
+#' more matches than were returned. To narrow a search, use `filter_variable` or
+#' `tag_names`.
 #'
-#' @return A data frame of matching series with columns including `id`,
-#'   `title`, `frequency`, `units`, `seasonal_adjustment`, `last_updated` (a
-#'   time, US Central), `popularity` (a number from 0 to 100), and `notes`. No
-#'   rows if nothing matches.
+#' @param query Words to look for, such as `"unemployment rate"`.
+#' @param type `"full_text"` (the default) searches for words. `"series_id"`
+#'   searches the IDs, and takes `*` for any characters: `"GDP*"`.
+#' @param limit Most matches to return. Default 100. `Inf` for as many as FRED
+#'   gives.
+#' @param order_by `"search_rank"` (best match first, the default) or
+#'   `"popularity"` (most popular first). Or `"series_id"`, `"title"`, `"units"`,
+#'   `"frequency"`, `"seasonal_adjustment"`, `"last_updated"` or
+#'   `"group_popularity"`, which start from the lowest: `"last_updated"` puts the
+#'   longest untouched first.
+#' @param filter_variable,filter_value Keep only series of one kind.
+#'   `filter_variable` is `"frequency"`, `"units"` or `"seasonal_adjustment"`,
+#'   and `filter_value` its value as FRED writes it, capitals included:
+#'   `"Monthly"`, `"Percent"`, `"Seasonally Adjusted"`.
+#' @param tag_names Keep only series that carry all of these tags, such as
+#'   `c("usa", "quarterly")`. A tag that FRED does not have is an error.
+#'
+#' @return A data frame of class `fred_tbl`, one row for each match, with the
+#'   columns of [fred_info()] and `group_popularity`. No rows if nothing matches.
 #'
 #' @family series
 #' @export
 #' @examples
 #' \donttest{
-#' op <- options(fred.cache_dir = tempdir())
 #' try({
-#'   # Keyword search
-#'   fred_search("unemployment rate")
+#'   found <- fred_search("consumer price index", order_by = "popularity")
+#'   head(found[, c("id", "title", "frequency")])
 #'
-#'   # Filter to monthly series only
-#'   fred_search("consumer price index", filter_variable = "frequency",
-#'               filter_value = "Monthly")
+#'   # Monthly series only
+#'   fred_search("house prices", filter_variable = "frequency",
+#'               filter_value = "Monthly", limit = 10)
 #'
-#'   # Search by series ID pattern
-#'   fred_search("GDP*", type = "series_id")
+#'   # IDs that start with GDPC
+#'   fred_search("GDPC*", type = "series_id")
 #' })
-#' options(op)
 #' }
 fred_search <- function(query, type = "full_text", limit = 100L,
                         order_by = "search_rank",
                         filter_variable = NULL, filter_value = NULL,
                         tag_names = NULL) {
-  if (!is.character(query) || length(query) != 1L || is.na(query) ||
-      !nzchar(query)) {
-    cli::cli_abort("{.arg query} must be a non-empty character string.")
-  }
+  if (missing(query)) query <- NULL
+  check_text(query, "query", "{.val unemployment rate}")
   check_choice(type, c("full_text", "series_id"), "type")
   check_choice(order_by, c("search_rank", "series_id", "title", "units",
                            "frequency", "seasonal_adjustment", "last_updated",
                            "popularity", "group_popularity"), "order_by")
-  limit <- check_limit(limit)
+  check_limit(limit)
   if (is.null(filter_variable) != is.null(filter_value)) {
     cli::cli_abort("{.arg filter_variable} and {.arg filter_value} go together: give both or neither.")
   }
   if (!is.null(filter_variable)) {
     check_choice(filter_variable, c("frequency", "units", "seasonal_adjustment"),
                  "filter_variable")
+    check_text(filter_value, "filter_value", "{.val Monthly}")
   }
-  if (!is.null(tag_names)) tag_names <- check_tag_names(tag_names)
+  if (!is.null(tag_names)) {
+    if (!is.character(tag_names) || !length(tag_names) || anyNA(tag_names) ||
+        !all(nzchar(trimws(tag_names)))) {
+      cli::cli_abort("{.arg tag_names} must hold one or more tag names, such as {.code c(\"usa\", \"quarterly\")}.")
+    }
+    tag_names <- paste(trimws(tag_names), collapse = ";")
+  }
 
   items <- fred_fetch_all(
     "series/search", "seriess", search_text = query, search_type = type,
     order_by = order_by, filter_variable = filter_variable,
-    filter_value = filter_value, tag_names = tag_names, limit = limit
+    filter_value = filter_value, tag_names = tag_names,
+    limit = min(limit, fred_search_max), max_offset = fred_search_max - 1000L
   )
+  n <- length(items)
   total <- attr(items, "count")
-  if (length(items) == 0L) {
-    cli::cli_inform("No series found for query {.val {query}}.")
-  } else if (!is.null(total) && total > length(items)) {
-    cli::cli_inform(
-      "Showing {length(items)} of {total} matches. Use {.arg limit} for more."
-    )
+  if (n == 0L) {
+    cli::cli_inform(c(
+      "No series found for {.val {query}}.",
+      "i" = if (!is.null(filter_value)) {
+        "Is {.val {filter_value}} what FRED writes for {filter_variable}? It counts capitals, as in {.val Monthly}."
+      }
+    ))
+  } else if (total > n) {
+    cli::cli_inform(c(
+      "Showing {n} of {total} matches.",
+      "i" = if (limit < fred_search_max) {
+        "Use {.arg limit} for more."
+      } else {
+        "FRED gives no more than that. Use {.arg filter_variable} or {.arg tag_names} to narrow the search."
+      }
+    ))
   }
 
-  new_fred_tbl(list_to_df(items, fred_cols$series), query = list(
+  new_fred_tbl(list_to_df(items, fred_cols$search), query = list(
     endpoint = "search", search_query = query, search_type = type
   ))
 }
+
+# FRED refuses a page that starts after 4000: "Exceeded 5000 maximum searchable
+# results"
+fred_search_max <- 5000L

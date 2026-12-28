@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot.R
 \name{plot.fred_tbl}
 \alias{plot.fred_tbl}
-\title{Plot a fred_tbl}
+\title{Plot FRED data}
 \usage{
 \method{plot}{fred_tbl}(
   x,
@@ -17,58 +17,50 @@
 )
 }
 \arguments{
-\item{x}{A \code{fred_tbl}.}
+\item{x}{A data frame from this package with a \code{date} column.}
 
-\item{recessions}{Logical. If \code{TRUE} (default), shade NBER recession
-periods that overlap the plotted date range.}
+\item{recessions}{\code{TRUE} (the default) shades recessions.}
 
-\item{legend}{Logical. If \code{TRUE} (default) and there are multiple series,
-add a top-left legend.}
+\item{legend}{\code{TRUE} (the default) adds a legend if there are several lines,
+in the emptiest corner.}
 
-\item{col}{Character. Optional vector of colours, one per series. Default
-uses a fixed six-colour qualitative palette, or HCL colours for >6 series.}
+\item{col}{Optional colours, one for each line.}
 
-\item{type}{Character. Plot type, passed to \code{\link[graphics:lines]{graphics::lines()}}. Default
-\code{"l"} (line).}
+\item{type}{Type of line, as in \code{\link[graphics:lines]{graphics::lines()}}. Default \code{"l"}.}
 
-\item{main, xlab, ylab}{Plot labels. Sensible defaults are inferred.}
+\item{main, xlab, ylab}{Title and axis labels.}
 
-\item{...}{Other arguments passed to the initial \code{\link[graphics:plot]{graphics::plot()}} call.}
+\item{...}{Passed on to \code{\link[graphics:plot]{graphics::plot()}}, such as \code{ylim} or \code{las}.}
 }
 \value{
 \code{x}, invisibly.
 }
 \description{
-Time-series plot for a \code{fred_tbl}. Detects long or wide format, draws one
-line per series, and optionally shades NBER recession periods. Uses base
-graphics so no extra dependencies are pulled in.
+Draws a line for each series, with recessions shaded in grey. It uses R's own
+graphics, so you can add to it with \code{\link[graphics:abline]{graphics::abline()}} and the like.
 }
 \details{
-For long-format input (\code{date}, \code{series_id}, \code{value}), one line per
-\code{series_id}, or one per series and vintage for the result of
-\code{\link[=fred_real_time_panel]{fred_real_time_panel()}}. For wide-format input (\code{date} plus one numeric
-column per series), one line per numeric column. The result of
-\code{\link[=fred_all_vintages]{fred_all_vintages()}} has many values for each date, so it cannot be drawn
-as it is.
+It takes the long or the wide result of \code{\link[=fred_series]{fred_series()}}. If results of
+\code{\link[=fred_as_of]{fred_as_of()}} for several dates have been stacked, each date gets a line.
 
-Recessions are shaded from the end of the peak month to the end of the
-trough month, the days that \code{\link[=fred_recession_dates]{fred_recession_dates()}} flags. Series with
-missing values in between are drawn with gaps, except where a series of lower
-frequency shares a wide table with one of higher frequency.
+Recessions are shaded on the days that \code{\link[=fred_recession_dates]{fred_recession_dates()}} flags. A gap
+in a series is a gap in its line, except where a quarterly series shares a wide
+table with a monthly one.
 }
 \examples{
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Needs an API key
   gdp <- fred_series("GDPC1", from = "2000-01-01")
-  plot(gdp)
-
-  panel <- fred_series(c("UNRATE", "CIVPART"), from = "2000-01-01",
-                       format = "wide")
-  plot(panel)
+  plot(gdp, main = "US real GDP", ylab = "Billions of 2017 dollars")
 })
 options(op)
 }
+}
+\seealso{
+Other fred_tbl methods:
+\code{\link[=[.fred_tbl]{[.fred_tbl()}},
+\code{\link[=print.fred_tbl]{print.fred_tbl()}},
+\code{\link[=summary.fred_tbl]{summary.fred_tbl()}}
 }
 \concept{fred_tbl methods}

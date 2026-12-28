@@ -2,21 +2,27 @@
 % Please edit documentation in R/class.R
 \name{print.fred_tbl}
 \alias{print.fred_tbl}
-\title{Print method for fred_tbl}
+\title{Print FRED data}
 \usage{
 \method{print}{fred_tbl}(x, ...)
 }
 \arguments{
-\item{x}{A \code{fred_tbl}.}
+\item{x}{A data frame from this package.}
 
-\item{...}{Passed to the underlying \code{print.data.frame} method.}
+\item{...}{Passed on to \code{\link[=print.data.frame]{print.data.frame()}}.}
 }
 \value{
 \code{x}, invisibly.
 }
 \description{
-Adds a one-line provenance header above the data frame body. The header
-summarises the query: number of series, observation count, transformation
-in effect, vintage information, or for non-observation queries, the
-endpoint and result count.
+Prints a line that says what the table holds, such as the number of series
+and the transformation, and then the table. A table with more than 20 columns,
+such as FRED-MD, shows only its first 8 columns and 10 rows.
 }
+\seealso{
+Other fred_tbl methods:
+\code{\link[=[.fred_tbl]{[.fred_tbl()}},
+\code{\link[=plot.fred_tbl]{plot.fred_tbl()}},
+\code{\link[=summary.fred_tbl]{summary.fred_tbl()}}
+}
+\concept{fred_tbl methods}

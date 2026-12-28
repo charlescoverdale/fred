@@ -1,112 +1,253 @@
-# Series observation and metadata functions
+# Observations and descriptions of a series
 
-#' Coalesce helper (avoids importing magrittr)
+#' Download one or more FRED series
+#'
+#' The main function in the package. Give it series IDs and it returns a data
+#' frame with a row for each date.
+#'
+#' FRED can transform a series before sending it, so there is no need to work
+#' out growth rates yourself. Use a name in `transform` or FRED's own code in
+#' `units`, not both:
+#'
+#' | `transform` | `units` | Gives |
+#' |---|---|---|
+#' | `"level"`, `"raw"` | `"lin"` | The series as it is (the default) |
+#' | `"diff"`, `"change"` | `"chg"` | Change from the period before |
+#' | `"yoy_diff"` | `"ch1"` | Change from a year before |
+#' | `"pop_pct"`, `"qoq_pct"`, `"mom_pct"` | `"pch"` | Percent change from the period before |
+#' | `"yoy_pct"` | `"pc1"` | Percent change from a year before |
+#' | `"annualised"`, `"qoq_annualised"` | `"pca"` | Percent change from the period before, compounded to an annual rate |
+#' | `"log"` | `"log"` | Natural log |
+#' | `"log_diff"` | `"cch"` | 100 times the change in the log |
+#' | `"log_diff_annualised"` | `"cca"` | The same, at an annual rate |
+#'
+#' The period is the series' own: on a daily series, `"mom_pct"` is the change
+#' from the day before. FRED rounds transformed values to five decimal places.
+#'
+#' If FRED does not have one of the series, the call stops and says which. A
+#' series with no observations between the dates asked for gives a warning.
+#'
+#' @param series_id One or more FRED series IDs, such as `"GDP"` or
+#'   `c("GDP", "UNRATE", "CPIAUCSL")`. Case does not matter; results use
+#'   capitals, as FRED does.
+#' @param from,to Optional first and last date: a `Date` or a `"YYYY-MM-DD"`
+#'   string.
+#' @param units FRED's code for a transformation. Default `"lin"`, for none.
+#' @param transform A readable name for a transformation: see Details.
+#' @param frequency A lower frequency to turn the series into: `"d"` (daily),
+#'   `"w"` (weekly), `"bw"` (every two weeks), `"m"` (monthly), `"q"`
+#'   (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the default,
+#'   keeps the series' own. A higher frequency is an error.
+#' @param aggregation How to combine the values when `frequency` is given:
+#'   `"avg"` (average, the default), `"sum"` or `"eop"` (the last value of the
+#'   period).
+#' @param format `"long"` (the default) gives a row for each series and date.
+#'   `"wide"` gives a row for each date and a column for each series, with `NA`
+#'   where a series has no value. A quarterly series beside a monthly one has a
+#'   value only in the first month of each quarter.
+#' @param cache `TRUE` (the default) uses the copy on your computer if it is less
+#'   than 24 hours old. `FALSE` downloads the data again and replaces that copy.
+#'   See [clear_cache()].
+#'
+#' @return A data frame of class `fred_tbl`, which prints with a line on top that
+#'   says what it holds. Long: `date` (`Date`), `series_id` and `value`. Wide:
+#'   `date` and a numeric column for each series. A value that FRED marks as
+#'   missing is `NA`. FRED dates a period by its first day, so `2026-07-01` is
+#'   the third quarter of 2026 in a quarterly series.
+#'
+#' @family series
+#' @export
+#' @examples
+#' \donttest{
+#' op <- options(fred.cache_dir = tempdir())
+#' try({
+#'   gdp <- fred_series("GDP")
+#'
+#'   # Several series, a column for each
+#'   macro <- fred_series(c("GDP", "UNRATE"), format = "wide")
+#'
+#'   # Percent change on a year earlier
+#'   gdp_growth <- fred_series("GDP", transform = "yoy_pct")
+#'
+#'   # The monthly average of a daily series
+#'   rates <- fred_series("DGS10", frequency = "m")
+#' })
+#' options(op)
+#' }
+fred_series <- function(series_id, from = NULL, to = NULL,
+                        units = "lin", transform = NULL,
+                        frequency = NULL, aggregation = "avg",
+                        format = c("long", "wide"),
+                        cache = TRUE) {
+  series_id <- check_series_id(series_id)
+  format <- check_format(format, c("long", "wide"))
+  if (!is.null(transform)) {
+    if (!identical(units, "lin")) {
+      cli::cli_abort("Give {.arg units} or {.arg transform}, not both.")
+    }
+    units <- transform_to_units(transform)
+  }
+  check_obs_args(units, aggregation, frequency, cache)
+  from <- check_date(from, "from")
+  to <- check_date(to, "to")
+  check_range(from, to)
+
+  long <- fred_each(series_id, function(sid) {
+    fred_obs_one(sid, units = units, aggregation = aggregation,
+                 frequency = frequency, from = from, to = to, cache = cache)
+  })
+
+  out <- if (format == "wide") pivot_to_wide(long, series_id) else long
+  new_fred_tbl(out, query = list(
+    series_id = series_id,
+    units = units,
+    transform = transform,
+    frequency = frequency,
+    aggregation = if (!is.null(frequency)) aggregation,
+    from = from,
+    to = to,
+    format = format
+  ))
+}
+
+
+#' Describe a FRED series
+#'
+#' Gives the title, units, frequency, dates and notes of a series.
+#'
+#' @param series_id A single FRED series ID.
+#'
+#' @return A data frame with one row and the columns `id`, `realtime_start`,
+#'   `realtime_end`, `title`, `observation_start`, `observation_end`,
+#'   `frequency`, `frequency_short`, `units`, `units_short`,
+#'   `seasonal_adjustment`, `seasonal_adjustment_short`, `last_updated` (a time,
+#'   US Central), `popularity` (0 to 100) and `notes`, which is `NA` if FRED has
+#'   none.
+#'
+#' @family series
+#' @export
+#' @examples
+#' \donttest{
+#' try({
+#'   info <- fred_info("GDPC1")
+#'   info$title
+#'   info$units
+#' })
+#' }
+fred_info <- function(series_id) {
+  series_id <- check_series_id(series_id, single = TRUE)
+  resp <- with_series(series_id, fred_request("series", series_id = series_id))
+  if (length(resp[["seriess"]]) != 1L) {
+    cli::cli_abort(
+      c("FRED sent no description of {.val {series_id}}.",
+        "i" = "The FRED API may have changed. Try again later."),
+      class = c("fred_error_upstream", "fred_error"), call = NULL
+    )
+  }
+  list_to_df(resp[["seriess"]], fred_cols$info)
+}
+
+
+#' Fetch each series in turn and stack the results
+#'
+#' @param extra Names of `Date` columns that an empty result needs too.
 #' @noRd
-`%||%` <- function(a, b) if (is.null(a)) b else a
+fred_each <- function(series_id, fetch, extra = character(0L)) {
+  results <- lapply(series_id, fetch)
+  results <- results[!vapply(results, is.null, logical(1L))]
+  if (length(results) == 0L) {
+    empty <- data.frame(date = as.Date(character(0L)),
+                        series_id = character(0L),
+                        value = numeric(0L),
+                        stringsAsFactors = FALSE)
+    empty[extra] <- rep(list(as.Date(character(0L))), length(extra))
+    return(empty)
+  }
+  long <- do.call(rbind, results)
+  rownames(long) <- NULL
+  attr(long, "archive_start") <- NULL
+  long
+}
 
 
-#' Build a cache key for one observation request
+#' Observations of one series, from the cache or from FRED
 #'
-#' Backwards compatible with v0.1.x: when realtime/output_type/vintage_dates
-#' are not set, the key matches the old format so existing caches keep
-#' working after upgrade. A list of vintage dates goes in as its MD5 sum:
-#' its length, first and last date are the same for many different lists.
+#' One value per date: the series as it stands today, or as it stood on one
+#' day in the past (`vintage`).
+#' @noRd
+fred_obs_one <- function(sid, units = "lin", aggregation = "avg",
+                         frequency = NULL, from = NULL, to = NULL,
+                         vintage = NULL, cache = TRUE) {
+  key <- fred_cache_key(sid, units, aggregation, frequency, from, to,
+                        vintage, vintage)
+  out <- fred_cached(key, cache, what = sprintf("the series \"%s\"", sid), download = function() {
+    obs <- fred_observations(
+      sid, units = units, aggregation_method = aggregation,
+      frequency = frequency, observation_start = from, observation_end = to,
+      realtime_start = vintage, realtime_end = vintage
+    )
+    if (length(obs) == 0L) return(NULL)
+    df <- data.frame(
+      date = as.Date(fred_field(obs, "date")),
+      series_id = sid,
+      value = fred_number(fred_field(obs, "value")),
+      stringsAsFactors = FALSE
+    )
+    if (!is.null(vintage)) {
+      df$realtime_start <- as.Date(fred_field(obs, "realtime_start"))
+      df$realtime_end <- as.Date(fred_field(obs, "realtime_end"))
+    }
+    df
+  })
+  if (is.null(out)) warn_no_observations(sid)
+  out
+}
+
+
+#' @noRd
+warn_no_observations <- function(sid) {
+  cli::cli_warn("FRED has no observations of {.val {sid}} for the dates asked for.")
+}
+
+
+#' Name the saved copy of one request
 #'
+#' @param first,last The first and last day of the period the data are from, if
+#'   not today.
 #' @noRd
 fred_cache_key <- function(sid, units, aggregation, frequency, from, to,
-                           realtime_start = NULL, realtime_end = NULL,
-                           output_type = NULL, vintage_dates = NULL) {
-  key <- paste0("obs_", utils::URLencode(sid, reserved = TRUE),
-                "_", units, "_", aggregation,
-                if (!is.null(frequency)) paste0("_", frequency),
-                if (!is.null(from)) paste0("_from_", from),
-                if (!is.null(to))   paste0("_to_", to))
-  if (!is.null(realtime_start) || !is.null(realtime_end)) {
-    key <- paste0(key, "_rt", realtime_start %||% "", "-", realtime_end %||% "")
-  }
-  if (!is.null(output_type)) {
-    key <- paste0(key, "_ot", output_type)
-  }
-  if (!is.null(vintage_dates)) {
-    vd <- unlist(strsplit(as.character(vintage_dates), ",", fixed = TRUE))
-    key <- paste0(key, "_vd", length(vd), "-", .fred_md5(vd))
-  }
-  key
+                           first = NULL, last = NULL) {
+  paste0("obs_", utils::URLencode(sid, reserved = TRUE),
+         "_", units, "_", aggregation,
+         if (!is.null(frequency)) paste0("_", frequency),
+         if (!is.null(from)) paste0("_from_", from),
+         if (!is.null(to)) paste0("_to_", to),
+         if (!is.null(first)) paste0("_rt", first, "-", last))
 }
 
 
-#' Check one or more series IDs and return them as FRED writes them
+#' Ask FRED for observations, however many there are
 #'
-#' FRED finds a series whatever the case of its ID, so `"gdp"` works. IDs are
-#' returned in capitals, so that results, column names and cached files do not
-#' depend on how the ID was typed.
+#' FRED gives at most 100,000 observations in one reply.
 #' @noRd
-check_series_id <- function(series_id, single = FALSE, call = parent.frame()) {
-  if (single && (!is.character(series_id) || length(series_id) != 1L)) {
-    cli::cli_abort("{.arg series_id} must be a single character string.",
-                   call = call)
-  }
-  if (!is.character(series_id) || length(series_id) == 0L || anyNA(series_id) ||
-      !all(nzchar(trimws(series_id)))) {
-    cli::cli_abort("{.arg series_id} must be a non-empty character vector.",
-                   call = call)
-  }
-  unique(toupper(trimws(series_id)))
+fred_observations <- function(sid, ...) {
+  with_series(sid, fred_fetch_all("series/observations", "observations",
+                                  series_id = sid, ..., page_limit = 100000L))
 }
 
 
-#' Check a single date and return it as "YYYY-MM-DD", or `NULL`
+#' One field of every record in a reply
 #' @noRd
-check_date <- function(x, arg, call = parent.frame()) {
-  if (is.null(x)) return(NULL)
-  d <- if (length(x) != 1L || is.na(x)) {
-    NA
-  } else if (inherits(x, "Date")) {
-    x
-  } else if (inherits(x, "POSIXt")) {
-    as.Date(format(x, "%Y-%m-%d"))
-  } else if (is.character(x) && grepl("^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$", trimws(x))) {
-    as.Date(trimws(x), format = "%Y-%m-%d")
-  } else {
-    NA
+fred_field <- function(items, name) {
+  x <- lapply(items, `[[`, name)
+  if (any(lengths(x) != 1L)) {
+    cli::cli_abort(
+      c("FRED sent observations without {.field {name}}.",
+        "i" = "The FRED API may have changed. Please report this at {.url https://github.com/charlescoverdale/fred/issues}."),
+      class = c("fred_error_upstream", "fred_error"), call = NULL
+    )
   }
-  if (is.na(d)) {
-    cli::cli_abort(c(
-      "{.arg {arg}} must be a single date.",
-      "i" = "Give a {.cls Date} or a {.val YYYY-MM-DD} string that is a real day."
-    ), call = call)
-  }
-  format(d, "%Y-%m-%d")
-}
-
-
-#' Check that `from` is not after `to`
-#' @noRd
-check_range <- function(from, to, call = parent.frame()) {
-  if (!is.null(from) && !is.null(to) && as.Date(from) > as.Date(to)) {
-    cli::cli_abort("{.arg from} ({from}) is after {.arg to} ({to}).", call = call)
-  }
-}
-
-
-#' Check the arguments that every observation function shares
-#' @noRd
-check_choice <- function(x, valid, arg, null = FALSE, call = parent.frame()) {
-  if (null && is.null(x)) return(invisible())
-  if (!is.character(x) || length(x) != 1L || is.na(x) || !x %in% valid) {
-    cli::cli_abort(c("{.arg {arg}} must be one of {.val {valid}}.",
-                     "i" = if (null) "Or {.code NULL} for the series' own frequency."),
-                   call = call)
-  }
-}
-
-fred_units <- c("lin", "chg", "ch1", "pch", "pc1", "pca", "cch", "cca", "log")
-
-check_obs_args <- function(units, aggregation, frequency, call = parent.frame()) {
-  check_choice(units, fred_units, "units", call = call)
-  check_choice(aggregation, c("avg", "sum", "eop"), "aggregation", call = call)
-  check_choice(frequency, c("d", "w", "bw", "m", "q", "sa", "a"), "frequency",
-               null = TRUE, call = call)
+  as.character(unlist(x))
 }
 
 
@@ -143,16 +284,6 @@ stop_series <- function(e, sid) {
 }
 
 
-#' Ask FRED for observations, however many there are
-#'
-#' FRED gives at most 100,000 observations in one reply.
-#' @noRd
-fred_observations <- function(sid, ...) {
-  with_series(sid, fred_fetch_all("series/observations", "observations",
-                                  series_id = sid, ..., page_limit = 100000L))
-}
-
-
 #' Turn FRED's text values into numbers; "." means missing
 #' @noRd
 fred_number <- function(x) {
@@ -167,254 +298,40 @@ fred_number <- function(x) {
 }
 
 
-#' Fetch observations for a single FRED series with caching.
-#'
-#' One value per date: the series as it stands today, or as it stood on one
-#' day in the past (`realtime_start` equal to `realtime_end`).
-#'
+#' Turn a readable name for a transformation into FRED's code
 #' @noRd
-fred_obs_one <- function(sid, units = "lin", aggregation = "avg",
-                         frequency = NULL, from = NULL, to = NULL,
-                         realtime_start = NULL, realtime_end = NULL,
-                         cache = TRUE) {
-  key <- fred_cache_key(sid, units, aggregation, frequency, from, to,
-                        realtime_start, realtime_end)
-  hit <- fred_cache_read(key, cache)
-  if (!is.null(hit)) return(hit)
-
-  obs <- fred_observations(
-    sid, units = units, aggregation_method = aggregation,
-    frequency = frequency, observation_start = from, observation_end = to,
-    realtime_start = realtime_start, realtime_end = realtime_end
+transform_to_units <- function(transform, call = parent.frame()) {
+  mapping <- c(
+    level                = "lin",
+    raw                  = "lin",
+    diff                 = "chg",
+    change               = "chg",
+    yoy_diff             = "ch1",
+    qoq_pct              = "pch",
+    mom_pct              = "pch",
+    pop_pct              = "pch",
+    yoy_pct              = "pc1",
+    annualised           = "pca",
+    qoq_annualised       = "pca",
+    log                  = "log",
+    log_diff             = "cch",
+    log_diff_annualised  = "cca"
   )
-  if (length(obs) == 0L) {
-    cli::cli_warn("FRED has no observations of {.val {sid}} for the dates asked for.")
-    return(NULL)
-  }
-
-  df <- data.frame(
-    date = as.Date(vapply(obs, `[[`, character(1L), "date")),
-    series_id = sid,
-    value = fred_number(vapply(obs, `[[`, character(1L), "value")),
-    stringsAsFactors = FALSE
-  )
-  if (!is.null(realtime_start)) {
-    df$realtime_start <- as.Date(vapply(obs, `[[`, character(1L), "realtime_start"))
-    df$realtime_end <- as.Date(vapply(obs, `[[`, character(1L), "realtime_end"))
-  }
-  fred_cache_write(df, key)
-  df
+  check_choice(transform, names(mapping), "transform", call = call)
+  unname(mapping[transform])
 }
 
 
-#' Fetch observations for one or more FRED series
+#' Give each series a column
 #'
-#' The main function in the package. Downloads time series observations from
-#' FRED and returns a tidy data frame. Multiple series can be fetched in a
-#' single call, in either long or wide format.
-#'
-#' FRED supports server-side unit transformations via the `units` argument.
-#' This avoids the need to compute growth rates or log transforms locally.
-#' For readability you can pass `transform` instead of `units`:
-#' \itemize{
-#'   \item `"level"`, `"raw"`: levels (the default)
-#'   \item `"diff"`, `"change"`: change from the previous period
-#'   \item `"yoy_diff"`: change from one year ago
-#'   \item `"qoq_pct"`, `"mom_pct"`, `"pop_pct"`: percent change from the
-#'     previous period. The three are the same: on a daily series all give the
-#'     change from the day before.
-#'   \item `"yoy_pct"`: percent change from one year ago
-#'   \item `"annualised"`, `"qoq_annualised"`: compounded annual rate of change
-#'   \item `"log"`: natural log
-#'   \item `"log_diff"`: continuously compounded rate of change
-#'   \item `"log_diff_annualised"`: continuously compounded annual rate of
-#'     change
-#' }
-#' Raw FRED `units` codes (`"lin"`, `"chg"`, `"ch1"`, `"pch"`, `"pc1"`,
-#' `"pca"`, `"cch"`, `"cca"`, `"log"`) are also accepted. FRED rounds
-#' transformed values to five decimal places.
-#'
-#' If FRED does not have one of the series, the call stops and says which. A
-#' series with no observations in the date range gives a warning.
-#'
-#' @param series_id Character. One or more FRED series IDs (e.g. `"GDP"`,
-#'   `c("GDP", "UNRATE", "CPIAUCSL")`). Case does not matter; results use
-#'   capitals, as FRED does.
-#' @param from Optional start date. Character (`"YYYY-MM-DD"`) or Date.
-#' @param to Optional end date. Character (`"YYYY-MM-DD"`) or Date.
-#' @param units Character. Raw FRED units code. Default `"lin"` (levels).
-#'   Mutually exclusive with `transform`.
-#' @param transform Character. Readable transformation name. See Details.
-#' @param frequency Character. Frequency aggregation. One of `"d"` (daily),
-#'   `"w"` (weekly), `"bw"` (biweekly), `"m"` (monthly), `"q"` (quarterly),
-#'   `"sa"` (semiannual), `"a"` (annual), or `NULL` (native frequency,
-#'   the default). It must not be finer than the series' own frequency.
-#' @param aggregation Character. Aggregation method when `frequency` is
-#'   specified. One of `"avg"` (default), `"sum"`, or `"eop"` (end of period).
-#' @param format Character. `"long"` (default) returns one row per
-#'   `(series_id, date)`. `"wide"` returns one row per date with one column
-#'   per series, and `NA` where a series has no value for that date. Series of
-#'   different frequencies are not aligned: a quarterly series has a value only
-#'   in the first month of each quarter.
-#' @param cache Logical. If `TRUE` (the default), results are cached locally
-#'   and returned from the cache on subsequent calls for 24 hours, after
-#'   which they are downloaded again (set `options(fred.cache_ttl = )` to a
-#'   number of hours to change this). Set to `FALSE` to force a fresh
-#'   download from the API.
-#'
-#' @return A `fred_tbl` (a `data.frame` subclass that prints with a
-#'   one-line provenance header). In long format, columns are `date`,
-#'   `series_id`, `value`. In wide format, columns are `date` plus one
-#'   numeric column per series. Values FRED marks as missing are `NA`.
-#'
-#' @family series
-#' @export
-#' @examples
-#' \donttest{
-#' op <- options(fred.cache_dir = tempdir())
-#' try({
-#'   # Single series
-#'   gdp <- fred_series("GDP")
-#'
-#'   # Multiple series, long format
-#'   macro <- fred_series(c("GDP", "UNRATE", "CPIAUCSL"))
-#'
-#'   # Multiple series, wide format
-#'   macro_w <- fred_series(c("GDP", "UNRATE"), format = "wide")
-#'
-#'   # Readable transformation: year-on-year percent change
-#'   gdp_growth <- fred_series("GDP", transform = "yoy_pct")
-#'
-#'   # Aggregate daily to monthly
-#'   rates <- fred_series("DGS10", frequency = "m")
-#' })
-#' options(op)
-#' }
-fred_series <- function(series_id, from = NULL, to = NULL,
-                        units = "lin", transform = NULL,
-                        frequency = NULL, aggregation = "avg",
-                        format = c("long", "wide"),
-                        cache = TRUE) {
-  series_id <- check_series_id(series_id)
-  format <- match.arg(format)
-
-  if (!is.null(transform)) {
-    if (!identical(units, "lin")) {
-      cli::cli_abort(c(
-        "{.arg units} and {.arg transform} are mutually exclusive.",
-        "i" = "Pass one or the other, not both."
-      ))
-    }
-    units <- transform_to_units(transform)
-  }
-  check_obs_args(units, aggregation, frequency)
-  from <- check_date(from, "from")
-  to <- check_date(to, "to")
-  check_range(from, to)
-
-  long <- fred_each(series_id, function(sid) {
-    fred_obs_one(sid, units = units, aggregation = aggregation,
-                 frequency = frequency, from = from, to = to, cache = cache)
-  })
-
-  out <- if (format == "wide") pivot_to_wide(long, series_id) else long
-  new_fred_tbl(out, query = list(
-    series_id = series_id,
-    units = units,
-    transform = transform,
-    frequency = frequency,
-    aggregation = if (!is.null(frequency)) aggregation,
-    from = from,
-    to = to,
-    format = format
-  ))
-}
-
-
-#' Fetch each series in turn and stack the results
-#'
-#' @param extra Names of `Date` columns that an empty result needs too.
+#' @param series_id The series asked for, in order. One with no observations
+#'   still gets a column, of `NA`.
 #' @noRd
-fred_each <- function(series_id, fetch, extra = character(0L)) {
-  results <- lapply(series_id, fetch)
-  results <- results[!vapply(results, is.null, logical(1L))]
-  if (length(results) == 0L) {
-    empty <- data.frame(date = as.Date(character(0L)),
-                        series_id = character(0L),
-                        value = numeric(0L),
-                        stringsAsFactors = FALSE)
-    empty[extra] <- rep(list(as.Date(character(0L))), length(extra))
-    return(empty)
+pivot_to_wide <- function(df, series_id) {
+  wide <- data.frame(date = sort(unique(df$date)))
+  for (sid in series_id) {
+    one <- df[df$series_id == sid, , drop = FALSE]
+    wide[[sid]] <- one$value[match(wide$date, one$date)]
   }
-  long <- do.call(rbind, results)
-  rownames(long) <- NULL
-  attr(long, "archive_start") <- NULL
-  long
-}
-
-
-#' Get metadata for a FRED series
-#'
-#' Returns descriptive information about a series, including its title, units,
-#' frequency, seasonal adjustment, and notes.
-#'
-#' @param series_id Character. A single FRED series ID.
-#'
-#' @return A data frame with one row: `id`, `title`, `observation_start` and
-#'   `observation_end` (dates), `frequency`, `units`, `seasonal_adjustment`,
-#'   `last_updated` (a time, US Central), `popularity` (a number from 0 to
-#'   100), `notes` and others, named as in FRED's reply.
-#'
-#' @family series
-#' @export
-#' @examples
-#' \donttest{
-#' op <- options(fred.cache_dir = tempdir())
-#' try({
-#'   fred_info("GDP")
-#' })
-#' options(op)
-#' }
-fred_info <- function(series_id) {
-  series_id <- check_series_id(series_id, single = TRUE)
-  resp <- with_series(series_id, fred_request("series", series_id = series_id))
-  if (length(resp[["seriess"]]) == 0L) {
-    cli::cli_abort("Series {.val {series_id}} not found.",
-                   class = c("fred_error_not_found", "fred_error"))
-  }
-  list_to_df(resp[["seriess"]])
-}
-
-
-#' Get vintage dates for a FRED series
-#'
-#' Returns the dates on which FRED received new or revised data for a series:
-#' the dates [fred_as_of()] can tell apart. The first is the start of FRED's
-#' archive for the series, which is often long after the series itself began.
-#'
-#' @param series_id Character. A single FRED series ID.
-#'
-#' @return A data frame with columns `series_id` and `vintage_date`.
-#'
-#' @family series
-#' @export
-#' @examples
-#' \donttest{
-#' op <- options(fred.cache_dir = tempdir())
-#' try({
-#'   fred_vintages("GDP")
-#' })
-#' options(op)
-#' }
-fred_vintages <- function(series_id) {
-  series_id <- check_series_id(series_id, single = TRUE)
-  dates <- with_series(series_id, fred_fetch_all(
-    "series/vintagedates", "vintage_dates", series_id = series_id,
-    page_limit = 10000L
-  ))
-  data.frame(
-    series_id = rep(series_id, length(dates)),
-    vintage_date = as.Date(as.character(unlist(dates))),
-    stringsAsFactors = FALSE
-  )
+  wide
 }

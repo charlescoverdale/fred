@@ -2,20 +2,26 @@
 % Please edit documentation in R/cache.R
 \name{clear_cache}
 \alias{clear_cache}
-\title{Clear the fred cache}
+\title{Delete the saved downloads}
 \usage{
 clear_cache()
 }
 \value{
-Invisible \code{NULL}.
+\code{NULL}, invisibly.
 }
 \description{
-Deletes all locally cached FRED data files. The next call to any data
-function will re-download from the FRED API.
+fred keeps what it downloads, so that running a script twice does not fetch
+the data twice. \code{clear_cache()} deletes those files, and the next call
+downloads again.
 }
 \details{
-In a folder set with \code{options(fred.cache_dir = )}, only files that fred
-downloaded are deleted. Anything else there is left alone.
+The files are in \code{tools::R_user_dir("fred", "cache")}. To keep them somewhere
+else, use \code{options(fred.cache_dir = "path")}. In a folder set that way, only
+files that fred saved are deleted, and anything else there is left alone.
+
+A saved series is used for 24 hours and then downloaded again;
+\code{options(fred.cache_ttl = 1)} makes that one hour. If FRED cannot be reached,
+an older copy is used, with a warning that gives its date.
 }
 \examples{
 \donttest{
@@ -25,10 +31,8 @@ options(op)
 }
 }
 \seealso{
-Other configuration:
-\code{\link[=fred_cache_info]{fred_cache_info()}},
-\code{\link[=fred_get_key]{fred_get_key()}},
+Other settings:
 \code{\link[=fred_request]{fred_request()}},
 \code{\link[=fred_set_key]{fred_set_key()}}
 }
-\concept{configuration}
+\concept{settings}

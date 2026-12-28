@@ -1,92 +1,36 @@
-# Release functions
-
-#' List all FRED releases
+#' List the dates on which a release came out
 #'
-#' Returns all data releases available on FRED. A release is a collection of
-#' related series published together (e.g. "Employment Situation", "GDP").
+#' FRED groups series into releases: Gross Domestic Product is number 53, and
+#' the Consumer Price Index number 10. This gives the days on which each was
+#' published. Dates still to come are not included.
 #'
-#' @return A data frame of releases with columns including `id`, `name`,
-#'   `press_release`, and `link`.
+#' To find the number of a release, start from one of its series:
 #'
-#' @family releases
+#' ```r
+#' fred_request("series/release", series_id = "GDP")$releases[[1]]$id
+#' ```
+#'
+#' @param release_id The number of a release, such as `53`.
+#'
+#' @return A data frame of class `fred_tbl` with the columns `release_id`
+#'   (integer) and `date` (`Date`), earliest first.
+#'
+#' @family vintages
 #' @export
 #' @examples
 #' \donttest{
-#' op <- options(fred.cache_dir = tempdir())
 #' try({
-#'   fred_releases()
+#'   # When GDP came out
+#'   tail(fred_release_dates(53))
 #' })
-#' options(op)
-#' }
-fred_releases <- function() {
-  items <- fred_fetch_all("releases", "releases", order_by = "release_id")
-  new_fred_tbl(list_to_df(items, fred_cols$release),
-               query = list(endpoint = "releases"))
-}
-
-
-#' List series in a release
-#'
-#' Returns the series belonging to a given release. Some releases have
-#' thousands: Gross Domestic Product (53) has more than 12,000.
-#'
-#' @param release_id Integer. The release ID, as in [fred_releases()].
-#' @param limit Maximum number of results to return, in order of series ID.
-#'   Default `Inf`: every series, however many pages FRED needs.
-#'
-#' @return A data frame of series metadata, one row per series, with the
-#'   columns of [fred_info()].
-#'
-#' @family releases
-#' @export
-#' @examples
-#' \donttest{
-#' op <- options(fred.cache_dir = tempdir())
-#' try({
-#'   # G.19 Consumer Credit release
-#'   fred_release_series(14)
-#' })
-#' options(op)
-#' }
-fred_release_series <- function(release_id, limit = Inf) {
-  release_id <- check_id(release_id, "release_id")
-  items <- fred_fetch_all("release/series", "seriess", release_id = release_id,
-                          order_by = "series_id", limit = check_limit(limit))
-  # FRED answers an unknown release with an empty list
-  if (!length(items)) fred_request("release", release_id = release_id)
-  new_fred_tbl(list_to_df(items, fred_cols$series), query = list(
-    endpoint = "release/series", release_id = release_id
-  ))
-}
-
-
-#' Get release dates
-#'
-#' Returns the past dates on which data for a release were published. Useful
-#' for understanding the data calendar and when revisions occurred. Dates still
-#' to come are not included.
-#'
-#' @param release_id Integer. The release ID, as in [fred_releases()].
-#'
-#' @return A data frame with columns `release_id` and `date` (a `Date`),
-#'   earliest first.
-#'
-#' @family releases
-#' @export
-#' @examples
-#' \donttest{
-#' op <- options(fred.cache_dir = tempdir())
-#' try({
-#'   fred_release_dates(53)
-#' })
-#' options(op)
 #' }
 fred_release_dates <- function(release_id) {
-  release_id <- check_id(release_id, "release_id")
+  release_id <- check_release_id(release_id)
   items <- fred_fetch_all("release/dates", "release_dates", release_id = release_id,
                           sort_order = "asc")
+  # FRED answers an unknown release with an empty list. This is an error then.
   if (!length(items)) fred_request("release", release_id = release_id)
-  new_fred_tbl(list_to_df(items, fred_cols$date), query = list(
+  new_fred_tbl(list_to_df(items, fred_cols$release_date), query = list(
     endpoint = "release/dates", release_id = release_id
   ))
 }

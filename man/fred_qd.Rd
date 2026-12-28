@@ -2,7 +2,11 @@
 % Please edit documentation in R/databases.R
 \name{fred_qd}
 \alias{fred_qd}
-\title{FRED-QD quarterly database for macroeconomic research}
+\title{FRED-QD: about 245 quarterly US series in one table}
+\source{
+\href{https://www.stlouisfed.org/research/economists/mccracken/fred-databases}{FRED Databases},
+Federal Reserve Bank of St. Louis.
+}
 \usage{
 fred_qd(
   vintage = NULL,
@@ -12,46 +16,38 @@ fred_qd(
 )
 }
 \arguments{
-\item{vintage}{The vintage to download: a \code{"YYYY-MM"} string or a \code{Date}
-(only its year and month are used). \code{NULL}, the default, downloads the
-latest vintage.}
+\item{vintage}{The vintage to download: a \code{"YYYY-MM"} string or a \code{Date}, of
+which only the year and month count. \code{NULL}, the default, is the latest.}
 
-\item{transform}{Logical. If \code{TRUE}, apply each series' transformation
-code (see Details). Default \code{FALSE} returns the series as published.}
+\item{transform}{\code{TRUE} applies the codes. \code{FALSE}, the default, gives the
+series as published.}
 
-\item{format}{Character. \code{"wide"} (the default) returns one row per date
-with one column per series. \code{"long"} returns one row per
-\verb{(date, series_id)}.}
+\item{format}{\code{"wide"} (the default) gives a row for each date and a column for
+each series. \code{"long"} gives a row for each date and series.}
 
-\item{cache}{Logical. If \code{TRUE} (the default), a vintage once downloaded
-is kept and reused, and the list of available vintages is refreshed
-after 24 hours (see \code{options(fred.cache_ttl = )}). Set to \code{FALSE} to
-download everything again.}
+\item{cache}{\code{TRUE} (the default) keeps each vintage once it is downloaded, and
+looks for a new one once a day. \code{FALSE} downloads again and replaces the
+saved copy. See \code{\link[=clear_cache]{clear_cache()}}.}
 }
 \value{
-A \code{fred_tbl}, as for \code{\link[=fred_md]{fred_md()}}. The transformation codes are in
-\code{attr(x, "fred_query")$tcode}, and \code{attr(x, "fred_query")$factors} flags
-the series McCracken and Ng use to estimate factors.
+As for \code{\link[=fred_md]{fred_md()}}. \code{attr(x, "fred_query")$factors} is 1 for the
+series that McCracken and Ng use to estimate factors, and 0 for the rest.
 }
 \description{
-Download FRED-QD, the quarterly companion to \code{\link[=fred_md]{fred_md()}}: about 245 US
-macroeconomic series, with vintages back to May 2018. It works as
-\code{\link[=fred_md]{fred_md()}} does, including vintages, transformation codes and caching,
-and needs no API key.
+FRED-QD is the quarterly companion of \code{\link[=fred_md]{fred_md()}}, with vintages back to May
+2018. It works the same way: see there for vintages and codes. It needs no API
+key.
 }
 \details{
-FRED-QD dates a quarter by its last month (\code{3/1/1959} is 1959 Q1). The
-result dates it by its first day (\code{1959-01-01}), as \code{\link[=fred_series]{fred_series()}} does,
-so the two join directly.
+The file dates a quarter by its last month, so that \code{3/1/1959} is the first
+quarter of 1959. The result dates it by its first day, \code{1959-01-01}, as
+\code{\link[=fred_series]{fred_series()}} does, so the two can be joined.
 }
 \examples{
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Latest vintage, long format
   qd <- fred_qd(format = "long")
-
-  # Stationary panel
   x <- fred_qd(transform = TRUE)
 })
 options(op)
@@ -66,8 +62,6 @@ Other series:
 \code{\link[=fred_info]{fred_info()}},
 \code{\link[=fred_md]{fred_md()}},
 \code{\link[=fred_search]{fred_search()}},
-\code{\link[=fred_series]{fred_series()}},
-\code{\link[=fred_updates]{fred_updates()}},
-\code{\link[=fred_vintages]{fred_vintages()}}
+\code{\link[=fred_series]{fred_series()}}
 }
 \concept{series}

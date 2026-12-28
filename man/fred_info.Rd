@@ -2,30 +2,31 @@
 % Please edit documentation in R/series.R
 \name{fred_info}
 \alias{fred_info}
-\title{Get metadata for a FRED series}
+\title{Describe a FRED series}
 \usage{
 fred_info(series_id)
 }
 \arguments{
-\item{series_id}{Character. A single FRED series ID.}
+\item{series_id}{A single FRED series ID.}
 }
 \value{
-A data frame with one row: \code{id}, \code{title}, \code{observation_start} and
-\code{observation_end} (dates), \code{frequency}, \code{units}, \code{seasonal_adjustment},
-\code{last_updated} (a time, US Central), \code{popularity} (a number from 0 to
-100), \code{notes} and others, named as in FRED's reply.
+A data frame with one row and the columns \code{id}, \code{realtime_start},
+\code{realtime_end}, \code{title}, \code{observation_start}, \code{observation_end},
+\code{frequency}, \code{frequency_short}, \code{units}, \code{units_short},
+\code{seasonal_adjustment}, \code{seasonal_adjustment_short}, \code{last_updated} (a time,
+US Central), \code{popularity} (0 to 100) and \code{notes}, which is \code{NA} if FRED has
+none.
 }
 \description{
-Returns descriptive information about a series, including its title, units,
-frequency, seasonal adjustment, and notes.
+Gives the title, units, frequency, dates and notes of a series.
 }
 \examples{
 \donttest{
-op <- options(fred.cache_dir = tempdir())
 try({
-  fred_info("GDP")
+  info <- fred_info("GDPC1")
+  info$title
+  info$units
 })
-options(op)
 }
 }
 \seealso{
@@ -33,8 +34,6 @@ Other series:
 \code{\link[=fred_md]{fred_md()}},
 \code{\link[=fred_qd]{fred_qd()}},
 \code{\link[=fred_search]{fred_search()}},
-\code{\link[=fred_series]{fred_series()}},
-\code{\link[=fred_updates]{fred_updates()}},
-\code{\link[=fred_vintages]{fred_vintages()}}
+\code{\link[=fred_series]{fred_series()}}
 }
 \concept{series}

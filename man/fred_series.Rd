@@ -2,7 +2,7 @@
 % Please edit documentation in R/series.R
 \name{fred_series}
 \alias{fred_series}
-\title{Fetch observations for one or more FRED series}
+\title{Download one or more FRED series}
 \usage{
 fred_series(
   series_id,
@@ -17,92 +17,82 @@ fred_series(
 )
 }
 \arguments{
-\item{series_id}{Character. One or more FRED series IDs (e.g. \code{"GDP"},
-\code{c("GDP", "UNRATE", "CPIAUCSL")}). Case does not matter; results use
+\item{series_id}{One or more FRED series IDs, such as \code{"GDP"} or
+\code{c("GDP", "UNRATE", "CPIAUCSL")}. Case does not matter; results use
 capitals, as FRED does.}
 
-\item{from}{Optional start date. Character (\code{"YYYY-MM-DD"}) or Date.}
+\item{from, to}{Optional first and last date: a \code{Date} or a \code{"YYYY-MM-DD"}
+string.}
 
-\item{to}{Optional end date. Character (\code{"YYYY-MM-DD"}) or Date.}
+\item{units}{FRED's code for a transformation. Default \code{"lin"}, for none.}
 
-\item{units}{Character. Raw FRED units code. Default \code{"lin"} (levels).
-Mutually exclusive with \code{transform}.}
+\item{transform}{A readable name for a transformation: see Details.}
 
-\item{transform}{Character. Readable transformation name. See Details.}
+\item{frequency}{A lower frequency to turn the series into: \code{"d"} (daily),
+\code{"w"} (weekly), \code{"bw"} (every two weeks), \code{"m"} (monthly), \code{"q"}
+(quarterly), \code{"sa"} (twice a year) or \code{"a"} (annual). \code{NULL}, the default,
+keeps the series' own. A higher frequency is an error.}
 
-\item{frequency}{Character. Frequency aggregation. One of \code{"d"} (daily),
-\code{"w"} (weekly), \code{"bw"} (biweekly), \code{"m"} (monthly), \code{"q"} (quarterly),
-\code{"sa"} (semiannual), \code{"a"} (annual), or \code{NULL} (native frequency,
-the default). It must not be finer than the series' own frequency.}
+\item{aggregation}{How to combine the values when \code{frequency} is given:
+\code{"avg"} (average, the default), \code{"sum"} or \code{"eop"} (the last value of the
+period).}
 
-\item{aggregation}{Character. Aggregation method when \code{frequency} is
-specified. One of \code{"avg"} (default), \code{"sum"}, or \code{"eop"} (end of period).}
+\item{format}{\code{"long"} (the default) gives a row for each series and date.
+\code{"wide"} gives a row for each date and a column for each series, with \code{NA}
+where a series has no value. A quarterly series beside a monthly one has a
+value only in the first month of each quarter.}
 
-\item{format}{Character. \code{"long"} (default) returns one row per
-\verb{(series_id, date)}. \code{"wide"} returns one row per date with one column
-per series, and \code{NA} where a series has no value for that date. Series of
-different frequencies are not aligned: a quarterly series has a value only
-in the first month of each quarter.}
-
-\item{cache}{Logical. If \code{TRUE} (the default), results are cached locally
-and returned from the cache on subsequent calls for 24 hours, after
-which they are downloaded again (set \code{options(fred.cache_ttl = )} to a
-number of hours to change this). Set to \code{FALSE} to force a fresh
-download from the API.}
+\item{cache}{\code{TRUE} (the default) uses the copy on your computer if it is less
+than 24 hours old. \code{FALSE} downloads the data again and replaces that copy.
+See \code{\link[=clear_cache]{clear_cache()}}.}
 }
 \value{
-A \code{fred_tbl} (a \code{data.frame} subclass that prints with a
-one-line provenance header). In long format, columns are \code{date},
-\code{series_id}, \code{value}. In wide format, columns are \code{date} plus one
-numeric column per series. Values FRED marks as missing are \code{NA}.
+A data frame of class \code{fred_tbl}, which prints with a line on top that
+says what it holds. Long: \code{date} (\code{Date}), \code{series_id} and \code{value}. Wide:
+\code{date} and a numeric column for each series. A value that FRED marks as
+missing is \code{NA}. FRED dates a period by its first day, so \code{2026-07-01} is
+the third quarter of 2026 in a quarterly series.
 }
 \description{
-The main function in the package. Downloads time series observations from
-FRED and returns a tidy data frame. Multiple series can be fetched in a
-single call, in either long or wide format.
+The main function in the package. Give it series IDs and it returns a data
+frame with a row for each date.
 }
 \details{
-FRED supports server-side unit transformations via the \code{units} argument.
-This avoids the need to compute growth rates or log transforms locally.
-For readability you can pass \code{transform} instead of \code{units}:
-\itemize{
-\item \code{"level"}, \code{"raw"}: levels (the default)
-\item \code{"diff"}, \code{"change"}: change from the previous period
-\item \code{"yoy_diff"}: change from one year ago
-\item \code{"qoq_pct"}, \code{"mom_pct"}, \code{"pop_pct"}: percent change from the
-previous period. The three are the same: on a daily series all give the
-change from the day before.
-\item \code{"yoy_pct"}: percent change from one year ago
-\item \code{"annualised"}, \code{"qoq_annualised"}: compounded annual rate of change
-\item \code{"log"}: natural log
-\item \code{"log_diff"}: continuously compounded rate of change
-\item \code{"log_diff_annualised"}: continuously compounded annual rate of
-change
+FRED can transform a series before sending it, so there is no need to work
+out growth rates yourself. Use a name in \code{transform} or FRED's own code in
+\code{units}, not both:\tabular{lll}{
+   \code{transform} \tab \code{units} \tab Gives \cr
+   \code{"level"}, \code{"raw"} \tab \code{"lin"} \tab The series as it is (the default) \cr
+   \code{"diff"}, \code{"change"} \tab \code{"chg"} \tab Change from the period before \cr
+   \code{"yoy_diff"} \tab \code{"ch1"} \tab Change from a year before \cr
+   \code{"pop_pct"}, \code{"qoq_pct"}, \code{"mom_pct"} \tab \code{"pch"} \tab Percent change from the period before \cr
+   \code{"yoy_pct"} \tab \code{"pc1"} \tab Percent change from a year before \cr
+   \code{"annualised"}, \code{"qoq_annualised"} \tab \code{"pca"} \tab Percent change from the period before, compounded to an annual rate \cr
+   \code{"log"} \tab \code{"log"} \tab Natural log \cr
+   \code{"log_diff"} \tab \code{"cch"} \tab 100 times the change in the log \cr
+   \code{"log_diff_annualised"} \tab \code{"cca"} \tab The same, at an annual rate \cr
 }
-Raw FRED \code{units} codes (\code{"lin"}, \code{"chg"}, \code{"ch1"}, \code{"pch"}, \code{"pc1"},
-\code{"pca"}, \code{"cch"}, \code{"cca"}, \code{"log"}) are also accepted. FRED rounds
-transformed values to five decimal places.
+
+
+The period is the series' own: on a daily series, \code{"mom_pct"} is the change
+from the day before. FRED rounds transformed values to five decimal places.
 
 If FRED does not have one of the series, the call stops and says which. A
-series with no observations in the date range gives a warning.
+series with no observations between the dates asked for gives a warning.
 }
 \examples{
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Single series
   gdp <- fred_series("GDP")
 
-  # Multiple series, long format
-  macro <- fred_series(c("GDP", "UNRATE", "CPIAUCSL"))
+  # Several series, a column for each
+  macro <- fred_series(c("GDP", "UNRATE"), format = "wide")
 
-  # Multiple series, wide format
-  macro_w <- fred_series(c("GDP", "UNRATE"), format = "wide")
-
-  # Readable transformation: year-on-year percent change
+  # Percent change on a year earlier
   gdp_growth <- fred_series("GDP", transform = "yoy_pct")
 
-  # Aggregate daily to monthly
+  # The monthly average of a daily series
   rates <- fred_series("DGS10", frequency = "m")
 })
 options(op)
@@ -113,8 +103,6 @@ Other series:
 \code{\link[=fred_info]{fred_info()}},
 \code{\link[=fred_md]{fred_md()}},
 \code{\link[=fred_qd]{fred_qd()}},
-\code{\link[=fred_search]{fred_search()}},
-\code{\link[=fred_updates]{fred_updates()}},
-\code{\link[=fred_vintages]{fred_vintages()}}
+\code{\link[=fred_search]{fred_search()}}
 }
 \concept{series}

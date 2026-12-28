@@ -2,48 +2,113 @@
 % Please edit documentation in R/request.R
 \name{fred_request}
 \alias{fred_request}
-\title{Make a raw request to the FRED API}
+\title{Ask FRED for anything else}
 \usage{
 fred_request(endpoint, ...)
 }
 \arguments{
-\item{endpoint}{Character. The API endpoint path (e.g.
-\code{"series/observations"}).}
+\item{endpoint}{The endpoint, such as \code{"series/observations"}: what follows
+\verb{https://api.stlouisfed.org/fred/} in FRED's documentation.}
 
-\item{...}{Named parameters passed as query string arguments to the API.
-Dates may be \code{Date} objects. \code{NULL} parameters are left out.}
+\item{...}{Parameters by name, each a single value, such as
+\code{series_id = "GDP"}. Several tags go in one string, separated by
+semicolons: \code{tag_names = "usa;quarterly"}. Dates can be \code{Date} values.
+\code{NULL} leaves a parameter out. The key is added for you.}
 }
 \value{
-A list parsed from the JSON response.
+FRED's reply, as a list. Nothing is saved in the cache.
 }
 \description{
-Low-level function that sends a request to any FRED API endpoint and
-returns the parsed JSON as a list. Most users should use the higher-level
-functions such as \code{\link[=fred_series]{fred_series()}} or \code{\link[=fred_search]{fred_search()}}.
+FRED's service has about 30 endpoints: addresses that each answer one kind of
+question. The other functions in this package cover the ones most people
+need. \code{fred_request()} reaches all of them, among them FRED's tags,
+categories, releases and sources. It returns FRED's reply as a list.
 }
-\details{
-A request that FRED refuses, or that never reaches it, is an error of
-class \code{fred_error}, with one more class that says why:
-\code{fred_error_not_found} (no such series, release, category or tag),
-\code{fred_error_key} (no key, or a key FRED does not accept),
-\code{fred_error_request} (anything else FRED will not do, in its own words),
-\code{fred_error_rate_limit}, \code{fred_error_upstream} (FRED itself failed) and
-\code{fred_error_network} (no answer at all).
+\section{Which endpoint}{
+
+These are the common ones. The \href{https://fred.stlouisfed.org/docs/api/fred/}{full list} gives every parameter.\tabular{llll}{
+   To get \tab \code{endpoint} \tab Parameters \tab Look in \cr
+   Every release \tab \code{"releases"} \tab  \tab \verb{$releases} \cr
+   The release a series belongs to \tab \code{"series/release"} \tab \code{series_id} \tab \verb{$releases} \cr
+   The series in a release \tab \code{"release/series"} \tab \code{release_id} \tab \verb{$seriess} \cr
+   Every source \tab \code{"sources"} \tab  \tab \verb{$sources} \cr
+   The releases of a source \tab \code{"source/releases"} \tab \code{source_id} \tab \verb{$releases} \cr
+   A category \tab \code{"category"} \tab \code{category_id} \tab \verb{$categories} \cr
+   The categories inside it (0 is the top) \tab \code{"category/children"} \tab \code{category_id} \tab \verb{$categories} \cr
+   The series in a category \tab \code{"category/series"} \tab \code{category_id} \tab \verb{$seriess} \cr
+   Tags \tab \code{"tags"} \tab \code{search_text} \tab \verb{$tags} \cr
+   Tags found together with others \tab \code{"related_tags"} \tab \code{tag_names} \tab \verb{$tags} \cr
+   The series with some tags \tab \code{"tags/series"} \tab \code{tag_names} \tab \verb{$seriess} \cr
+   Series updated lately \tab \code{"series/updates"} \tab  \tab \verb{$seriess} \cr
+   Every value a series has had \tab \code{"series/observations"} \tab \code{series_id}, \code{realtime_start = "1776-07-04"}, \code{realtime_end = "9999-12-31"} \tab \verb{$observations} \cr
 }
+
+
+\verb{$seriess}, with two s's, is FRED's own spelling.
+}
+
+\section{Turning the reply into a data frame}{
+
+Each entry is a list, and FRED leaves out fields that are empty. So pick the
+fields you want by name:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{releases <- fred_request("releases")$releases
+data.frame(id = sapply(releases, `[[`, "id"),
+           name = sapply(releases, `[[`, "name"))
+}\if{html}{\out{</div>}}
+}
+
+\section{Long lists}{
+
+FRED sends at most 1,000 entries at a time (100,000 for observations), and
+\verb{$count} says how many there are. Ask for the next ones with \code{offset}, in an
+order that has no ties:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{first <- fred_request("release/series", release_id = 53, order_by = "series_id")
+second <- fred_request("release/series", release_id = 53, order_by = "series_id",
+                       offset = 1000)
+}\if{html}{\out{</div>}}
+
+Tags come in order of how many series they have, and many are level. Use
+\code{order_by = "name"} to read more than 1,000 of them.
+}
+
+\section{When FRED says no}{
+
+A failed request is an error of class \code{fred_error}, with one more class that
+says why, for use with \code{\link[=tryCatch]{tryCatch()}}:
+\itemize{
+\item \code{fred_error_not_found}: no such series, release, category, tag or endpoint
+\item \code{fred_error_key}: no key, or one that FRED does not accept
+\item \code{fred_error_request}: anything else FRED will not do, in its own words
+\item \code{fred_error_rate_limit}: too many requests
+\item \code{fred_error_upstream}: FRED itself failed
+\item \code{fred_error_network}: no answer at all
+}
+
+A request that fails for a passing reason is tried up to four times.
+}
+
 \examples{
 \donttest{
-op <- options(fred.cache_dir = tempdir())
 try({
-  fred_request("series", series_id = "GDP")
+  # The release that GDP belongs to
+  fred_request("series/release", series_id = "GDP")$releases[[1]]$name
+
+  # Tags about inflation, as a data frame
+  tags <- fred_request("tags", search_text = "inflation")$tags
+  data.frame(name = sapply(tags, `[[`, "name"),
+             series = sapply(tags, `[[`, "series_count"))
+
+  # The top of the category tree
+  top <- fred_request("category/children", category_id = 0)$categories
+  data.frame(id = sapply(top, `[[`, "id"), name = sapply(top, `[[`, "name"))
 })
-options(op)
 }
 }
 \seealso{
-Other configuration:
+Other settings:
 \code{\link[=clear_cache]{clear_cache()}},
-\code{\link[=fred_cache_info]{fred_cache_info()}},
-\code{\link[=fred_get_key]{fred_get_key()}},
 \code{\link[=fred_set_key]{fred_set_key()}}
 }
-\concept{configuration}
+\concept{settings}

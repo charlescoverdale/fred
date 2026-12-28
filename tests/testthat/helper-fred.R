@@ -3,11 +3,6 @@
 
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 
-skip_without_key <- function() {
-  testthat::skip_on_cran()
-  testthat::skip_if(Sys.getenv("FRED_API_KEY") == "", "FRED_API_KEY not set")
-}
-
 fake_key <- "abcdef1234567890abcdef1234567890"
 
 # `...`: for each endpoint, what FRED sends: a list (as JSON), a status code, a
@@ -17,6 +12,7 @@ local_fred <- function(..., env = parent.frame()) {
   answers <- list(...)
   asked <- list()
   withr::local_envvar(FRED_API_KEY = fake_key, .local_envir = env)
+  local_mocked_bindings(fred_env = new.env(), .env = env)
   withr::local_options(fred.cache_dir = withr::local_tempdir(.local_envir = env),
                        .local_envir = env)
   httr2::local_mocked_responses(function(req) {
@@ -70,18 +66,16 @@ archive_endpoints <- function(id, archive) {
       }, character(1L))
     }
 
-    if (!is.null(q$vintage_dates)) {
-      wanted <- as.Date(strsplit(q$vintage_dates, ",", fixed = TRUE)[[1L]])
-    } else {
-      from <- as.Date(q$realtime_start %||% "2026-12-01")
-      to <- as.Date(q$realtime_end %||% "2026-12-01")
-      if (from != to && !identical(q$units, "lin") && type != "2") {
-        return("Units must be lin for more than one vintage.")
-      }
-      wanted <- days[days >= from & days <= to]
+    from <- as.Date(q$realtime_start %||% "2026-12-01")
+    to <- as.Date(q$realtime_end %||% "2026-12-01")
+    if (from != to && !identical(q$units, "lin") && type != "2") {
+      return("Units must be lin for more than one vintage.")
     }
+    wanted <- days[days >= from & days <= to]
 
     if (type == "2") {
+      # As FRED does: a column for the last day asked for, vintage or not
+      if (to < as.Date("9999-12-31")) wanted <- unique(c(wanted, to))
       obs <- lapply(dates, function(d) {
         cells <- vapply(wanted, function(day) {
           standing(day)[match(d, dates)]
@@ -114,6 +108,24 @@ archive_endpoints <- function(id, archive) {
       fred_page(as.list(format(days)), q, "vintage_dates")
     }
   )
+}
+
+# What FRED sends for the observations of a series
+obs_reply <- function(date, value) {
+  list(count = length(date), observations = Map(function(d, v) {
+    list(realtime_start = "2026-12-26", realtime_end = "2026-12-26", date = d, value = v)
+  }, date, value, USE.NAMES = FALSE))
+}
+
+# An entry in FRED's lists of series
+series_record <- function(id, ...) {
+  utils::modifyList(list(
+    id = id, realtime_start = "2026-12-28", realtime_end = "2026-12-28", title = paste("Series", id),
+    observation_start = "1947-01-01", observation_end = "2026-07-01", frequency = "Quarterly",
+    frequency_short = "Q", units = "Billions of Dollars", units_short = "Bil. of $",
+    seasonal_adjustment = "Seasonally Adjusted Annual Rate", seasonal_adjustment_short = "SAAR",
+    last_updated = "2026-12-23 07:57:12-06", popularity = 90L, notes = "Some notes"
+  ), list(...))
 }
 
 local_archive <- function(id, archive, env = parent.frame()) {

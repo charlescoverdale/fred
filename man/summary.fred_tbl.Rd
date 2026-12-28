@@ -2,20 +2,27 @@
 % Please edit documentation in R/class.R
 \name{summary.fred_tbl}
 \alias{summary.fred_tbl}
-\title{Summary method for fred_tbl}
+\title{Summarise FRED data}
 \usage{
 \method{summary}{fred_tbl}(object, ...)
 }
 \arguments{
-\item{object}{A \code{fred_tbl}.}
+\item{object}{A data frame from this package.}
 
-\item{...}{Passed to the underlying \code{summary.data.frame} method.}
+\item{...}{Passed on to \code{\link[=summary.data.frame]{summary.data.frame()}}.}
 }
 \value{
-The standard data frame summary, invisibly. \code{print()} it to see
-quartiles for each column.
+R's usual summary of a data frame, invisibly. \code{print()} it to see the
+quartiles of each column.
 }
 \description{
-Prints query metadata, dimensions, date range (when present), and value
-range (when present), and returns the standard \code{summary.data.frame}.
+Prints the series, the size of the table and the range of its dates and
+values.
 }
+\seealso{
+Other fred_tbl methods:
+\code{\link[=[.fred_tbl]{[.fred_tbl()}},
+\code{\link[=plot.fred_tbl]{plot.fred_tbl()}},
+\code{\link[=print.fred_tbl]{print.fred_tbl()}}
+}
+\concept{fred_tbl methods}

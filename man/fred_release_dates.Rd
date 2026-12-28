@@ -2,34 +2,40 @@
 % Please edit documentation in R/releases.R
 \name{fred_release_dates}
 \alias{fred_release_dates}
-\title{Get release dates}
+\title{List the dates on which a release came out}
 \usage{
 fred_release_dates(release_id)
 }
 \arguments{
-\item{release_id}{Integer. The release ID, as in \code{\link[=fred_releases]{fred_releases()}}.}
+\item{release_id}{The number of a release, such as \code{53}.}
 }
 \value{
-A data frame with columns \code{release_id} and \code{date} (a \code{Date}),
-earliest first.
+A data frame of class \code{fred_tbl} with the columns \code{release_id}
+(integer) and \code{date} (\code{Date}), earliest first.
 }
 \description{
-Returns the past dates on which data for a release were published. Useful
-for understanding the data calendar and when revisions occurred. Dates still
-to come are not included.
+FRED groups series into releases: Gross Domestic Product is number 53, and
+the Consumer Price Index number 10. This gives the days on which each was
+published. Dates still to come are not included.
+}
+\details{
+To find the number of a release, start from one of its series:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{fred_request("series/release", series_id = "GDP")$releases[[1]]$id
+}\if{html}{\out{</div>}}
 }
 \examples{
 \donttest{
-op <- options(fred.cache_dir = tempdir())
 try({
-  fred_release_dates(53)
+  # When GDP came out
+  tail(fred_release_dates(53))
 })
-options(op)
 }
 }
 \seealso{
-Other releases:
-\code{\link[=fred_release_series]{fred_release_series()}},
-\code{\link[=fred_releases]{fred_releases()}}
+Other vintages:
+\code{\link[=fred_as_of]{fred_as_of()}},
+\code{\link[=fred_first_release]{fred_first_release()}},
+\code{\link[=fred_vintages]{fred_vintages()}}
 }
-\concept{releases}
+\concept{vintages}

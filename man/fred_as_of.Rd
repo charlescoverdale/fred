@@ -2,7 +2,7 @@
 % Please edit documentation in R/vintages.R
 \name{fred_as_of}
 \alias{fred_as_of}
-\title{Fetch a series as it appeared on a given vintage date}
+\title{Get a series as it stood on a past date}
 \usage{
 fred_as_of(
   series_id,
@@ -16,38 +16,54 @@ fred_as_of(
 )
 }
 \arguments{
-\item{series_id}{Character. One or more FRED series IDs.}
+\item{series_id}{One or more FRED series IDs, such as \code{"GDP"} or
+\code{c("GDP", "UNRATE", "CPIAUCSL")}. Case does not matter; results use
+capitals, as FRED does.}
 
-\item{date}{Character or Date. The vintage date (\code{"YYYY-MM-DD"}).}
+\item{date}{The past date: a \code{Date} or a \code{"YYYY-MM-DD"} string.}
 
-\item{from, to}{Optional observation date range.}
+\item{from, to}{Optional first and last date: a \code{Date} or a \code{"YYYY-MM-DD"}
+string.}
 
-\item{units}{Character. Raw FRED units code. Default \code{"lin"} (levels). See
-\code{\link[=fred_series]{fred_series()}} for the codes. Growth rates use only the data of the same
-vintage.}
+\item{units}{FRED's code for a transformation, as in \code{\link[=fred_series]{fred_series()}}. Default
+\code{"lin"}, for none. Growth rates use only the figures of that day.}
 
-\item{frequency, aggregation}{Optional frequency aggregation arguments
-(see \code{\link[=fred_series]{fred_series()}}).}
+\item{frequency}{A lower frequency to turn the series into: \code{"d"} (daily),
+\code{"w"} (weekly), \code{"bw"} (every two weeks), \code{"m"} (monthly), \code{"q"}
+(quarterly), \code{"sa"} (twice a year) or \code{"a"} (annual). \code{NULL}, the default,
+keeps the series' own. A higher frequency is an error.}
 
-\item{cache}{Logical. Cache results locally for 24 hours (see the
-\code{cache} argument of \code{\link[=fred_series]{fred_series()}}). Default \code{TRUE}.}
+\item{aggregation}{How to combine the values when \code{frequency} is given:
+\code{"avg"} (average, the default), \code{"sum"} or \code{"eop"} (the last value of the
+period).}
+
+\item{cache}{\code{TRUE} (the default) uses the copy on your computer if it is less
+than 24 hours old. \code{FALSE} downloads the data again and replaces that copy.
+See \code{\link[=clear_cache]{clear_cache()}}.}
 }
 \value{
-A \code{fred_tbl} with columns \code{date}, \code{series_id}, \code{value},
-\code{realtime_start}, \code{realtime_end}. The last two both hold the vintage
-date.
+A data frame of class \code{fred_tbl} with the columns \code{date},
+\code{series_id}, \code{value}, \code{realtime_start} and \code{realtime_end}. The last two both
+hold the date you asked for.
 }
 \description{
-Returns the values that were available in FRED on \code{date}, before any
-subsequent revisions. This is the standard real-time data access pattern.
-Useful for backtesting forecasting models against the data that was
-actually available at the time, not the revised series we see today.
+Economic figures are revised after they are published. \code{fred_as_of()} gives
+the figures that were in FRED at the end of a given day: what a forecaster or
+a policymaker could see then.
 }
 \details{
-A date between two releases gives the series as the earlier one left it.
-Dates before FRED's archive of a series begins are an error; see
-\code{\link[=fred_vintages]{fred_vintages()}}. Results are cached separately from the latest vintage,
-so \code{fred_series("GDP")} and \code{fred_as_of("GDP", "2020-01-15")} never mix.
+A date between two releases gives the series as the earlier one left it. A
+date before FRED's archive of the series starts is an error;
+\code{\link[=fred_vintages]{fred_vintages()}} lists the dates there are.
+
+To compare several dates, stack them:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{days <- c("2020-04-30", "2020-07-31", "2021-01-31")
+panel <- do.call(rbind, lapply(days, function(d) fred_as_of("GDP", d)))
+}\if{html}{\out{</div>}}
+
+\code{realtime_start} then says which date a row belongs to, and \code{plot(panel)}
+draws a line for each.
 }
 \examples{
 \donttest{
@@ -61,8 +77,8 @@ options(op)
 }
 \seealso{
 Other vintages:
-\code{\link[=fred_all_vintages]{fred_all_vintages()}},
 \code{\link[=fred_first_release]{fred_first_release()}},
-\code{\link[=fred_real_time_panel]{fred_real_time_panel()}}
+\code{\link[=fred_release_dates]{fred_release_dates()}},
+\code{\link[=fred_vintages]{fred_vintages()}}
 }
 \concept{vintages}

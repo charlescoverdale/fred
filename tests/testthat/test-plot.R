@@ -1,135 +1,94 @@
-make_long <- function(n = 60L) {
-  d <- seq(as.Date("2005-01-01"), by = "month", length.out = n)
-  rbind(
-    data.frame(date = d, series_id = "A", value = sin(seq_len(n) / 6)),
-    data.frame(date = d, series_id = "B", value = cos(seq_len(n) / 6))
+# plot(), print(), summary() and [ for the package's tables
+
+# Draw without a screen, and keep what was drawn
+local_drawing <- function(env = parent.frame()) {
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off(), envir = env)
+  drawn <- list(lines = list(), dots = 0L, bands = NULL, ticks = NULL)
+  local_mocked_bindings(
+    lines = function(x, y, ...) drawn$lines[[length(drawn$lines) + 1L]] <<- y,
+    points = function(x, y, ...) drawn$dots <<- drawn$dots + length(x),
+    rect = function(xleft, ybottom, xright, ytop, ...) {
+      drawn$bands <<- rbind(drawn$bands, data.frame(from = xleft, to = xright))
+    },
+    axis.Date = function(side, ...) drawn$ticks <<- list(...)$at,
+    .package = "graphics", .env = env
   )
+  function() drawn
 }
 
-make_wide <- function(n = 60L) {
-  d <- seq(as.Date("2005-01-01"), by = "month", length.out = n)
-  data.frame(date = d, A = sin(seq_len(n) / 6), B = cos(seq_len(n) / 6))
-}
-
-test_that("plot.fred_tbl runs without error on long format", {
-  tbl <- new_fred_tbl(make_long(), query = list(series_id = c("A", "B")))
-  pdf(NULL)
-  on.exit(dev.off(), add = TRUE)
-  expect_silent(plot(tbl))
-})
-
-test_that("plot.fred_tbl runs without error on wide format", {
-  tbl <- new_fred_tbl(make_wide(), query = list(series_id = c("A", "B"),
-                                                format = "wide"))
-  pdf(NULL)
-  on.exit(dev.off(), add = TRUE)
-  expect_silent(plot(tbl))
-})
-
-test_that("plot.fred_tbl runs with recessions = FALSE", {
-  tbl <- new_fred_tbl(make_wide(), query = list(series_id = "A"))
-  pdf(NULL)
-  on.exit(dev.off(), add = TRUE)
-  expect_silent(plot(tbl, recessions = FALSE))
-})
-
-test_that("plot.fred_tbl errors on missing date column", {
-  bad <- new_fred_tbl(data.frame(value = 1:3))
-  expect_error(plot(bad), "date")
-})
-
-test_that("plot.fred_tbl errors on empty fred_tbl", {
-  empty <- new_fred_tbl(data.frame(date = as.Date(character(0L)),
-                                    value = numeric(0L)))
-  expect_error(plot(empty), "empty")
-})
-
-test_that("plot.fred_tbl errors on no numeric columns", {
-  d <- as.Date("2020-01-01")
-  bad <- new_fred_tbl(data.frame(date = d, label = "a",
-                                  stringsAsFactors = FALSE))
-  expect_error(plot(bad), "numeric")
-})
-
-test_that("plot.fred_tbl uses recession shading correctly", {
+test_that("shading covers the months that FRED flags, and ticks are round dates", {
+  drawn <- local_drawing()
   d <- seq(as.Date("2007-01-01"), as.Date("2010-12-01"), by = "month")
-  tbl <- new_fred_tbl(data.frame(date = d, A = seq_along(d) + 0.0))
-  pdf(NULL)
-  on.exit(dev.off(), add = TRUE)
-  expect_silent(plot(tbl, recessions = TRUE, legend = FALSE))
-})
-
-test_that("a panel has a line for each vintage, and every vintage at once is refused", {
-  local_archive("GDPC1", gdp_archive)
-  pdf(NULL)
-  on.exit(dev.off(), add = TRUE)
-  lines <- 0L
-  local_mocked_bindings(lines = function(...) lines <<- lines + 1L, .package = "graphics")
-  plot(fred_real_time_panel("GDPC1", c("2022-05-01", "2022-08-01", "2022-12-01")))
-  expect_equal(lines, 3L)
-  expect_error(plot(fred_all_vintages("GDPC1")), "more than one value")
-})
-
-test_that("shading covers the recession months that FRED flags", {
-  d <- seq(as.Date("2007-01-01"), as.Date("2010-12-01"), by = "month")
-  tbl <- new_fred_tbl(data.frame(date = d, series_id = "A", value = seq_along(d) + 0))
-  pdf(NULL)
-  on.exit(dev.off(), add = TRUE)
-  band <- NULL
-  local_mocked_bindings(rect = function(xleft, ybottom, xright, ytop, ...) {
-    band <<- rbind(band, data.frame(from = xleft, to = xright))
-  }, .package = "graphics")
-  plot(tbl)
-  expect_equal(format(as.Date(band$from)), "2008-01-01")
-  expect_equal(format(as.Date(band$to)), "2009-07-01")
-})
-
-test_that("a series with no values cannot be plotted, and says so", {
-  tbl <- new_fred_tbl(data.frame(date = as.Date("2024-01-01"), series_id = "A", value = NA_real_))
-  pdf(NULL)
-  on.exit(dev.off(), add = TRUE)
-  expect_error(plot(tbl), "missing")
+  plot(new_fred_tbl(data.frame(date = d, series_id = "A", value = seq_along(d))))
+  expect_equal(format(as.Date(drawn()$bands$from)), "2008-01-01")
+  expect_equal(format(as.Date(drawn()$bands$to)), "2009-07-01")
+  expect_true(all(format(drawn()$ticks, "%d") == "01"))
 })
 
 test_that("a quarterly series beside a monthly one is drawn, and lone values show", {
+  drawn <- local_drawing()
   d <- seq(as.Date("2024-01-01"), by = "month", length.out = 12L)
-  wide <- new_fred_tbl(data.frame(date = d, Q = c(1, NA, NA), M = c(1:9, NA, 11, NA)))
-  pdf(NULL)
-  on.exit(dev.off(), add = TRUE)
-  drawn <- list()
-  dots <- 0L
-  local_mocked_bindings(
-    lines = function(x, y, ...) drawn[[length(drawn) + 1L]] <<- y,
-    points = function(x, y, ...) dots <<- dots + length(x),
-    .package = "graphics"
-  )
-  plot(wide)
-  expect_equal(drawn[[1L]], c(1, 1, 1, 1))
-  expect_equal(drawn[[2L]], c(1:9, NA, 11, NA))
-  expect_equal(dots, 1L)
+  plot(new_fred_tbl(data.frame(date = d, Q = c(1, NA, NA), M = c(1:9, NA, 11, NA))))
+  expect_equal(drawn()$lines, list(c(1, 1, 1, 1), c(1:9, NA, 11, NA)))
+  expect_equal(drawn()$dots, 1L)
 })
 
-test_that("the axis has round dates, and limits can be set", {
+test_that("a series as it stood on several dates has a line for each", {
+  local_archive("GDPC1", gdp_archive)
+  drawn <- local_drawing()
+  days <- c("2022-05-01", "2022-08-01", "2022-12-01")
+  panel <- do.call(rbind, lapply(days, function(d) fred_as_of("GDPC1", d)))
+  expect_match(utils::capture.output(print(panel))[1L], "as of 3 dates")
+  plot(panel)
+  expect_length(drawn()$lines, 3L)
+  twice <- rbind(fred_series("GDPC1"), fred_series("GDPC1"))
+  expect_error(plot(twice), "more than one value")
+})
+
+test_that("a table with nothing to draw says why", {
+  expect_error(plot(new_fred_tbl(data.frame(value = 1:3))), "without a `date`")
+  none <- data.frame(date = as.Date(character(0L)), value = numeric(0L))
+  expect_error(plot(new_fred_tbl(none)), "empty")
+  one <- data.frame(date = as.Date("2024-01-01"), a = "x")
+  expect_error(plot(new_fred_tbl(one)), "numeric")
+  gone <- data.frame(date = as.Date("2024-01-01"), series_id = "A", value = NA_real_)
+  local_drawing()
+  expect_error(plot(new_fred_tbl(gone)), "missing")
+})
+
+test_that("limits can be set, and the legend goes to the emptiest corner", {
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
   d <- seq(as.Date("2015-01-01"), as.Date("2026-07-01"), by = "quarter")
-  tbl <- new_fred_tbl(data.frame(date = d, series_id = "A", value = seq_along(d) + 0))
-  pdf(NULL)
-  on.exit(dev.off(), add = TRUE)
-  at <- NULL
-  local_mocked_bindings(axis.Date = function(side, ...) at <<- list(...)$at, .package = "graphics")
-  plot(tbl)
-  expect_true(all(format(at, "%m-%d") == "01-01"))
-  expect_silent(plot(tbl, xlim = c("2020-01-01", "2022-01-01"), ylim = c(0, 50), xaxt = "n"))
-  expect_equal(par("usr")[3:4], c(-2, 52))
-})
-
-test_that("the legend goes to the emptiest corner", {
-  d <- as.Date("2024-01-01") + 0:99
+  x <- new_fred_tbl(data.frame(date = d, series_id = "A", value = seq_along(d)))
+  expect_silent(plot(x, xlim = c("2020-01-01", "2022-01-01"), ylim = c(0, 50), recessions = FALSE))
+  expect_equal(graphics::par("usr")[3:4], c(-2, 52))
   box <- function(where) {
-    list(left = as.numeric(d[if (grepl("left", where)) 1L else 81L]), w = 19,
+    list(left = if (grepl("left", where)) 1 else 81, w = 19,
          top = if (grepl("top", where)) 100 else 20, h = 20)
   }
-  up <- data.frame(date = d, value = 1:100)
-  high <- data.frame(date = d, value = 95)
+  up <- data.frame(date = 1:100, value = 1:100)
+  high <- data.frame(date = 1:100, value = 95)
   expect_equal(.free_corner(list(up), box), "topleft")
   expect_equal(.free_corner(list(up, high), box), "bottomright")
+})
+
+test_that("taking part of a table works as for any data frame, and keeps the header", {
+  plain <- data.frame(date = as.Date("2024-01-01") + 0:3, series_id = c("A", "A", "B", "B"), value = 1:4)
+  x <- new_fred_tbl(plain, query = list(series_id = c("A", "B"), units = "pc1", transform = "yoy_pct"))
+  bare <- function(y) {
+    if (!is.data.frame(y)) return(y)
+    attr(y, "fred_query") <- NULL
+    as.data.frame(y)
+  }
+  expect_equal(bare(x["value"]), plain["value"])
+  expect_equal(bare(x[2, ]), plain[2, ])
+  expect_equal(bare(x[x$value > 1, "value"]), plain[plain$value > 1, "value"])
+  expect_equal(bare(x[, 3, drop = FALSE]), plain[, 3, drop = FALSE])
+  top <- function(y) utils::capture.output(print(y))[1L]
+  expect_match(top(x), "^# FRED: 2 series . 4 obs . units=pc1 . transform=yoy_pct$")
+  expect_match(top(x[x$series_id == "A", ]), "1 series . 2 obs")
+  expect_output(expect_equal(unclass(summary(x)), unclass(summary(plain))), "date range: 2024-01-01 to 2024-01-04")
+  expect_output(summary(x[0, ]), "rows: 0")
 })

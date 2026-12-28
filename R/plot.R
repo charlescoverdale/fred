@@ -1,34 +1,23 @@
-# Default plot method for fred_tbl.
-
-#' Plot a fred_tbl
+#' Plot FRED data
 #'
-#' Time-series plot for a `fred_tbl`. Detects long or wide format, draws one
-#' line per series, and optionally shades NBER recession periods. Uses base
-#' graphics so no extra dependencies are pulled in.
+#' Draws a line for each series, with recessions shaded in grey. It uses R's own
+#' graphics, so you can add to it with [graphics::abline()] and the like.
 #'
-#' For long-format input (`date`, `series_id`, `value`), one line per
-#' `series_id`, or one per series and vintage for the result of
-#' [fred_real_time_panel()]. For wide-format input (`date` plus one numeric
-#' column per series), one line per numeric column. The result of
-#' [fred_all_vintages()] has many values for each date, so it cannot be drawn
-#' as it is.
+#' It takes the long or the wide result of [fred_series()]. If results of
+#' [fred_as_of()] for several dates have been stacked, each date gets a line.
 #'
-#' Recessions are shaded from the end of the peak month to the end of the
-#' trough month, the days that [fred_recession_dates()] flags. Series with
-#' missing values in between are drawn with gaps, except where a series of lower
-#' frequency shares a wide table with one of higher frequency.
+#' Recessions are shaded on the days that [fred_recession_dates()] flags. A gap
+#' in a series is a gap in its line, except where a quarterly series shares a wide
+#' table with a monthly one.
 #'
-#' @param x A `fred_tbl`.
-#' @param recessions Logical. If `TRUE` (default), shade NBER recession
-#'   periods that overlap the plotted date range.
-#' @param legend Logical. If `TRUE` (default) and there are multiple series,
-#'   add a top-left legend.
-#' @param col Character. Optional vector of colours, one per series. Default
-#'   uses a fixed six-colour qualitative palette, or HCL colours for >6 series.
-#' @param type Character. Plot type, passed to [graphics::lines()]. Default
-#'   `"l"` (line).
-#' @param main,xlab,ylab Plot labels. Sensible defaults are inferred.
-#' @param ... Other arguments passed to the initial [graphics::plot()] call.
+#' @param x A data frame from this package with a `date` column.
+#' @param recessions `TRUE` (the default) shades recessions.
+#' @param legend `TRUE` (the default) adds a legend if there are several lines,
+#'   in the emptiest corner.
+#' @param col Optional colours, one for each line.
+#' @param type Type of line, as in [graphics::lines()]. Default `"l"`.
+#' @param main,xlab,ylab Title and axis labels.
+#' @param ... Passed on to [graphics::plot()], such as `ylim` or `las`.
 #'
 #' @return `x`, invisibly.
 #'
@@ -38,13 +27,8 @@
 #' \donttest{
 #' op <- options(fred.cache_dir = tempdir())
 #' try({
-#'   # Needs an API key
 #'   gdp <- fred_series("GDPC1", from = "2000-01-01")
-#'   plot(gdp)
-#'
-#'   panel <- fred_series(c("UNRATE", "CIVPART"), from = "2000-01-01",
-#'                        format = "wide")
-#'   plot(panel)
+#'   plot(gdp, main = "US real GDP", ylab = "Billions of 2017 dollars")
 #' })
 #' options(op)
 #' }
@@ -52,10 +36,10 @@ plot.fred_tbl <- function(x, recessions = TRUE, legend = TRUE,
                           col = NULL, type = "l",
                           main = NULL, xlab = "", ylab = "value", ...) {
   if (!"date" %in% names(x)) {
-    cli::cli_abort("{.fn plot.fred_tbl} needs a {.code date} column.")
+    cli::cli_abort("Cannot plot a table without a {.code date} column.")
   }
   if (nrow(x) == 0L) {
-    cli::cli_abort("Cannot plot an empty {.cls fred_tbl}.")
+    cli::cli_abort("Cannot plot an empty table.")
   }
 
   q <- attr(x, "fred_query")
@@ -66,18 +50,17 @@ plot.fred_tbl <- function(x, recessions = TRUE, legend = TRUE,
   if ("series_id" %in% names(x) && "value" %in% names(x)) {
     x$date <- d
     label <- as.character(x$series_id)
-    if ("vintage_date" %in% names(x)) {
+    if (is.character(q$vintage) && q$vintage != "first_release" &&
+        length(unique(x$realtime_start)) > 1L) {
+      # Results of fred_as_of() for several dates, stacked
       label <- if (length(unique(label)) == 1L) {
-        format(x$vintage_date)
+        format(x$realtime_start)
       } else {
-        paste(label, x$vintage_date)
+        paste(label, x$realtime_start)
       }
     }
     if (anyDuplicated(data.frame(label, d))) {
-      cli::cli_abort(c(
-        "Cannot plot more than one value of a series for the same date.",
-        "i" = "To compare vintages, use {.fn fred_real_time_panel}."
-      ))
+      cli::cli_abort("Cannot plot more than one value of a series for the same date.")
     }
     series_names <- unique(label)
     series_data <- lapply(series_names, function(one) {

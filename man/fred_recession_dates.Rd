@@ -2,62 +2,46 @@
 % Please edit documentation in R/dates.R
 \name{fred_recession_dates}
 \alias{fred_recession_dates}
-\title{NBER US business-cycle reference dates}
+\title{Dates of US recessions}
 \usage{
 fred_recession_dates(from = NULL, to = NULL, flag = NULL)
 }
 \arguments{
-\item{from}{Optional character or Date. Filter to recessions whose peak
-is on or after this date.}
+\item{from, to}{Optional dates: keep recessions with a peak on or after \code{from}
+and a trough on or before \code{to}. A \code{Date} or a \code{"YYYY-MM-DD"} string.}
 
-\item{to}{Optional character or Date. Filter to recessions whose trough
-is on or before this date.}
-
-\item{flag}{Optional vector of dates. If supplied, returns a data frame
-\code{data.frame(date, in_recession)} indicating whether each date falls
-within an NBER recession. Useful as a regression covariate or for
-plotting. The latest dates may change: the NBER announces a peak or
-trough months after it happens.}
+\item{flag}{Optional vector of dates to look up. Cannot be used with \code{from} or
+\code{to}.}
 }
 \value{
-A \code{fred_tbl}. Default columns: \code{peak}, \code{trough}, \code{duration_months}.
-With \code{flag}: \code{date}, \code{in_recession}.
+A data frame of class \code{fred_tbl}. Without \code{flag}, a row for each
+recession: \code{peak} and \code{trough} (months, given by their first day) and
+\code{duration_months}, counted from peak to trough as the NBER does. With
+\code{flag}, a row for each of your dates: \code{date} and \code{in_recession} (\code{TRUE} or
+\code{FALSE}). A missing date gives \code{NA}, and so does one before December 1854,
+where the NBER's dates begin, with a warning.
 }
 \description{
-Returns the NBER Business Cycle Dating Committee's reference dates for US
-business-cycle peaks and troughs since 1857. With \code{flag = NULL} (default),
-returns one row per recession (peak, trough, duration). Pass a vector of
-observation dates as \code{flag} to get back a data frame indicating whether
-each observation falls within a recession.
+The start and end of every US recession since 1857, as dated by the National
+Bureau of Economic Research (NBER). With \code{flag}, says for each of your own
+dates whether it was in a recession. Needs no key and no internet.
 }
 \details{
-Source: NBER Business Cycle Dating Committee
-(\url{https://www.nber.org/research/data/us-business-cycle-expansions-and-contractions}).
-\code{peak} and \code{trough} are months, given by their first day.
-\code{duration_months} counts from peak to trough, as the NBER does: the
-recession of 2020, with its peak in February and its trough in April, lasted
-two months.
+Source: \href{https://www.nber.org/research/data/us-business-cycle-expansions-and-contractions}{US Business Cycle Expansions and Contractions}.
+The table is part of the package, so a new recession needs a new version of
+the package. The NBER announces a peak or a trough months after it happens,
+so the latest dates may still change.
 
-The peak month is the last month of the expansion. So with \code{flag}, a
-recession runs from the day after the peak month ends to the end of the
-trough month. FRED's series \code{USREC} (monthly) and \code{USRECD} (daily) use the
-same rule, and \code{flag} gives the same answers. A quarterly date is judged by
-its first day, which differs from FRED's quarterly \code{USRECQ} in two quarters
-since 1947: the third quarter of 1953 and the first of 2020.
+The peak is the last month of the expansion. A recession therefore runs from
+the day after the peak month ends to the end of the trough month. FRED's
+series \code{USREC} (monthly) and \code{USRECD} (daily) use the same rule, and \code{flag}
+gives the same answers. A quarterly date is judged by its first day.
 }
 \examples{
-# All recessions since 1857
-fred_recession_dates()
-
-# Modern era only
 fred_recession_dates(from = "1948-01-01")
 
-# Flag a vector of dates
-fred_recession_dates(flag = seq(as.Date("2007-01-01"), as.Date("2010-12-01"),
-                                by = "month"))
-}
-\seealso{
-Other dates:
-\code{\link[=fred_fomc_dates]{fred_fomc_dates()}}
+# Was the US in recession in each month of 2020?
+fred_recession_dates(flag = seq(as.Date("2020-01-01"), by = "month",
+                                length.out = 12))
 }
 \concept{dates}

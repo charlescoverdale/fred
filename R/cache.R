@@ -1,13 +1,19 @@
+# Saved copies of downloads
+
 #' @noRd
 fred_cache_dir <- function() {
-  getOption("fred.cache_dir", default = tools::R_user_dir("fred", "cache"))
+  dir <- getOption("fred.cache_dir", default = tools::R_user_dir("fred", "cache"))
+  if (!is.character(dir) || length(dir) != 1L || is.na(dir) || !nzchar(dir)) {
+    cli::cli_abort("Option {.code fred.cache_dir} must be the path of a single folder.")
+  }
+  dir
 }
 
 
-#' Cache lifetime in hours, respecting the fred.cache_ttl option
+#' Hours before a saved copy is downloaded again
 #'
-#' FRED series gain observations and are revised with every release, so a
-#' cached copy older than this is fetched again. The default is 24 hours.
+#' FRED series gain observations and are revised with every release. The default
+#' is 24 hours.
 #' @noRd
 fred_cache_ttl <- function() {
   ttl <- getOption("fred.cache_ttl", default = 24)
@@ -18,38 +24,88 @@ fred_cache_ttl <- function() {
 }
 
 
-#' Read a cached result, or `NULL` if there is none worth using
+#' Take a result from the cache, or download it and save it
+#'
+#' If the download fails because the site cannot be reached or has failed, an
+#' older copy is used, with a warning that gives its date.
+#'
+#' @param key File name without `.rds`.
+#' @param cache `FALSE` to download whatever is saved. The new copy replaces the
+#'   saved one.
+#' @param download Function that downloads the result. `NULL` is not saved.
+#' @param what What it is, for the warning.
+#' @param ttl Hours before a copy is out of date.
+#' @noRd
+fred_cached <- function(key, cache, download, what, ttl = fred_cache_ttl()) {
+  hit <- if (cache) fred_cache_read(key, ttl)
+  if (!is.null(hit)) return(hit)
+
+  failed <- NULL
+  out <- tryCatch(download(), fred_error = function(e) {
+    passing <- c("fred_error_network", "fred_error_upstream", "fred_error_rate_limit")
+    old <- if (cache && inherits(e, passing)) fred_cache_read(key, Inf)
+    if (is.null(old)) rlang::cnd_signal(e)
+    failed <<- e
+    old
+  })
+  if (is.null(failed)) {
+    if (!is.null(out)) fred_cache_write(out, key)
+  } else {
+    saved <- format(file.mtime(fred_cache_file(key)), "%Y-%m-%d %H:%M")
+    reason <- strsplit(conditionMessage(failed), "\n", fixed = TRUE)[[1L]][1L]
+    cli::cli_warn(c(
+      "Could not download {what}. This is the copy saved on {saved}.",
+      "x" = "{reason}"
+    ))
+  }
+  out
+}
+
+
+#' @noRd
+fred_cache_file <- function(key) {
+  file.path(fred_cache_dir(), paste0(key, ".rds"))
+}
+
+
+#' Read a saved result, or `NULL` if there is none worth using
 #'
 #' A file that cannot be read, such as one cut short by a full disk, counts as
 #' missing, so the data are downloaded again.
-#'
-#' @param key File name without `.rds`.
-#' @param cache `FALSE` to ignore the cache.
-#' @param ttl Hours before a copy is out of date.
 #' @noRd
-fred_cache_read <- function(key, cache = TRUE, ttl = fred_cache_ttl()) {
-  file <- file.path(fred_cache_dir(), paste0(key, ".rds"))
-  if (!isTRUE(cache) || !file.exists(file)) return(NULL)
-  age <- as.numeric(difftime(Sys.time(), file.info(file)$mtime, units = "hours"))
+fred_cache_read <- function(key, ttl) {
+  file <- fred_cache_file(key)
+  if (!file.exists(file)) return(NULL)
+  age <- as.numeric(difftime(Sys.time(), file.mtime(file), units = "hours"))
   if (age >= ttl) return(NULL)
   tryCatch(readRDS(file), error = function(e) NULL, warning = function(w) NULL)
 }
 
 
-#' Save a result in the cache
+#' Save a result
 #'
-#' Written under another name and then renamed, so that a session stopped part
-#' way never leaves half a file. A cache that cannot be written is no reason to
-#' lose the download, so that is a warning.
 #' @noRd
 fred_cache_write <- function(x, key) {
-  dir <- fred_cache_dir()
-  file <- file.path(dir, paste0(key, ".rds"))
+  fred_save(fred_cache_file(key), function(part) saveRDS(x, part))
+}
+
+
+#' Write a file in the cache folder
+#'
+#' Written under another name and then renamed, so that a session stopped part
+#' way never leaves half a file. A folder that cannot be written is no reason to
+#' lose the download, so that is a warning.
+#'
+#' @param write Function that writes the file, given its name.
+#' @return Whether it worked, invisibly.
+#' @noRd
+fred_save <- function(file, write) {
+  dir <- dirname(file)
   ok <- tryCatch({
     dir.create(dir, recursive = TRUE, showWarnings = FALSE)
     part <- tempfile("fred_part_", tmpdir = dir)
     on.exit(unlink(part), add = TRUE)
-    saveRDS(x, part)
+    write(part)
     file.rename(part, file)
   }, error = function(e) FALSE, warning = function(w) FALSE)
   if (!isTRUE(ok)) {
@@ -59,7 +115,7 @@ fred_cache_write <- function(x, key) {
       .frequency = "once", .frequency_id = paste0("fred_cache_", dir)
     )
   }
-  invisible(ok)
+  invisible(isTRUE(ok))
 }
 
 
@@ -76,27 +132,29 @@ fred_cache_write <- function(x, key) {
   pattern <- paste0(
     "^(obs_.+_(lin|chg|ch1|pch|pc1|pca|cch|cca|",
     "log)(_.*)?\\.rds|fred_(db_index|md_.+|qd_.+)\\.rds|",
-    "fred_part_.+|.*fred-(md|qd).*\\.zip)$"
+    "fred_part_.+|.*fred-(md|qd).*\\.zip(\\.part)?)$"
   )
   files[grepl(pattern, basename(files)) & !dir.exists(files)]
 }
 
-# How many other files and folders are in the cache folder.
-.fred_cache_others <- function(dir) {
-  length(setdiff(list.files(dir), basename(.fred_cache_files(dir))))
-}
 
-#' Clear the fred cache
+#' Delete the saved downloads
 #'
-#' Deletes all locally cached FRED data files. The next call to any data
-#' function will re-download from the FRED API.
+#' fred keeps what it downloads, so that running a script twice does not fetch
+#' the data twice. `clear_cache()` deletes those files, and the next call
+#' downloads again.
 #'
-#' In a folder set with `options(fred.cache_dir = )`, only files that fred
-#' downloaded are deleted. Anything else there is left alone.
+#' The files are in `tools::R_user_dir("fred", "cache")`. To keep them somewhere
+#' else, use `options(fred.cache_dir = "path")`. In a folder set that way, only
+#' files that fred saved are deleted, and anything else there is left alone.
 #'
-#' @return Invisible `NULL`.
+#' A saved series is used for 24 hours and then downloaded again;
+#' `options(fred.cache_ttl = 1)` makes that one hour. If FRED cannot be reached,
+#' an older copy is used, with a warning that gives its date.
 #'
-#' @family configuration
+#' @return `NULL`, invisibly.
+#'
+#' @family settings
 #' @export
 #' @examples
 #' \donttest{
@@ -105,96 +163,17 @@ fred_cache_write <- function(x, key) {
 #' options(op)
 #' }
 clear_cache <- function() {
-  cache_dir <- fred_cache_dir()
-  if (dir.exists(cache_dir)) {
-    files <- .fred_cache_files(cache_dir)
-    others <- .fred_cache_others(cache_dir)
-    if (length(files)) unlink(files, recursive = TRUE)
-    cli::cli_inform("Cache cleared.")
-    if (others > 0L) {
-      cli::cli_inform("Left {others} other file{?s} or folder{?s} there alone.")
-    }
-  } else {
-    cli::cli_inform("No cache to clear.")
+  dir <- fred_cache_dir()
+  files <- if (dir.exists(dir)) .fred_cache_files(dir)
+  unlink(files, recursive = TRUE)
+  left <- sum(file.exists(files))
+  if (left > 0L) {
+    cli::cli_abort("Could not delete {left} file{?s} in {.path {dir}}.")
   }
+  others <- length(list.files(dir))
+  cli::cli_inform(c(
+    if (length(files)) "Deleted {length(files)} saved file{?s}." else "No saved files to delete.",
+    "i" = if (others) "Left {others} other file{?s} or folder{?s} in {.path {dir}} alone."
+  ))
   invisible(NULL)
-}
-
-
-#' Inspect the local fred cache
-#'
-#' Returns information about the local cache: where it lives, how many
-#' files it contains, and how much disk space they take. Useful when
-#' debugging stale results or deciding whether to call [clear_cache()].
-#'
-#' @return A list with elements `dir`, `n_files`, `size_bytes`,
-#'   `size_human`, and `files` (a data frame with `name`, `size_bytes`,
-#'   and `modified` columns). Returns the same shape with zero counts
-#'   if the cache directory does not yet exist.
-#'
-#' @family configuration
-#' @export
-#' @examples
-#' \donttest{
-#' op <- options(fred.cache_dir = file.path(tempdir(), "fred"))
-#' fred_cache_info()
-#' options(op)
-#' }
-fred_cache_info <- function() {
-  cache_dir <- fred_cache_dir()
-  empty_files <- data.frame(
-    name = character(0L),
-    size_bytes = numeric(0L),
-    modified = as.POSIXct(character(0L)),
-    stringsAsFactors = FALSE
-  )
-  if (!dir.exists(cache_dir)) {
-    return(list(
-      dir = cache_dir,
-      n_files = 0L,
-      size_bytes = 0,
-      size_human = "0 B",
-      files = empty_files
-    ))
-  }
-  paths <- .fred_cache_files(cache_dir)
-  if (length(paths) == 0L) {
-    return(list(
-      dir = cache_dir,
-      n_files = 0L,
-      size_bytes = 0,
-      size_human = "0 B",
-      files = empty_files
-    ))
-  }
-  info <- file.info(paths)
-  files <- data.frame(
-    name = basename(paths),
-    size_bytes = info$size,
-    modified = info$mtime,
-    stringsAsFactors = FALSE
-  )
-  files <- files[order(-files$size_bytes), , drop = FALSE]
-  rownames(files) <- NULL
-  total <- sum(files$size_bytes)
-  list(
-    dir = cache_dir,
-    n_files = nrow(files),
-    size_bytes = total,
-    size_human = format_bytes(total),
-    files = files
-  )
-}
-
-
-#' @noRd
-format_bytes <- function(x) {
-  if (is.na(x) || x < 1024) return(paste0(x, " B"))
-  units <- c("KB", "MB", "GB", "TB")
-  i <- 0L
-  while (x >= 1024 && i < length(units)) {
-    x <- x / 1024
-    i <- i + 1L
-  }
-  sprintf("%.1f %s", x, units[i])
 }

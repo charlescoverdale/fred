@@ -2,26 +2,31 @@
 % Please edit documentation in R/class.R
 \name{[.fred_tbl}
 \alias{[.fred_tbl}
-\title{Subset method for fred_tbl}
+\title{Take part of a FRED table}
 \usage{
 \method{[}{fred_tbl}(x, i, j, ..., drop = TRUE)
 }
 \arguments{
-\item{x}{A \code{fred_tbl}.}
+\item{x}{A data frame from this package.}
 
-\item{i}{Row selector.}
+\item{i, j}{Rows and columns.}
 
-\item{j}{Column selector.}
+\item{...}{Passed on to \verb{[.data.frame}.}
 
-\item{...}{Other arguments passed to \verb{[.data.frame}.}
-
-\item{drop}{Logical. As in \verb{[.data.frame}.}
+\item{drop}{As for any data frame: \code{TRUE}, the default, turns a single column
+into a vector.}
 }
 \value{
-A \code{fred_tbl} (or a vector if \code{drop} collapses the result).
+A data frame of class \code{fred_tbl}, or a vector.
 }
 \description{
-Preserves the \code{fred_tbl} class and \code{fred_query} attribute when subsetting
-rows or columns. Falls back to a plain vector when \code{drop = TRUE} reduces
-the result to a single column (matching \code{data.frame} behaviour).
+Works as for any data frame, and keeps the line on top that says what the
+table holds.
 }
+\seealso{
+Other fred_tbl methods:
+\code{\link[=plot.fred_tbl]{plot.fred_tbl()}},
+\code{\link[=print.fred_tbl]{print.fred_tbl()}},
+\code{\link[=summary.fred_tbl]{summary.fred_tbl()}}
+}
+\concept{fred_tbl methods}

@@ -7,31 +7,34 @@
 fred_set_key(key)
 }
 \arguments{
-\item{key}{Character. A 32-character FRED API key.}
+\item{key}{Your key: 32 letters and digits, as a character string.}
 }
 \value{
-Invisible \code{NULL}.
+\code{NULL}, invisibly.
 }
 \description{
-Sets the API key used to authenticate requests to the FRED API. The key
-lasts for the current R session only; it is not written to disk. To keep it
-for later sessions, put \code{FRED_API_KEY=your_key_here} in your \code{.Renviron}
-file instead (\code{file.edit("~/.Renviron")} opens it) and restart R.
+FRED needs a free key. Get one at
+\url{https://fredaccount.stlouisfed.org/apikeys}.
 }
 \details{
-Register for a free API key at
-\url{https://fredaccount.stlouisfed.org/apikeys}.
+\code{fred_set_key()} keeps the key for this R session only and writes nothing to
+disk. To keep it for good, put this line in your \code{.Renviron} file
+(\code{file.edit("~/.Renviron")} opens it) and restart R:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{FRED_API_KEY=your_key_here
+}\if{html}{\out{</div>}}
+
+A key given to \code{fred_set_key()} is used before the one in \code{.Renviron}.
+\code{\link[=fred_md]{fred_md()}}, \code{\link[=fred_qd]{fred_qd()}} and \code{\link[=fred_recession_dates]{fred_recession_dates()}} need no key.
 }
 \examples{
 \dontrun{
-fred_set_key("your_api_key_here")
+fred_set_key("your_key_here")
 }
 }
 \seealso{
-Other configuration:
+Other settings:
 \code{\link[=clear_cache]{clear_cache()}},
-\code{\link[=fred_cache_info]{fred_cache_info()}},
-\code{\link[=fred_get_key]{fred_get_key()}},
 \code{\link[=fred_request]{fred_request()}}
 }
-\concept{configuration}
+\concept{settings}

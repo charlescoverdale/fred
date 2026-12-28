@@ -2,7 +2,11 @@
 % Please edit documentation in R/databases.R
 \name{fred_md}
 \alias{fred_md}
-\title{FRED-MD monthly database for macroeconomic research}
+\title{FRED-MD: about 125 monthly US series in one table}
+\source{
+\href{https://www.stlouisfed.org/research/economists/mccracken/fred-databases}{FRED Databases},
+Federal Reserve Bank of St. Louis.
+}
 \usage{
 fred_md(
   vintage = NULL,
@@ -12,70 +16,66 @@ fred_md(
 )
 }
 \arguments{
-\item{vintage}{The vintage to download: a \code{"YYYY-MM"} string or a \code{Date}
-(only its year and month are used). \code{NULL}, the default, downloads the
-latest vintage.}
+\item{vintage}{The vintage to download: a \code{"YYYY-MM"} string or a \code{Date}, of
+which only the year and month count. \code{NULL}, the default, is the latest.}
 
-\item{transform}{Logical. If \code{TRUE}, apply each series' transformation
-code (see Details). Default \code{FALSE} returns the series as published.}
+\item{transform}{\code{TRUE} applies the codes. \code{FALSE}, the default, gives the
+series as published.}
 
-\item{format}{Character. \code{"wide"} (the default) returns one row per date
-with one column per series. \code{"long"} returns one row per
-\verb{(date, series_id)}.}
+\item{format}{\code{"wide"} (the default) gives a row for each date and a column for
+each series. \code{"long"} gives a row for each date and series.}
 
-\item{cache}{Logical. If \code{TRUE} (the default), a vintage once downloaded
-is kept and reused, and the list of available vintages is refreshed
-after 24 hours (see \code{options(fred.cache_ttl = )}). Set to \code{FALSE} to
-download everything again.}
+\item{cache}{\code{TRUE} (the default) keeps each vintage once it is downloaded, and
+looks for a new one once a day. \code{FALSE} downloads again and replaces the
+saved copy. See \code{\link[=clear_cache]{clear_cache()}}.}
 }
 \value{
-A \code{fred_tbl}. In wide format, columns are \code{date} plus one numeric
-column per series, named as in the source file. In long format, columns
-are \code{date}, \code{series_id} and \code{value}. The transformation codes are in
-\code{attr(x, "fred_query")$tcode}, a named integer vector.
+A data frame of class \code{fred_tbl}. Wide: \code{date} and a numeric column for
+each series, named as in the source file. Long: \code{date}, \code{series_id} and
+\code{value}. The codes are in \code{attr(x, "fred_query")$tcode}, a named integer
+vector, and the vintage is in \code{attr(x, "fred_query")$vintage}.
 }
 \description{
-Download FRED-MD, the monthly panel of about 125 US macroeconomic series
-maintained by Michael McCracken at the Federal Reserve Bank of St. Louis.
-It is the standard dataset for factor models, diffusion-index forecasting
-and machine-learning forecasts of US macro aggregates. No API key is
-needed: the files come from the St. Louis Fed website, not the FRED API.
-\code{\link[=fred_qd]{fred_qd()}} gives the quarterly companion, FRED-QD.
+FRED-MD is a table of about 125 monthly US series, from industrial production
+to share prices, chosen by Michael McCracken and Serena Ng for research on
+the whole economy and kept up to date by the St. Louis Fed. \code{\link[=fred_qd]{fred_qd()}} gives
+FRED-QD, the quarterly one. Neither needs an API key.
 }
 \details{
-Each monthly vintage is the database as it stood when it was published,
-so a pseudo-real-time forecast can use only the data available on each
-date. FRED-MD vintages go back to August 1999. Vintages from past years
-are held in zip archives of 20 to 50 MB; the first request for one
-downloads its archive once and keeps it in the cache.
+A new version, called a vintage, comes out each month, and old ones stay
+available back to August 1999. So a forecast can be tested on the figures there
+were at the time. Vintages from past years are in zip archives of 20 to 50 MB.
+The first request for one downloads its archive and keeps it.
 
-With \code{transform = TRUE}, each series is made stationary using the code
-the database assigns to it:
-\tabular{ll}{
-1 \tab level, \eqn{x_t} \cr
-2 \tab first difference, \eqn{x_t - x_{t-1}} \cr
-3 \tab second difference \cr
-4 \tab natural log, \eqn{\log x_t} \cr
-5 \tab first difference of logs \cr
-6 \tab second difference of logs \cr
-7 \tab first difference of the percent change,
-\eqn{x_t / x_{t-1} - x_{t-1} / x_{t-2}} \cr
+Most statistical methods need series that do not trend. The database gives
+each series a code that says how to change it, and \code{transform = TRUE} applies
+them:\tabular{ll}{
+   Code \tab The series becomes \cr
+   1 \tab Itself \cr
+   2 \tab Its change \cr
+   3 \tab The change of its change \cr
+   4 \tab Its natural log \cr
+   5 \tab The change of its log \cr
+   6 \tab The change of the change of its log \cr
+   7 \tab The change of its percent change \cr
 }
-This follows the authors' MATLAB code (\code{prepare_missing.m}): a series
-coded 4, 5 or 6 that is ever zero or negative is returned as all \code{NA},
-and the first two dates are dropped. Outliers are not removed.
+
+
+This follows the authors' own code: the first two dates are dropped, and a
+series coded 4, 5 or 6 that is ever zero or negative becomes \code{NA} throughout.
+Their code also removes outliers. This function does not.
 }
 \examples{
 \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Latest vintage, as published
+  # The latest vintage, as published
   md <- fred_md()
 
-  # Stationary panel, ready for a factor model
+  # Changed by the codes, ready for a factor model
   x <- fred_md(transform = TRUE)
 
-  # Transformation codes
+  # The codes
   head(attr(md, "fred_query")$tcode)
 })
 options(op)
@@ -91,8 +91,6 @@ Other series:
 \code{\link[=fred_info]{fred_info()}},
 \code{\link[=fred_qd]{fred_qd()}},
 \code{\link[=fred_search]{fred_search()}},
-\code{\link[=fred_series]{fred_series()}},
-\code{\link[=fred_updates]{fred_updates()}},
-\code{\link[=fred_vintages]{fred_vintages()}}
+\code{\link[=fred_series]{fred_series()}}
 }
 \concept{series}

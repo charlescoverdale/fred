@@ -2,7 +2,7 @@
 % Please edit documentation in R/search.R
 \name{fred_search}
 \alias{fred_search}
-\title{Search for FRED series}
+\title{Search FRED for a series}
 \usage{
 fred_search(
   query,
@@ -15,56 +15,55 @@ fred_search(
 )
 }
 \arguments{
-\item{query}{Character. Search terms (e.g. \code{"GDP"}, \code{"unemployment rate"}).}
+\item{query}{Words to look for, such as \code{"unemployment rate"}.}
 
-\item{type}{Character. Either \code{"full_text"} (default) for keyword search
-or \code{"series_id"} for series ID substring matching (supports \code{*}
-wildcards).}
+\item{type}{\code{"full_text"} (the default) searches for words. \code{"series_id"}
+searches the IDs, and takes \code{*} for any characters: \code{"GDP*"}.}
 
-\item{limit}{Maximum number of results to return. Default 100. \code{Inf} for
-every match, which can be tens of thousands. A message says when there are
-more matches than were returned.}
+\item{limit}{Most matches to return. Default 100. \code{Inf} for as many as FRED
+gives.}
 
-\item{order_by}{Character. How to order results. One of \code{"search_rank"}
-(default), \code{"series_id"}, \code{"title"}, \code{"units"}, \code{"frequency"},
-\code{"seasonal_adjustment"}, \code{"last_updated"}, \code{"popularity"},
-\code{"group_popularity"}.}
+\item{order_by}{\code{"search_rank"} (best match first, the default) or
+\code{"popularity"} (most popular first). Or \code{"series_id"}, \code{"title"}, \code{"units"},
+\code{"frequency"}, \code{"seasonal_adjustment"}, \code{"last_updated"} or
+\code{"group_popularity"}, which start from the lowest: \code{"last_updated"} puts the
+longest untouched first.}
 
-\item{filter_variable}{Character. Optional variable to filter by. One of
-\code{"frequency"}, \code{"units"}, or \code{"seasonal_adjustment"}.}
+\item{filter_variable, filter_value}{Keep only series of one kind.
+\code{filter_variable} is \code{"frequency"}, \code{"units"} or \code{"seasonal_adjustment"},
+and \code{filter_value} its value as FRED writes it, capitals included:
+\code{"Monthly"}, \code{"Percent"}, \code{"Seasonally Adjusted"}.}
 
-\item{filter_value}{Character. The value to filter on (e.g. \code{"Monthly"},
-\code{"Quarterly"}). Required if \code{filter_variable} is specified.}
-
-\item{tag_names}{Character. Optional tag names: only series that carry all
-of them are returned. A vector, or one string separated by semicolons
-(e.g. \code{"gdp"}, \code{c("usa", "quarterly")}, \code{"usa;quarterly"}).}
+\item{tag_names}{Keep only series that carry all of these tags, such as
+\code{c("usa", "quarterly")}. A tag that FRED does not have is an error.}
 }
 \value{
-A data frame of matching series with columns including \code{id},
-\code{title}, \code{frequency}, \code{units}, \code{seasonal_adjustment}, \code{last_updated} (a
-time, US Central), \code{popularity} (a number from 0 to 100), and \code{notes}. No
-rows if nothing matches.
+A data frame of class \code{fred_tbl}, one row for each match, with the
+columns of \code{\link[=fred_info]{fred_info()}} and \code{group_popularity}. No rows if nothing matches.
 }
 \description{
-Searches the FRED database by keywords or series ID substring. Returns
-matching series with their metadata, ordered by relevance.
+Looks for words in the titles, units, frequencies, tags and notes of FRED's
+series, and returns a table of the matches. The IDs in its \code{id} column are
+what \code{\link[=fred_series]{fred_series()}} wants.
+}
+\details{
+FRED gives at most 5,000 matches for one search. A message says when there are
+more matches than were returned. To narrow a search, use \code{filter_variable} or
+\code{tag_names}.
 }
 \examples{
 \donttest{
-op <- options(fred.cache_dir = tempdir())
 try({
-  # Keyword search
-  fred_search("unemployment rate")
+  found <- fred_search("consumer price index", order_by = "popularity")
+  head(found[, c("id", "title", "frequency")])
 
-  # Filter to monthly series only
-  fred_search("consumer price index", filter_variable = "frequency",
-              filter_value = "Monthly")
+  # Monthly series only
+  fred_search("house prices", filter_variable = "frequency",
+              filter_value = "Monthly", limit = 10)
 
-  # Search by series ID pattern
-  fred_search("GDP*", type = "series_id")
+  # IDs that start with GDPC
+  fred_search("GDPC*", type = "series_id")
 })
-options(op)
 }
 }
 \seealso{
@@ -72,8 +71,6 @@ Other series:
 \code{\link[=fred_info]{fred_info()}},
 \code{\link[=fred_md]{fred_md()}},
 \code{\link[=fred_qd]{fred_qd()}},
-\code{\link[=fred_series]{fred_series()}},
-\code{\link[=fred_updates]{fred_updates()}},
-\code{\link[=fred_vintages]{fred_vintages()}}
+\code{\link[=fred_series]{fred_series()}}
 }
 \concept{series}
