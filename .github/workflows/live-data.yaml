@@ -1,18 +1,18 @@
-# Weekly live-data check. Runs the full test suite, including the tests
-# that reach FRED, on a fresh runner with an empty cache. CRAN skips
-# those tests, so a source that moves a file, renames a column or stops
-# updating would otherwise surface only in a user's session.
+# Once a week: does every function that downloads still work?
+# CRAN never runs these tests. A failure here means a website is down or has
+# changed, and GitHub sends an email about it.
 name: live-data
 
 on:
   schedule:
-    - cron: "25 5 * * 1"
+    - cron: "16 5 * * 1"
   workflow_dispatch:
 
 jobs:
   live-data:
     runs-on: ubuntu-latest
     env:
+      LIVE_CHECKS: "true"
       NOT_CRAN: "true"
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
@@ -28,6 +28,6 @@ jobs:
           extra-packages: any::testthat, any::pkgload
           needs: check
 
-      - name: Run tests against live sources
-        run: testthat::test_local(".", reporter = "summary", stop_on_failure = TRUE)
+      - name: Call each source once
+        run: testthat::test_local(".", filter = "live", reporter = "summary", stop_on_failure = TRUE)
         shell: Rscript {0}
