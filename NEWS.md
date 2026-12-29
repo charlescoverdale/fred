@@ -4,7 +4,7 @@
 
 The package had 36 functions. It now does the everyday jobs: find a series, get
 it as it is today or as it was on a past date, get FRED-MD and FRED-QD, and
-mark recessions. `fred_request()` reaches everything else that FRED has. It gives
+mark recessions. `fred_request()` reaches the rest of FRED's main service. It gives
 a list, and its help page shows how to turn that into a data frame.
 
 | Removed | Use instead |
@@ -49,7 +49,7 @@ These faults are in version 0.3.2:
 * `fred_interpolate(method = "linear")` went by row, not by date, so a gap of 31
   days counted the same as one of 28.
 * `fred_tags()` repeated some tags and missed others: asked for 3,000, it gave
-  5,986 rows with 4,999 different tags.
+  nearly 6,000 rows with about 5,000 different tags.
 * `fred_catalogue()` had consumer credit (`TOTALSL`) in billions of dollars. It is
   in millions.
 * `fred_cite_series()` with `vintage_date` gave that date as the day the data were
@@ -75,7 +75,9 @@ These faults are in version 0.3.2:
   are dates and counts are numbers. They were text, so popularity 9 sorted above
   80. The columns are the same when nothing is found.
 * A release that does not exist is an error. It was an empty table.
-* A series asked for twice in one call is returned once.
+* Series IDs come back in capitals, as FRED writes them, however they were typed.
+  `fred_series("gdp")` gives `GDP` in `series_id`, or as the column name with
+  `format = "wide"`.
 * `clear_cache()` deletes only files that the package saved. If
   `options(fred.cache_dir = )` pointed at a folder with your own work in it, it
   deleted that too. The usual folder was never affected.

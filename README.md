@@ -23,9 +23,10 @@ Reserve Bank of St. Louis, as it is today or as it stood on a past date.
 
 On 30 January 2009 the US government said how the economy had done in
 the worst months of the financial crisis: it had shrunk at an annual
-rate of 3.8%. Less than three weeks later a rescue plan costed at [USD
-787 billion](https://www.cbo.gov/publication/49958) became law. Today
-the figure for the same three months is 8.5%.
+rate of 3.8%. Less than three weeks later a stimulus plan that was
+expected to add [USD 787
+billion](https://www.everycrsreport.com/reports/R40537.html) to the
+deficit became law. Today the figure for the same three months is 8.5%.
 
 Nobody made a mistake. The first figure for a quarter is an estimate,
 and it is revised for years as tax records, surveys and new methods come
@@ -72,9 +73,10 @@ gdp <- fred_as_of("GDPC1", "2009-01-30", units = "pca")
 There are other packages, and one may suit you better:
 
 - [fredr](https://CRAN.R-project.org/package=fredr) has a function for
-  each of the 31 parts of FRED’s service, so it is the better choice for
-  browsing categories, tags and sources. It takes one series at a time
-  and does not save downloads. Its last release was in January 2021
+  each kind of question that FRED’s main service answers, so it is the
+  better choice for browsing categories, tags and sources. It takes one
+  series at a time and does not save downloads. Its last release was in
+  January 2021
 - [eFRED](https://CRAN.R-project.org/package=eFRED) covers most of the
   service too, takes several series at once, and builds tables of one
   measure for every US state. It was updated in October 2026
@@ -277,7 +279,7 @@ revised?](https://charlescoverdale.github.io/fred/articles/inflation-revisions.h
 
 | Function | Description |
 |----|----|
-| `fred_request()` | Any part of FRED’s service: categories, tags, sources and releases. Its help page has a recipe for each |
+| `fred_request()` | The rest of FRED’s main service: categories, tags, sources and releases. Its help page has a recipe for each |
 | `fred_set_key()` | Use a key for this session only |
 | `clear_cache()` | Delete the files that the package has saved |
 
@@ -292,8 +294,8 @@ revised?](https://charlescoverdale.github.io/fred/articles/inflation-revisions.h
   date
 - **How far back.** The archive starts on a different day for each
   series: in December 1991 for GDP, and not at all for some.
-  `fred_first_release()` warns about observations that are older than
-  the archive
+  `fred_first_release()` warns about observations that were published
+  before that
 - **Growth rates, not levels.** When the base year of a price index or
   of real GDP moves, every level jumps. That is not a revision. Compare
   versions with `units = "pch"`, `"pca"` or `"pc1"`
@@ -332,7 +334,7 @@ revised?](https://charlescoverdale.github.io/fred/articles/inflation-revisions.h
 | [mpshock](https://github.com/charlescoverdale/mpshock) | Published measures of surprise changes in interest rates |
 | [readecb](https://github.com/charlescoverdale/readecb), [boe](https://github.com/charlescoverdale/boe) | Data from the European Central Bank and the Bank of England |
 | [readoecd](https://github.com/charlescoverdale/readoecd) | Comparable figures for the OECD’s member countries |
-| [fredr](https://CRAN.R-project.org/package=fredr), [eFRED](https://CRAN.R-project.org/package=eFRED) | A function for each part of FRED’s service |
+| [fredr](https://CRAN.R-project.org/package=fredr), [eFRED](https://CRAN.R-project.org/package=eFRED) | A function for each part of FRED’s main service |
 | [fbi](https://github.com/cykbennie/fbi) | Ways to fill the gaps in FRED-MD |
 
 ## Licence

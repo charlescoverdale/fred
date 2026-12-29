@@ -289,7 +289,7 @@ fred_recession_dates(flag = seq(as.Date("2020-01-01"), by = "month",
 
 **List the dates on which a release came out**
 
-FRED groups series into releases: Gross Domestic Product is number 53, and the Consumer Price Index number 10. This gives the days on which each was published. Dates still to come are not included.
+FRED groups series into releases: Gross Domestic Product is number 53, and the Consumer Price Index number 10. This gives the days on which each came out, as FRED lists them. Dates still to come are not included. A few are not days of publication: for GDP, FRED lists 13 December 2003, a Saturday.
 
 **Usage**
 
@@ -320,7 +320,7 @@ try({
 
 **Ask FRED for anything else**
 
-FRED's service has about 30 endpoints: addresses that each answer one kind of question. The other functions in this package cover the ones most people need. `fred_request()` reaches all of them, among them FRED's tags, categories, releases and sources. It returns FRED's reply as a list.
+FRED's main service has about 30 endpoints: addresses that each answer one kind of question. The other functions in this package cover the ones most people need. `fred_request()` reaches all of them, among them FRED's tags, categories, releases and sources. It returns FRED's reply as a list. FRED's maps and version 2 of its service have other addresses, and are not covered.
 
 **Usage**
 

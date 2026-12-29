@@ -16,7 +16,7 @@ consumption expenditures (PCE). Core versions of both leave out food and energy.
 One difference between them matters to anyone who tests a forecast or judges a
 past decision: how much the figures change after they are published. This guide
 measures it with FRED's archive of past data. The results below were downloaded
-on 28 December 2026.
+on 29 December 2026.
 
 ## First published, and now
 

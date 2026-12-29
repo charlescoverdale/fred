@@ -165,7 +165,7 @@ fred_each <- function(series_id, fetch, extra = character(0L)) {
   }
   long <- do.call(rbind, results)
   rownames(long) <- NULL
-  attr(long, "archive_start") <- NULL
+  attr(long, "archive_start") <- attr(long, "known_from") <- NULL
   long
 }
 
@@ -268,7 +268,7 @@ stop_series <- function(e, sid) {
   cli::cli_abort(
     c("FRED could not return series {.val {sid}}.",
       "x" = if (no_vintages) {
-        "FRED's archive has no copy of it for the dates asked for."
+        "FRED's archive has no copy of it for the dates asked for, or there is no such series."
       } else {
         "{detail}"
       },

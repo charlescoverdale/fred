@@ -35,6 +35,13 @@ test_that("live: fred_as_of, fred_first_release and fred_vintages", {
                   vapply(theirs, function(o) paste(o$date, as.numeric(o$value), o$realtime_start), ""))
   day <- fred_as_of("GDPC1", "2022-04-28", from = "2022-01-01", units = "pca")
   expect_equal(day$value, g$value[g$date == as.Date("2022-01-01")])
+  # A series with over 5,000 versions, which take three requests
+  yield <- fred_first_release("DGS10", from = "2026-12-01", to = "2026-12-31", units = "chg")
+  expect_equal(yield$value[yield$date == as.Date("2026-12-09")], -0.09)
+  expect_equal(format(yield$realtime_start[yield$date == as.Date("2026-12-09")]), "2026-12-10")
+  # All of GDP. The archive starts with the third quarter of 1991
+  expect_warning(all <- fred_first_release("GDPC1", units = "pca"), "up to 1991-07-01")
+  expect_equal(round(all$value[all$date == as.Date("2008-10-01")], 1), -3.8)
   v <- fred_vintages("GDPC1")$vintage_date
   expect_true(as.Date("2022-04-28") %in% v)
   expect_lt(age(v), 100)

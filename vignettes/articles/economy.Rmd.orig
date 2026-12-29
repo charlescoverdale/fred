@@ -230,7 +230,8 @@ ggplot(wk, aes(week, year, fill = value)) +
 
 The curve inverted ahead of each of the `r words(nrow(recessions))` recessions
 since 1976, between `r min(lead$months)` and `r max(lead$months)` months
-before it began (the 1980 and 1981 recessions shared one long inversion).
+before it began (the 1980 and 1981 recessions count as one: the curve was
+inverted for most of the time from August 1978 to October 1981).
 The 2020 entry is generous: the curve was inverted for only
 `r words(days_2019)` trading days in August 2019, `r words(lead_2020)` months
 before a recession caused by a pandemic rather than by the business cycle. Then in
@@ -271,6 +272,7 @@ gap_x <- missing_months
 jan26 <- prices$all[prices$date == as.Date("2026-01-01")]
 # The last time inflation ran as hot as the 2022 peak
 cpi_all <- fred_series("CPIAUCSL", transform = "yoy_pct")
+headline <- fred_series("CPIAUCNS", from = "2022-06-01", to = "2022-06-01", transform = "yoy_pct")
 hotter_before <- max(cpi_all$date[cpi_all$date < as.Date("2018-01-01") &
                                   cpi_all$value >= p_all$all], na.rm = TRUE)
 ```
@@ -336,10 +338,11 @@ until `r month_year(p_shelter$date)` to peak, at `r pct(p_shelter$shelter)`%,
 and is still `r pct(latest$shelter)`%. Overall inflation, `r pct(p_all$all)`%
 at its peak in `r month_year(p_all$date)` (the highest since
 `r format(hotter_before, "%Y")`), fell to `r pct(jan26)`% in January
-2026 but has since climbed back to `r pct(latest$all)`%. The gaps in the lines
-are October 2025 and October 2026: the BLS collected no prices in October 2025
-during the federal government shutdown, so neither month has a year-on-year
-change.
+2026 but has since climbed back to `r pct(latest$all)`%. These series are adjusted
+for the seasons. The figure in the headlines is not, and it peaked at
+`r pct(headline$value)`%. The gaps in the lines are October 2025 and October 2026:
+the BLS did not run its price survey in October 2025, during the federal
+government shutdown, so neither month has a year-on-year change.
 
 ## 3. From the lowest real rate on record to a 17-year high
 
@@ -365,7 +368,7 @@ prev_lo <- real[real$date < as.Date("2020-01-01"), ]
 prev_lo <- prev_lo[which.min(prev_lo$real_rate), ]
 now <- real[nrow(real), ]
 ff_recent <- ff[ff$date >= as.Date("2025-01-01"), ]
-ff_trough <- ff_recent[which.min(ff_recent$value), ]
+ff_trough <- ff_recent[which(round(ff_recent$value, 1) == round(min(ff_recent$value), 1))[1], ]
 ff_now <- ff[nrow(ff), ]
 ```
 
@@ -409,9 +412,9 @@ since the series starts in `r format(min(real$date), "%Y")` and below even the
 `r pct(prev_lo$real_rate)`% of `r month_year(prev_lo$date)`. By
 `r month_year(hi$date)` it was `r pct(hi$real_rate)`%, the tightest since
 `r format(hi_before, "%Y")`. It has since eased to `r pct(now$real_rate)`%
-(`r month_year(now$date)`): the Fed cut to `r pct(ff_trough$value, 2)`% by
-`r month_year(ff_trough$date)` while core inflation stayed near 3%, and the
-funds rate was back up to `r pct(ff_now$value, 2)`% in
+(`r month_year(now$date)`): the Fed cut to `r pct(ff_trough$value)`% by
+`r month_year(ff_trough$date)` while core inflation stayed close to 3%, and the
+funds rate was back up to `r pct(ff_now$value)`% in
 `r month_year(ff_now$date)`.
 
 ## 4. The mortgage squeeze
@@ -455,6 +458,8 @@ bubble <- h[h$year >= 2004 & h$year <= 2007, ]
 bubble <- bubble[which.max(bubble$share), ]
 q_lab <- function(d) paste0("Q", (as.integer(format(d, "%m")) + 2) %/% 3, " ", format(d, "%Y"))
 pay_ratio <- high$payment / low$payment
+fell <- round(100 * (1 - last_h$value_price / high$value_price))
+stopifnot(fell > 0, fell < 10)
 ```
 
 ```{r housing-chart, echo = FALSE, fig.alt = sprintf("Quarterly share of median household income needed for principal and interest on a mortgage for the median-priced new US house, %s to %s. It was highest at %s%% in %s, soon after the income data begin. It fell to %s%% in %s, then rose to %s%% in %s, the highest since %s, and was %s%% in %s.", format(min(h$date), "%Y"), format(last_h$date, "%Y"), pct(top$share, 0), q_lab(top$date), pct(low$share), q_lab(low$date), pct(high$share), q_lab(high$date), format(high_before, "%Y"), pct(last_h$share), q_lab(last_h$date))}
@@ -484,7 +489,7 @@ ggplot(h, aes(date, share)) +
          "Principal and interest on a 30-year fixed mortgage for the median-",
          "priced new US house with a 20% deposit, as a share of median household ",
          "income, quarterly. Record-low rates in 2020-21 bid prices up; when ",
-         "rates doubled, prices barely fell.")),
+         "rates doubled, prices fell only ", fell, "% by the end of ", format(last_h$date, "%Y"), ".")),
        caption = wrap(source_line("US Census Bureau, HUD and Freddie Mac, via fred::fred_series(). Income is annual, so the series ends with the latest income year"), 150)) +
   theme_showcase()
 ```

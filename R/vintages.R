@@ -1,11 +1,10 @@
 # Past versions of a series, from ALFRED, FRED's archive.
 #
-# FRED can send more than one version at a time in two forms, each with limits
-# that shape the code here:
-# - output_type 1 gives one row for each value and the days it stood for, but
-#   only for levels, and for at most 2,000 versions at a time;
-# - output_type 2 gives a column for each version, with any `units`.
-# Neither can change the frequency.
+# FRED can send every version of a series at once, with the days on which each
+# value stood, but only as levels, for at most 2,000 versions at a time, and at
+# the series' own frequency. It can send growth rates for many versions too
+# (output_type 2), but slowly: on 29 December 2026 it gave up after a minute on
+# 200 versions of GDPC1. So growth rates are worked out here, from the levels.
 
 #' List the dates on which a series changed
 #'
@@ -123,11 +122,11 @@ fred_as_of <- function(series_id, date, from = NULL, to = NULL,
 #'
 #' FRED's archive of a series often starts long after the series does. For
 #' observations published before that, the first figure is not known. They are
-#' returned as they stood on the archive's first day, with a warning that says
-#' how many there are. Set `from` to leave them out.
+#' returned as they first appear in the archive, with a warning that says how
+#' many there are. Set `from` to leave them out.
 #'
-#' With `units` such as `"pca"`, each value is the growth rate as it was
-#' reported on the day, from the figures of that day.
+#' With `units` such as `"pca"`, each value is the growth rate from the figures
+#' of that day. It is worked out here, with FRED's own formulas and rounding.
 #'
 #' Levels change when a series moves to a new base year: compare growth rates,
 #' not levels, over a long period.
@@ -170,19 +169,20 @@ fred_first_release <- function(series_id, from = NULL, to = NULL,
   long <- fred_each(series_id, function(sid) {
     h <- fred_history(sid, units = units, from = from, to = to, cache = cache)
     if (is.null(h)) return(NULL)
-    start <- attr(h, "archive_start")
+    archive_start <- attr(h, "archive_start")
+    known_from <- attr(h, "known_from")
     # The first number published. A date FRED first marked as missing and
     # filled in later was first released when it was filled in.
     h <- h[order(h$date, is.na(h$value), h$realtime_start), , drop = FALSE]
     h <- h[!duplicated(h$date), , drop = FALSE]
 
-    early <- !is.na(h$value) & h$realtime_start == start
+    early <- !is.na(h$value) & h$date < known_from
     if (any(early)) {
       n <- sum(early)
       last <- format(max(h$date[early]))
       cli::cli_warn(c(
         "The first figure is not known for {n} observation{?s} of {.val {sid}}, up to {last}.",
-        "i" = "FRED's archive of the series starts on {format(start)}, so {?it is/they are} given as {?it/they} stood that day."
+        "i" = "FRED's archive of the series starts on {format(archive_start)}, so {cli::qty(n)}{?it is/they are} given as {?it/they} first appeared there."
       ))
     }
     h
@@ -201,104 +201,151 @@ fred_first_release <- function(series_id, from = NULL, to = NULL,
 #' Every value one series has had, and when each stood
 #'
 #' @return A data frame with `date`, `series_id`, `value`, `realtime_start`
-#'   and `realtime_end`, and the first day of FRED's archive as attribute
-#'   `archive_start`. `NULL` if there are no observations.
+#'   and `realtime_end`, or `NULL` if there are no observations. Attributes:
+#'   `archive_start`, the first day of FRED's archive, and `known_from`, the
+#'   first observation date for which the archive has the first figure.
 #' @noRd
 fred_history <- function(sid, units, from, to, cache) {
-  key <- fred_cache_key(sid, units, "avg", NULL, from, to, "first", "last")
+  key <- fred_cache_key(sid, units, "avg", NULL, from, to, "first", "now")
   h <- fred_cached(key, cache, what = sprintf("the history of \"%s\"", sid), download = function() {
     vintages <- fred_vintages(sid)$vintage_date
-    levels <- identical(units, "lin")
-    size <- if (levels) fred_vintage_chunk$levels else fred_vintage_chunk$other
-    first <- seq(1L, length(vintages), by = size)
-    last <- c(first[-1L] - 1L, length(vintages))
+    first <- seq(1L, length(vintages), by = fred_vintage_chunk)
     start <- vintages[first]
     end <- c(start[-1L] - 1, as.Date("9999-12-31"))
+    # Growth on a year before needs the year before
+    lead <- if (units != "lin" && !is.null(from)) format(as.Date(from) - 400) else from
 
     parts <- lapply(seq_along(first), function(i) {
       obs <- fred_observations(
-        sid, units = units, observation_start = from, observation_end = to,
-        realtime_start = start[i], realtime_end = end[i],
-        output_type = if (levels) 1L else 2L
+        sid, units = "lin", observation_start = lead, observation_end = to,
+        realtime_start = start[i], realtime_end = end[i], output_type = 1L
       )
       if (length(obs) == 0L) return(NULL)
-      if (levels) {
-        data.frame(date = as.Date(fred_field(obs, "date")),
-                   value = fred_number(fred_field(obs, "value")),
-                   realtime_start = as.Date(fred_field(obs, "realtime_start")),
-                   realtime_end = as.Date(fred_field(obs, "realtime_end")))
-      } else {
-        .vintage_runs(.vintage_columns(obs), vintages[first[i]:last[i]], end[i])
-      }
+      data.frame(date = as.Date(fred_field(obs, "date")),
+                 value = fred_number(fred_field(obs, "value")),
+                 realtime_start = as.Date(fred_field(obs, "realtime_start")),
+                 realtime_end = as.Date(fred_field(obs, "realtime_end")))
     })
     h <- do.call(rbind, parts)
     if (is.null(h)) return(NULL)
     h <- .join_runs(h, start[-1L])
+    if (units != "lin") h <- .growth_runs(h, units, .per_year(sid, units))
+    if (!is.null(from)) h <- h[h$date >= as.Date(from), , drop = FALSE]
+    if (nrow(h) == 0L) return(NULL)
     h <- data.frame(date = h$date, series_id = sid, value = h$value,
                     realtime_start = h$realtime_start,
                     realtime_end = h$realtime_end, stringsAsFactors = FALSE)
     attr(h, "archive_start") <- vintages[1L]
+    attr(h, "known_from") <- .known_from(sid, vintages[1L])
     h
   })
   if (is.null(h)) warn_no_observations(sid)
   h
 }
 
-# How many versions to ask for at once. FRED allows 2,000 for levels. For
-# other units it answers slowly, and past about 1,500 not at all.
-fred_vintage_chunk <- list(levels = 2000L, other = 200L)
+# How many versions to ask for at once. FRED sends at most 2,000, and counts the
+# last day asked for as one more if the series did not change on it.
+fred_vintage_chunk <- 1999L
 
 
-#' Read observations that have a column for each vintage
+#' The first observation date whose first figure is in the archive
 #'
-#' Each record holds a date and then values named `GDPC1_20220428`, or
-#' `GDPC1_PCH_20220428` with `units = "pch"`. A vintage that did not have the
-#' observation is left out.
+#' What the archive held on its first day had been published by then. So had
+#' anything older that was put in later: FRED added real GDP for 1947 to 1958 in
+#' 1992, a year after its archive of `GDPC1` starts.
 #' @noRd
-.vintage_columns <- function(obs) {
-  dates <- as.Date(vapply(obs, `[[`, character(1L), "date"))
-  cells <- lapply(obs, function(o) unlist(o[names(o) != "date"]))
-  name <- as.character(unlist(lapply(cells, names)))
-  cols <- unique(name)
-  day <- as.Date(sub("^.*_", "", cols), format = "%Y%m%d")
-  if (anyNA(day)) {
-    cli::cli_abort("FRED sent vintages in a form this version of fred cannot read.",
-                   class = c("fred_error_upstream", "fred_error"), call = NULL)
-  }
-  data.frame(date = rep(dates, lengths(cells)),
-             vintage = day[match(name, cols)],
-             value = fred_number(as.character(unlist(cells, use.names = FALSE))))
+.known_from <- function(sid, archive_start) {
+  obs <- fred_observations(sid, sort_order = "desc", limit = 100L,
+                           realtime_start = archive_start, realtime_end = archive_start)
+  held <- which(!is.na(fred_number(fred_field(obs, "value"))))
+  if (length(held) == 0L) return(as.Date("0001-01-01"))
+  as.Date(fred_field(obs, "date"))[held[1L]] + 1
 }
 
 
-#' Turn a value for each vintage into the days between which it stood
+#' Observations in a year, for FRED's growth rates
 #'
-#' @param cells From `.vintage_columns()`.
-#' @param vintages Every vintage date the cells cover, in order.
-#' @param end The last day the final vintage stood.
+#' The numbers are FRED's: a daily series has 260 a year, or 365 if it has
+#' weekends too.
 #' @noRd
-.vintage_runs <- function(cells, vintages, end) {
-  # When the last day asked for is not a vintage, FRED adds a column for it that
-  # repeats the vintage before
-  cells <- cells[cells$vintage != end | cells$vintage %in% vintages, , drop = FALSE]
-  k <- match(cells$vintage, vintages)
-  if (anyNA(k)) {
-    cli::cli_abort(c("FRED's archive changed while it was being read.", "i" = "Try again."),
-                   class = c("fred_error_upstream", "fred_error"), call = NULL)
+.per_year <- function(sid, units) {
+  if (!units %in% c("ch1", "pc1", "pca", "cca")) return(1L)
+  info <- fred_info(sid)
+  n <- c(A = 1L, SA = 2L, Q = 4L, M = 12L, BW = 26L, W = 52L, D = 260L)[info$frequency_short]
+  if (grepl("7-Day", info$frequency, fixed = TRUE)) n <- 365L
+  if (is.na(n)) {
+    cli::cli_abort("{.arg units} cannot be {.val {units}} for {.val {sid}}, whose frequency is {.val {info$frequency}}.",
+                   call = NULL)
   }
-  o <- order(cells$date, k)
-  cells <- cells[o, , drop = FALSE]
-  k <- k[o]
-  n <- nrow(cells)
-  if (n == 0L) return(NULL)
-  prev <- seq_len(n - 1L)
-  same <- cells$date[-1L] == cells$date[prev] & k[-1L] == k[prev] + 1L &
-    .same_value(cells$value[-1L], cells$value[prev])
-  from <- which(c(TRUE, !same))
-  to <- c(from[-1L] - 1L, n)
-  until <- c(vintages[-1L] - 1, end)
-  data.frame(date = cells$date[from], value = cells$value[from],
-             realtime_start = cells$vintage[from], realtime_end = until[k[to]])
+  unname(n)
+}
+
+
+#' Turn the levels that stood on each day into the growth rates that stood
+#'
+#' A growth rate changes when either of its two levels is revised.
+#'
+#' @param h Levels: `date`, `value`, `realtime_start` and `realtime_end`, sorted
+#'   by date and then by day.
+#' @param units FRED's code.
+#' @param per_year Observations in a year.
+#' @noRd
+.growth_runs <- function(h, units, per_year) {
+  lag <- if (units %in% c("ch1", "pc1")) per_year else if (units == "log") 0L else 1L
+  value <- h$value
+  start <- as.numeric(h$realtime_start)
+  end <- as.numeric(h$realtime_end)
+  dates <- unique(h$date)
+  rows <- split(seq_along(value), match(h$date, dates))
+  # The row that stood on each day, or NA
+  standing <- function(k, day) {
+    j <- findInterval(day, start[k])
+    j[j == 0L] <- NA
+    j[which(day > end[k][j])] <- NA
+    k[j]
+  }
+
+  runs <- lapply(seq_along(rows), function(i) {
+    now <- rows[[i]]
+    before <- if (i > lag) rows[[i - lag]] else integer(0L)
+    day <- sort(unique(c(start[now], end[now] + 1, start[before], end[before] + 1)))
+    day <- day[day >= start[now[1L]] & day <= max(end[now])]
+    here <- standing(now, day)
+    g <- .growth(value[here], value[standing(before, day)], units, per_year)
+    n <- length(day)
+    same <- is.na(here[-1L]) == is.na(here[-n]) & .same_value(g[-1L], g[-n])
+    first <- which(c(TRUE, !same))
+    last <- c(day[first[-1L]] - 1, max(end[now]))
+    keep <- !is.na(here[first])
+    list(date = rep(dates[i], sum(keep)), value = g[first][keep],
+         from = day[first][keep], to = last[keep])
+  })
+  column <- function(name) unlist(lapply(runs, `[[`, name))
+  data.frame(date = as.Date(column("date")), value = column("value"),
+             realtime_start = as.Date(column("from")), realtime_end = as.Date(column("to")))
+}
+
+
+#' FRED's growth formulas, with its rounding
+#'
+#' From <https://fred.stlouisfed.org/docs/api/fred/series_observations.html>.
+#' @param x,p The level, and the level before it or a year before it.
+#' @noRd
+.growth <- function(x, p, units, per_year) {
+  if (units %in% c("pch", "pc1", "pca")) p[which(p == 0)] <- NA
+  if (units %in% c("log", "cch", "cca")) {
+    x[which(x <= 0)] <- NA
+    p[which(p <= 0)] <- NA
+  }
+  round(switch(
+    units,
+    chg = , ch1 = x - p,
+    pch = , pc1 = 100 * (x / p - 1),
+    pca = 100 * ((x / p)^per_year - 1),
+    log = log(x),
+    cch = 100 * (log(x) - log(p)),
+    cca = 100 * per_year * (log(x) - log(p))
+  ), 5L)
 }
 
 

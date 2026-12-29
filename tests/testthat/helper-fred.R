@@ -44,8 +44,9 @@ fred_page <- function(items, query, name) {
 
 # A small archive, with the rules FRED's own follows. `archive` has a row for
 # each value: `date`, `value`, and the days on which it was `published` and
-# `replaced` (`NA` if it still stands).
-archive_endpoints <- function(id, archive) {
+# `replaced` (`NA` if it still stands). `most` is how many versions it sends at
+# once: FRED counts the last day asked for as one, whether or not it is.
+archive_endpoints <- function(id, archive, most = 2000L) {
   forever <- as.Date("9999-12-31")
   start <- as.Date(archive$published)
   end <- as.Date(archive$replaced) - 1
@@ -55,7 +56,6 @@ archive_endpoints <- function(id, archive) {
 
   observations <- function(q) {
     if (!identical(q$series_id, id)) return("The series does not exist.")
-    type <- q$output_type %||% "1"
     in_range <- archive$date >= (q$observation_start %||% "0000-00-00") &
       archive$date <= (q$observation_end %||% "9999-99-99")
     dates <- sort(unique(archive$date[in_range]))
@@ -68,23 +68,13 @@ archive_endpoints <- function(id, archive) {
 
     from <- as.Date(q$realtime_start %||% "2026-12-01")
     to <- as.Date(q$realtime_end %||% "2026-12-01")
-    if (from != to && !identical(q$units, "lin") && type != "2") {
+    if (from != to && !identical(q$units, "lin")) {
       return("Units must be lin for more than one vintage.")
     }
     wanted <- days[days >= from & days <= to]
+    if (length(unique(c(wanted, if (to < forever) to))) > most) return("Too many vintage dates.")
 
-    if (type == "2") {
-      # As FRED does: a column for the last day asked for, vintage or not
-      if (to < as.Date("9999-12-31")) wanted <- unique(c(wanted, to))
-      obs <- lapply(dates, function(d) {
-        cells <- vapply(wanted, function(day) {
-          standing(day)[match(d, dates)]
-        }, character(1L))
-        names(cells) <- paste0(id, "_", format(as.Date(wanted), "%Y%m%d"))
-        c(list(date = d), as.list(cells[!is.na(cells)]))
-      })
-      obs <- obs[lengths(obs) > 1L]
-    } else if (from == to) {
+    if (from == to) {
       v <- standing(from)
       obs <- lapply(which(!is.na(v)), function(i) {
         list(realtime_start = format(from), realtime_end = format(to),
@@ -99,6 +89,7 @@ archive_endpoints <- function(id, archive) {
              date = archive$date[i], value = text(archive$value[i]))
       })
     }
+    if (identical(q$sort_order, "desc")) obs <- rev(obs)
     fred_page(obs, q, "observations")
   }
   list(
@@ -106,7 +97,8 @@ archive_endpoints <- function(id, archive) {
     "series/vintagedates" = function(q) {
       if (!identical(q$series_id, id)) return("The series does not exist.")
       fred_page(as.list(format(days)), q, "vintage_dates")
-    }
+    },
+    series = list(seriess = list(series_record(id)))
   )
 }
 
@@ -128,8 +120,8 @@ series_record <- function(id, ...) {
   ), list(...))
 }
 
-local_archive <- function(id, archive, env = parent.frame()) {
-  do.call(local_fred, c(archive_endpoints(id, archive), list(env = env)))
+local_archive <- function(id, archive, ..., env = parent.frame()) {
+  do.call(local_fred, c(archive_endpoints(id, archive, ...), list(env = env)))
 }
 
 # Two quarters of real GDP as the Bureau of Economic Analysis published them in

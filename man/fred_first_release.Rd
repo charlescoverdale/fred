@@ -46,11 +46,11 @@ figures, to see how much a series is revised.
 \details{
 FRED's archive of a series often starts long after the series does. For
 observations published before that, the first figure is not known. They are
-returned as they stood on the archive's first day, with a warning that says
-how many there are. Set \code{from} to leave them out.
+returned as they first appear in the archive, with a warning that says how
+many there are. Set \code{from} to leave them out.
 
-With \code{units} such as \code{"pca"}, each value is the growth rate as it was
-reported on the day, from the figures of that day.
+With \code{units} such as \code{"pca"}, each value is the growth rate from the figures
+of that day. It is worked out here, with FRED's own formulas and rounding.
 
 Levels change when a series moves to a new base year: compare growth rates,
 not levels, over a long period.

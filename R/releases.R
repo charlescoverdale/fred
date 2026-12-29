@@ -1,8 +1,9 @@
 #' List the dates on which a release came out
 #'
 #' FRED groups series into releases: Gross Domestic Product is number 53, and
-#' the Consumer Price Index number 10. This gives the days on which each was
-#' published. Dates still to come are not included.
+#' the Consumer Price Index number 10. This gives the days on which each came
+#' out, as FRED lists them. Dates still to come are not included. A few are not
+#' days of publication: for GDP, FRED lists 13 December 2003, a Saturday.
 #'
 #' To find the number of a release, start from one of its series:
 #'

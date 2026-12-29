@@ -18,7 +18,7 @@ This article tells five stories about the US economy since the 1960s, with
 the data running to late 2026. Each starts from the fred calls that fetch
 it. The chart styling is left out to keep the page readable; the
 [full source](https://github.com/charlescoverdale/fred/blob/main/vignettes/articles/economy.Rmd.orig)
-has every line. The data were downloaded from FRED on 28 December 2026. FRED
+has every line. The data were downloaded from FRED on 29 December 2026. FRED
 series are revised with each release, so later downloads may differ
 slightly.
 
@@ -60,7 +60,8 @@ head(inversions[order(-inversions$days), ], 3)
 
 The curve inverted ahead of each of the six recessions
 since 1976, between 6 and 24 months
-before it began (the 1980 and 1981 recessions shared one long inversion).
+before it began (the 1980 and 1981 recessions count as one: the curve was
+inverted for most of the time from August 1978 to October 1981).
 The 2020 entry is generous: the curve was inverted for only
 three trading days in August 2019, six months
 before a recession caused by a pandemic rather than by the business cycle. Then in
@@ -105,10 +106,11 @@ until March 2023 to peak, at 8.2%,
 and is still 3.7%. Overall inflation, 9.0%
 at its peak in June 2022 (the highest since
 1981), fell to 2.4% in January
-2026 but has since climbed back to 3.7%. The gaps in the lines
-are October 2025 and October 2026: the BLS collected no prices in October 2025
-during the federal government shutdown, so neither month has a year-on-year
-change.
+2026 but has since climbed back to 3.7%. These series are adjusted
+for the seasons. The figure in the headlines is not, and it peaked at
+9.1%. The gaps in the lines are October 2025 and October 2026:
+the BLS did not run its price survey in October 2025, during the federal
+government shutdown, so neither month has a year-on-year change.
 
 ## 3. From the lowest real rate on record to a 17-year high
 
@@ -140,9 +142,9 @@ since the series starts in 1960 and below even the
 −4.4% of March 1975. By
 June 2024 it was 2.6%, the tightest since
 2007. It has since eased to 0.5%
-(November 2026): the Fed cut to 3.63% by
-May 2026 while core inflation stayed near 3%, and the
-funds rate was back up to 3.88% in
+(November 2026): the Fed cut to 3.6% by
+January 2026 while core inflation stayed close to 3%, and the
+funds rate was back up to 3.9% in
 November 2026.
 
 ## 4. The mortgage squeeze

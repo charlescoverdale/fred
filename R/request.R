@@ -8,10 +8,11 @@ fred_transient <- c(429L, 500L, 502L, 503L, 504L)
 
 #' Ask FRED for anything else
 #'
-#' FRED's service has about 30 endpoints: addresses that each answer one kind of
-#' question. The other functions in this package cover the ones most people
-#' need. `fred_request()` reaches all of them, among them FRED's tags,
-#' categories, releases and sources. It returns FRED's reply as a list.
+#' FRED's main service has about 30 endpoints: addresses that each answer one
+#' kind of question. The other functions in this package cover the ones most
+#' people need. `fred_request()` reaches all of them, among them FRED's tags,
+#' categories, releases and sources. It returns FRED's reply as a list. FRED's
+#' maps and version 2 of its service have other addresses, and are not covered.
 #'
 #' @section Which endpoint:
 #' These are the common ones. The [full
