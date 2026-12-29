@@ -57,25 +57,13 @@
 </h1></div>
 <!-- badges: start -->
 
-<p>Download US economic data into R from FRED, the database of the Federal Reserve Bank of St. Louis, as it is today or as it stood on a past date.</p>
+<p>Download US economic data into R from FRED, the database of the Federal Reserve Bank of St. Louis. You can get a series as it is today, or as it stood on a past date.</p>
 <div class="section level2">
-<h2 id="the-past-keeps-changing">The past keeps changing<a class="anchor" aria-label="anchor" href="#the-past-keeps-changing"></a>
+<h2 id="about-the-data">About the data<a class="anchor" aria-label="anchor" href="#about-the-data"></a>
 </h2>
-<p>On 30 January 2009 the US government said how the economy had done in the worst months of the financial crisis: it had shrunk at an annual rate of 3.8%. Less than three weeks later a stimulus plan that was expected to add <a href="https://www.everycrsreport.com/reports/R40537.html" class="external-link">USD 787 billion</a> to the deficit became law. Today the figure for the same three months is 8.5%.</p>
-<p>Nobody made a mistake. The first figure for a quarter is an estimate, and it is revised for years as tax records, surveys and new methods come in. But it means that a chart drawn from today’s data shows something that nobody could see at the time. Test a forecast on it, or judge a decision by it, and you are cheating a little.</p>
-<p><a href="https://fred.stlouisfed.org/" class="external-link">FRED</a> solves this. It holds hundreds of thousands of series, and an archive called <a href="https://alfred.stlouisfed.org/" class="external-link">ALFRED</a> keeps the old versions of many of them. The data are free for personal and non-commercial use. Getting at them takes some care:</p>
-<ul>
-<li>
-<strong>Every series has a code.</strong> Unemployment is <code>UNRATE</code>. The price index that the Fed’s inflation target is set in is <code>PCEPI</code>
-</li>
-<li>
-<strong>Numbers arrive as text,</strong> with a full stop where a value is missing</li>
-<li>
-<strong>The archive has its own rules,</strong> such as how many versions a request may cover</li>
-<li>
-<strong>Two well-known research databases, FRED-MD and FRED-QD,</strong> are not in the service at all. They are files on another website, with past years in large zip archives</li>
-</ul>
-<p><code>fred</code> handles this and gives you a data frame.</p>
+<p><a href="https://fred.stlouisfed.org/" class="external-link">FRED</a> holds hundreds of thousands of economic series, most of them for the United States. An archive called <a href="https://alfred.stlouisfed.org/" class="external-link">ALFRED</a> keeps earlier versions of many of them. This is useful because figures are revised. In January 2009 the US economy was reported to have shrunk at an annual rate of 3.8% in the previous quarter. Today’s figure for that quarter is 8.5%. To test a forecast or study a past decision, you need the numbers that were available at the time.</p>
+<p><code>fred</code> downloads both kinds of data and returns data frames. It also reads FRED-MD and FRED-QD, two databases for research that are published as separate files.</p>
+<p>You need a free API key from FRED. The data are free for personal and non-commercial use.</p>
 </div>
 <div class="section level2">
 <h2 id="how-is-this-different-from-what-already-exists">How is this different from what already exists?<a class="anchor" aria-label="anchor" href="#how-is-this-different-from-what-already-exists"></a>
@@ -140,10 +128,9 @@
 <span><span class="co">#&gt; 322 2026-10-01    UNRATE   4.1</span></span>
 <span><span class="co">#&gt; 323 2026-11-01    UNRATE   4.0</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.5</span>, <span class="fl">4</span>, <span class="fl">2.5</span>, <span class="fl">1</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span>, bty <span class="op">=</span> <span class="st">"l"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">jobs</span>, main <span class="op">=</span> <span class="st">"US unemployment rate, with recessions shaded"</span>,</span>
-<span>     ylab <span class="op">=</span> <span class="st">"% of the labour force"</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">16</span><span class="op">)</span>, yaxs <span class="op">=</span> <span class="st">"i"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-jobs-1.png" alt="Line chart of the US unemployment rate since 2000, with recessions shaded"></p>
+<span><span class="co"># plot(jobs) draws a quick version of this chart</span></span></code></pre></div>
+<p><img src="reference/figures/README-jobs-1.png" alt="Line chart of the US unemployment rate since 2000, with recessions shaded. It peaks at 14.8 per cent in April 2020."></p>
+<p><sub>The code for the charts on this page is in <a href="https://github.com/charlescoverdale/fred/blob/main/README.Rmd" class="external-link">README.Rmd</a>.</sub></p>
 <p>Unemployment doubled, from 5.0% in December 2007 to 10.0% in October 2009. The recession, shaded, was over by then.</p>
 <p>For several series at once, use <code>fred_series(c("UNRATE", "CPIAUCSL"), format = "wide")</code>, which gives a column for each.</p>
 </div>
@@ -180,12 +167,7 @@
 <span></span>
 <span><span class="va">q4</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">days</span>, <span class="kw">function</span><span class="op">(</span><span class="va">day</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="reference/fred_as_of.html">fred_as_of</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, <span class="va">day</span>, from <span class="op">=</span> <span class="st">"2008-10-01"</span>, to <span class="op">=</span> <span class="st">"2008-12-31"</span>, units <span class="op">=</span> <span class="st">"pca"</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.5</span>, <span class="fl">4</span>, <span class="fl">2.5</span>, <span class="fl">1</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span>, bty <span class="op">=</span> <span class="st">"l"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">q4</span><span class="op">$</span><span class="va">realtime_start</span>, <span class="va">q4</span><span class="op">$</span><span class="va">value</span>, type <span class="op">=</span> <span class="st">"s"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"#1f4e79"</span>,</span>
-<span>     main <span class="op">=</span> <span class="st">"Growth in the last quarter of 2008, by the date you looked"</span>,</span>
-<span>     xlab <span class="op">=</span> <span class="st">""</span>, ylab <span class="op">=</span> <span class="st">"% at an annual rate"</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">10</span>, <span class="fl">0</span><span class="op">)</span>, yaxs <span class="op">=</span> <span class="st">"i"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-revisions-1.png" alt="Step chart of the growth rate for the last quarter of 2008 as published on each date since January 2009"></p>
 <p>A month after the first estimate the figure was −6.2%. It took until July 2011 for it to reach −8.9%.</p>
 </div>
@@ -496,6 +478,7 @@
 <li><a href="https://CRAN.R-project.org/package=fred" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/fred" alt="CRAN downloads"></a></li>
 <li><a href="https://CRAN.R-project.org/package=fred" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/fred" alt="Total Downloads"></a></li>
 <li><a href="https://github.com/charlescoverdale/fred/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/charlescoverdale/fred/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
+<li><a href="https://lifecycle.r-lib.org/articles/stages.html#stable" class="external-link"><img src="https://img.shields.io/badge/lifecycle-stable-brightgreen.svg" alt="Lifecycle: stable"></a></li>
 <li><a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a></li>
 </ul>
 </div>
