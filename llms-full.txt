@@ -237,7 +237,7 @@ fred_qd(
 
 **Returns**
 
-As for `fred_md()`. `attr(x, "fred_query")$factors` is 1 for the series that McCracken and Ng use to estimate factors, and 0 for the rest.
+As for `fred_md()`. `attr(x, "fred_query")$factors` is 1 for the series that Stock and Watson (2012) used to estimate factors, and 0 for the rest.
 
 **Example**
 

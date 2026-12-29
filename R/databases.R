@@ -95,13 +95,17 @@ fred_md <- function(vintage = NULL, transform = FALSE,
 #' @inheritParams fred_md
 #'
 #' @return As for [fred_md()]. `attr(x, "fred_query")$factors` is 1 for the
-#'   series that McCracken and Ng use to estimate factors, and 0 for the rest.
+#'   series that Stock and Watson (2012) used to estimate factors, and 0 for the
+#'   rest.
 #'
 #' @inherit fred_md source
 #'
 #' @references
 #' McCracken, M. W. and Ng, S. (2020). FRED-QD: A Quarterly Database for
 #' Macroeconomic Research. NBER Working Paper 26872. \doi{10.3386/w26872}
+#'
+#' Stock, J. H. and Watson, M. W. (2012). Disentangling the Channels of the
+#' 2007-2009 Recession. NBER Working Paper 18094. \doi{10.3386/w18094}
 #'
 #' @family series
 #' @export
