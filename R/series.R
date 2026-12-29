@@ -31,13 +31,17 @@
 #'   `c("GDP", "UNRATE", "CPIAUCSL")`. Case does not matter; results use
 #'   capitals, as FRED does.
 #' @param from,to Optional first and last date: a `Date` or a `"YYYY-MM-DD"`
-#'   string.
+#'   string. FRED includes the period that `from` falls in, so the first row can
+#'   have an earlier date: a quarterly series from `2026-06-15` starts on
+#'   `2026-04-01`.
 #' @param units FRED's code for a transformation. Default `"lin"`, for none.
 #' @param transform A readable name for a transformation: see Details.
 #' @param frequency A lower frequency to turn the series into: `"d"` (daily),
 #'   `"w"` (weekly), `"bw"` (every two weeks), `"m"` (monthly), `"q"`
 #'   (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the default,
-#'   keeps the series' own. A higher frequency is an error.
+#'   keeps the series' own. A higher frequency is an error. FRED works out the
+#'   newest period from the data so far, and a message says so if it is not over.
+#'   Missing values within a period are skipped.
 #' @param aggregation How to combine the values when `frequency` is given:
 #'   `"avg"` (average, the default), `"sum"` or `"eop"` (the last value of the
 #'   period).
@@ -97,6 +101,8 @@ fred_series <- function(series_id, from = NULL, to = NULL,
                  frequency = frequency, from = from, to = to, cache = cache)
   })
 
+  if (!is.null(frequency)) say_unfinished(long, frequency, aggregation)
+
   out <- if (format == "wide") pivot_to_wide(long, series_id) else long
   new_fred_tbl(out, query = list(
     series_id = series_id,
@@ -108,6 +114,32 @@ fred_series <- function(series_id, from = NULL, to = NULL,
     to = to,
     format = format
   ))
+}
+
+
+#' Say if the newest period of a series at a lower frequency is not over
+#'
+#' FRED sends the average, sum or last value of the days so far, and nothing in
+#' its reply marks it. Weeks are dated by their last day, other periods by their
+#' first.
+#' @noRd
+say_unfinished <- function(df, frequency, aggregation, today = Sys.Date()) {
+  df <- df[!is.na(df$value), , drop = FALSE]
+  months <- c(m = 1L, q = 3L, sa = 6L, a = 12L)[frequency]
+  first_after <- if (frequency %in% c("w", "bw")) {
+    df$date + 1
+  } else if (is.na(months)) {
+    df$date
+  } else {
+    at <- as.POSIXlt(df$date)
+    n <- at$year * 12L + at$mon + months
+    as.Date(sprintf("%04d-%02d-01", as.integer(1900L + n %/% 12L), as.integer(n %% 12L + 1L)))
+  }
+  open <- unique(df$series_id[first_after > today])
+  if (length(open)) {
+    how <- c(avg = "average", sum = "sum", eop = "last value")[[aggregation]]
+    cli::cli_inform(c("i" = "The newest period of {.val {open}} was not over{if (today < Sys.Date()) ' on that day'}: it is the {how} of the data so far."))
+  }
 }
 
 

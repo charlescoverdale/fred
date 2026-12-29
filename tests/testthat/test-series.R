@@ -26,6 +26,36 @@ test_that("readable names ask FRED for the right transformation", {
                     observation_start = "2020-01-05", observation_end = "2021-01-01"))
 })
 
+test_that("a message says when the newest period is not over", {
+  one <- function(date, value = 1) data.frame(date = as.Date(date), series_id = "X", value = value)
+  day <- as.Date("2026-12-29")
+  open <- function(date, frequency) {
+    said <- FALSE
+    withCallingHandlers(say_unfinished(one(date), frequency, "sum", day),
+                        message = function(m) { said <<- TRUE; invokeRestart("muffleMessage") })
+    said
+  }
+  expect_true(open("2026-12-01", "m"))
+  expect_false(open("2026-11-01", "m"))
+  expect_true(open("2026-10-01", "q"))
+  expect_false(open("2026-07-01", "q"))
+  expect_true(open("2026-07-01", "sa"))
+  expect_true(open("2026-01-01", "a"))
+  expect_false(open("2025-01-01", "a"))
+  # Weeks carry the date of their last day
+  expect_true(open("2027-01-01", "w"))
+  expect_false(open("2026-12-25", "w"))
+  expect_false(open("2026-12-28", "d"))
+  expect_message(say_unfinished(one("2026-12-01"), "m", "sum", day), "\"X\".*it is the sum of the data so far")
+  # FRED marks an unfinished year of a monthly series as missing
+  expect_no_message(say_unfinished(one("2026-01-01", NA_real_), "a", "avg", day))
+
+  this_month <- format(Sys.Date(), "%Y-%m-01")
+  local_fred("series/observations" = obs_reply(c("2024-01-01", this_month), c("1", "2")))
+  expect_message(fred_series("DGS10", frequency = "m"), "not over: it is the average")
+  expect_no_message(fred_series("DGS10"))
+})
+
 test_that("a wide table has a column for each series, in the order asked for", {
   local_fred("series/observations" = function(q) {
     switch(q$series_id,

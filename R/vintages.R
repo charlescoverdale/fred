@@ -101,6 +101,7 @@ fred_as_of <- function(series_id, date, from = NULL, to = NULL,
                  frequency = frequency, from = from, to = to,
                  vintage = date, cache = cache)
   }, extra = c("realtime_start", "realtime_end"))
+  if (!is.null(frequency)) say_unfinished(long, frequency, aggregation, today = as.Date(date))
 
   new_fred_tbl(long, query = list(
     series_id = series_id,

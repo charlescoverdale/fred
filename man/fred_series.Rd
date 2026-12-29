@@ -22,7 +22,9 @@ fred_series(
 capitals, as FRED does.}
 
 \item{from, to}{Optional first and last date: a \code{Date} or a \code{"YYYY-MM-DD"}
-string.}
+string. FRED includes the period that \code{from} falls in, so the first row can
+have an earlier date: a quarterly series from \code{2026-06-15} starts on
+\code{2026-04-01}.}
 
 \item{units}{FRED's code for a transformation. Default \code{"lin"}, for none.}
 
@@ -31,7 +33,9 @@ string.}
 \item{frequency}{A lower frequency to turn the series into: \code{"d"} (daily),
 \code{"w"} (weekly), \code{"bw"} (every two weeks), \code{"m"} (monthly), \code{"q"}
 (quarterly), \code{"sa"} (twice a year) or \code{"a"} (annual). \code{NULL}, the default,
-keeps the series' own. A higher frequency is an error.}
+keeps the series' own. A higher frequency is an error. FRED works out the
+newest period from the data so far, and a message says so if it is not over.
+Missing values within a period are skipped.}
 
 \item{aggregation}{How to combine the values when \code{frequency} is given:
 \code{"avg"} (average, the default), \code{"sum"} or \code{"eop"} (the last value of the

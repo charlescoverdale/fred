@@ -1,5 +1,16 @@
 # fred (development version)
 
+## Unfinished periods, and the Sahm rule in the guide
+
+* `fred_series()` and `fred_as_of()` say so when you ask for a lower frequency and the
+  newest period is not over. FRED works it out from the days so far and does not mark it:
+  monthly jobless claims seem to collapse each month until the month is over.
+* The guide to the US economy said that the Sahm rule fired six months before the 1981
+  recession. It was still on from the 1980 one. It switched off, and fired again four
+  months after the start.
+* The README says that FRED's terms limit commercial use and forbid training AI on its
+  content.
+
 ## Cut to thirteen functions
 
 The package had 36 functions. It now does the everyday jobs: find a series, get

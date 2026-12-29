@@ -37,7 +37,7 @@ On 30 January 2009 the US government said how the economy had done in the worst 
 
 Nobody made a mistake. The first figure for a quarter is an estimate, and it is revised for years as tax records, surveys and new methods come in. But it means that a chart drawn from today's data shows something that nobody could see at the time. Test a forecast on it, or judge a decision by it, and you are cheating a little.
 
-[FRED](https://fred.stlouisfed.org/) solves this. It holds hundreds of thousands of series, and an archive called [ALFRED](https://alfred.stlouisfed.org/) keeps the old versions of many of them. The data are free. Getting at them takes some care:
+[FRED](https://fred.stlouisfed.org/) solves this. It holds hundreds of thousands of series, and an archive called [ALFRED](https://alfred.stlouisfed.org/) keeps the old versions of many of them. The data are free for personal and non-commercial use. Getting at them takes some care:
 
 - **Every series has a code.** Unemployment is `UNRATE`. The price index that the Fed's inflation target is set in is `PCEPI`
 - **Numbers arrive as text,** with a full stop where a value is missing
@@ -70,7 +70,8 @@ There are other packages, and one may suit you better:
 - [fredr](https://CRAN.R-project.org/package=fredr) has a function for each kind of question that FRED's main service answers, so it is the better choice for browsing categories, tags and sources. It takes one series at a time and does not save downloads. Its last release was in January 2021
 - [eFRED](https://CRAN.R-project.org/package=eFRED) covers most of the service too, takes several series at once, and builds tables of one measure for every US state. It was updated in October 2026
 - [alfred](https://CRAN.R-project.org/package=alfred) gives every version of a series between two dates
-- [fbi](https://github.com/cykbennie/fbi) reads a FRED-MD or FRED-QD file that you have downloaded, and can remove its outliers and fill its gaps
+- [BVAR](https://CRAN.R-project.org/package=BVAR) comes with one edition of FRED-MD and FRED-QD, less some series it had no permission for, and can apply the databases' own transformations
+- [fbi](https://github.com/cykbennie/fbi) reads a FRED-MD or FRED-QD file, applies those codes, and can remove outliers and fill gaps
 
 `fred` is for the everyday job. It takes several series at once, works out growth rates, saves what it downloads, gives the first figure published for each date, and finds any past edition of FRED-MD and FRED-QD.
 
@@ -268,7 +269,7 @@ There are two guides: [The US economy in five charts](https://charlescoverdale.g
 
 ## Licence
 
-The package is under the MIT licence. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. FRED's [terms of use](https://fred.stlouisfed.org/docs/api/terms_of_use.html) apply to the data. Some series belong to others, such as share price indexes, and need the owner's permission for anything but personal use. Their notes, in `fred_info()`, contain the word "Copyright".
+The package is under the MIT licence. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. FRED's [terms for its API](https://fred.stlouisfed.org/docs/api/terms_of_use.html) and its [legal terms](https://fred.stlouisfed.org/legal/terms/) apply to the data. They allow personal, non-commercial and educational use, limit commercial use, and don't allow FRED's content to be used to train machine learning or AI systems. Some series belong to others, such as share price indexes, and need the owner's permission for anything but personal use. Their notes, in `fred_info()`, contain the word "Copyright".
 
 Please report problems at [GitHub Issues](https://github.com/charlescoverdale/fred/issues).
 

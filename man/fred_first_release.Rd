@@ -20,7 +20,9 @@ fred_first_release(
 capitals, as FRED does.}
 
 \item{from, to}{Optional first and last date: a \code{Date} or a \code{"YYYY-MM-DD"}
-string.}
+string. FRED includes the period that \code{from} falls in, so the first row can
+have an earlier date: a quarterly series from \code{2026-06-15} starts on
+\code{2026-04-01}.}
 
 \item{units}{FRED's code for a transformation, as in \code{\link[=fred_series]{fred_series()}}. Default
 \code{"lin"}, for none. Growth rates use only the figures of that day.}

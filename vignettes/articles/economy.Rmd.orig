@@ -130,6 +130,9 @@ head(inversions[order(-inversions$days), ], 3)
 longest <- inversions[which.max(inversions$days), ]
 in_longest <- curve$date >= longest$start & curve$date <= longest$end
 longest_low <- min(curve$value[in_longest])
+after <- curve[curve$date > longest$end & !is.na(curve$value), ]
+stopifnot(format(longest$end, "%Y-%m") == "2024-08",
+          max(after$date[after$value <= 0]) < as.Date("2024-09-10"))
 # The last time the curve was more inverted than its 2022-24 low
 deeper_before <- max(curve$date[curve$date < longest$start &
                                 curve$value <= longest_low])
@@ -238,8 +241,8 @@ before a recession caused by a pandemic rather than by the business cycle. Then 
 `r month_year(longest$start)` it inverted for `r longest$days` trading days in
 a row, the longest run since the series began in 1976, and at
 `r pct(longest_low, 2)` points the deepest since `r format(deeper_before, "%Y")`.
-It turned positive in `r month_year(longest$end)` and no NBER recession has
-followed. Only one earlier inversion, a few weeks in
+It ended in `r month_year(longest$end)`, the curve has been positive since early
+September of that year, and no NBER recession has followed. Only one earlier inversion, a few weeks in
 `r format(false_alarms[1], "%Y")`, came to nothing.
 
 ## 2. Goods lit the fire, shelter kept it burning
@@ -516,11 +519,13 @@ sahm <- fred_series("SAHMREALTIME")
 sahm <- sahm[!is.na(sahm$value), ]
 recessions_60 <- fred_recession_dates(from = "1959-01-01")
 
-triggered <- sahm$date[sahm$value >= 0.5]
-# For each recession, the first trigger from six months before its start
+# The rule fires in a month when the indicator reaches 0.5 from below
+fired <- sahm$date[sahm$value >= 0.5 & c(NA, head(sahm$value, -1)) < 0.5]
+fired <- fired[!is.na(fired)]
+# For each recession, the first time from six months before its start
 lag <- sapply(seq_len(nrow(recessions_60)), function(k) {
-  hit <- triggered[triggered >= recessions_60$peak[k] - 183 &
-                   triggered <= recessions_60$trough[k]]
+  hit <- fired[fired >= recessions_60$peak[k] - 183 &
+               fired <= recessions_60$trough[k]]
   if (!length(hit)) return(NA)
   round(as.numeric(min(hit) - recessions_60$peak[k]) / 30.44)
 })
@@ -529,6 +534,12 @@ data.frame(recession = format(recessions_60$peak, "%Y"), months_after = lag)
 
 ```{r sahm-calc, include = FALSE}
 stopifnot(!anyNA(lag))
+early <- fired[which.max(fired >= recessions_60$peak[2] - 183)]
+# In 1969 it fired two months early, for one month, and again after the start
+stopifnot(which(lag < 0) == 2, format(early, "%Y-%m") == "1969-10",
+          sahm$value[sahm$date == as.Date("1969-11-01")] < 0.5,
+          as.Date("1970-02-01") %in% fired)
+triggered <- sahm$date[sahm$value >= 0.5]
 # Episodes of consecutive months at or above the trigger; a false alarm is
 # one that starts outside every recession window.
 episodes <- split(triggered, cumsum(c(TRUE, diff(triggered) > 40)))
@@ -547,7 +558,9 @@ sahm_now <- sahm[nrow(sahm), ]
 u <- fred_series("UNRATE", from = "2022-01-01", to = w24$start)
 u_low <- u[which.min(u$value), ]
 u_low <- u_low[1, ]
-u_at <- u[nrow(u), ]
+# The rate that set it off, as first published. The one before is as it is now
+u_at <- fred_first_release("UNRATE", from = w24$start, to = w24$start)
+stopifnot(nrow(u_at) == 1)
 max2020 <- max(sahm$value[format(sahm$date, "%Y") == "2020"])
 ```
 
@@ -593,11 +606,12 @@ ggplot(sahm, aes(date, value)) +
 
 The rule had fired by `r words(max(lag))` months into each of the
 `r words(nrow(recessions_60))` recessions since 1960, often before the NBER had
-dated them. It has fired without a recession twice. The first was a single
+dated them. In October 1969 it fired two months early, but only for a month, and
+then again in February 1970. It has fired without a recession twice. The first was a single
 month, `r month_year(w76$start)`, with no downturn to follow. Then in `r month_year(w24$start)` it fired for
 `r words(w24$months)` months, peaking at
 `r pct(peak24, 2)`, after unemployment drifted up from `r pct(u_low$value)`%
-in `r month_year(u_low$date)` to `r pct(u_at$value)`%. No recession followed,
+in `r month_year(u_low$date)` to `r pct(u_at$value)`%, as first published. No recession followed,
 and the indicator fell back below the trigger within months. A slow, steady
 rise in unemployment can trip the rule without the sudden job losses of a
 downturn: it is a rule of thumb, not a law. The indicator stood at `r pct(sahm_now$value, 2)` in
