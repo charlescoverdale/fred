@@ -52,7 +52,8 @@ fred_as_of(
   (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the
   default, keeps the series' own. A higher frequency is an error. FRED
   works out the newest period from the data so far, and a message says
-  so if it is not over. Missing values within a period are skipped.
+  so if it is not over. Projections, which run past today, get no
+  message. Missing values within a period are skipped.
 
 - aggregation:
 
