@@ -60,7 +60,7 @@ gdp$value <- as.numeric(gdp$value)
 gdp <- fred_as_of("GDPC1", "2009-01-30", units = "pca")
 ```
 
-There are other packages, and one may suit you better:
+There are several other good packages:
 
 - [fredr](https://CRAN.R-project.org/package=fredr) has a function for
   each kind of question that FRED’s main service answers, so it is the
@@ -78,7 +78,7 @@ There are other packages, and one may suit you better:
 - [fbi](https://github.com/cykbennie/fbi) reads a FRED-MD or FRED-QD
   file, applies those codes, and can remove outliers and fill gaps
 
-`fred` is for the everyday job. It takes several series at once, works
+We built `fred` for everyday work. It takes several series at once, works
 out growth rates, saves what it downloads, gives the first figure
 published for each date, and finds any past edition of FRED-MD and
 FRED-QD.

@@ -60,7 +60,7 @@ gdp$value <- as.numeric(gdp$value)
 gdp <- fred_as_of("GDPC1", "2009-01-30", units = "pca")
 ```
 
-There are other packages, and one may suit you better:
+There are several other good packages:
 
 - [fredr](https://CRAN.R-project.org/package=fredr) has a function for each kind of question that FRED's main service answers, so it is the better choice for browsing categories, tags and sources. It takes one series at a time and does not save downloads. Its last release was in January 2021
 - [eFRED](https://CRAN.R-project.org/package=eFRED) covers most of the service too, takes several series at once, and builds tables of one measure for every US state. It was updated in October 2026
@@ -68,7 +68,7 @@ There are other packages, and one may suit you better:
 - [BVAR](https://CRAN.R-project.org/package=BVAR) comes with one edition of FRED-MD and FRED-QD, less some series it had no permission for, and can apply the databases' own transformations
 - [fbi](https://github.com/cykbennie/fbi) reads a FRED-MD or FRED-QD file, applies those codes, and can remove outliers and fill gaps
 
-`fred` is for the everyday job. It takes several series at once, works out growth rates, saves what it downloads, gives the first figure published for each date, and finds any past edition of FRED-MD and FRED-QD.
+We built `fred` for everyday work. It takes several series at once, works out growth rates, saves what it downloads, gives the first figure published for each date, and finds any past edition of FRED-MD and FRED-QD.
 
 ## Installation
 
