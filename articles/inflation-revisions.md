@@ -8,7 +8,7 @@ leave out food and energy.
 One difference between them matters to anyone who tests a forecast or
 judges a past decision: how much the figures change after they are
 published. This guide measures it with FRED’s archive of past data. The
-results below were downloaded on 26 December 2026.
+results below were downloaded on 29 December 2026.
 
 ## First published, and now
 
@@ -45,7 +45,7 @@ months), by 0.10 points on average.
 
 ``` r
 
-op <- par(mfrow = c(2, 1), mar = c(2.5, 4, 2, 1), las = 1)
+op <- par(mfrow = c(2, 1), mar = c(2.5, 4, 2, 1), las = 1, bty = "l")
 for (id in core) {
   one_series <- both[both$series_id == id, ]
   plot(one_series$date, one_series$revision, type = "l", ylim = range(both$revision),
@@ -76,15 +76,20 @@ year as fuller data on spending come in.
 ## What the Fed could see
 
 Four times a year Fed officials publish projections for core PCE
-inflation.
-[`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md)
-gives the data as they stood on each of those days in 2024:
+inflation. In 2024 they did so on 20 March, 12 June, 18 September and 18
+December, according to the [Fed’s
+calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm).
+[`fred_as_of()`](https://charlescoverdale.github.io/fred/reference/fred_as_of.md)
+gives a series as it stood on one day, so four calls, stacked, give what
+officials could see at each meeting:
 
 ``` r
 
-meetings <- fred_fomc_dates(year = 2024, sep_only = TRUE)
-panel <- fred_real_time_panel("PCEPILFE", vintages = meetings$date,
-                              from = "2023-01-01", units = "pc1")
+meetings <- c("2024-03-20", "2024-06-12", "2024-09-18", "2024-12-18")
+panel <- do.call(rbind, lapply(meetings, function(day) {
+  fred_as_of("PCEPILFE", day, from = "2023-01-01", units = "pc1")
+}))
+par(las = 1, bty = "l")
 plot(panel, main = "Core PCE inflation as seen at four Fed meetings in 2024",
      ylab = "% on a year earlier")
 ```
@@ -93,68 +98,40 @@ plot(panel, main = "Core PCE inflation as seen at four Fed meetings in 2024",
 of the four Fed projection meetings of
 2024.](figure-inflation-revisions-panel-1.png)
 
-`vintage_date` says which day a row belongs to. January 2024, as it
+`realtime_start` says which day a row belongs to. January 2024, as it
 looked at each meeting:
 
 ``` r
 
-january <- panel[panel$date == as.Date("2024-01-01"), c("vintage_date", "value")]
+january <- panel[panel$date == as.Date("2024-01-01"), c("realtime_start", "value")]
 january
-#> # FRED: 1 series · 4 obs · units=pc1 · 4 vintages
-#>    vintage_date   value
-#> 13   2024-03-20 2.84946
-#> 26   2024-06-12 2.90905
-#> 42   2024-09-18 2.93885
-#> 61   2024-12-18 3.06485
+#> # FRED: 1 series · 4 obs · units=pc1 · as of 4 dates
+#>    realtime_start   value
+#> 13     2024-03-20 2.84946
+#> 26     2024-06-12 2.90905
+#> 42     2024-09-18 2.93885
+#> 61     2024-12-18 3.06485
 ```
 
 In March officials saw 2.8%. By December the figure for the same month
 was 3.1%.
 
-## Each month’s history
+## When the changes come
 
-[`fred_vintage_revisions()`](https://charlescoverdale.github.io/fred/reference/fred_vintage_revisions.md)
-sums up the history of each observation: how many values it has had, the
-first and the latest, and the days between them.
-
-``` r
-
-history <- fred_vintage_revisions("PCEPILFE", from = "2021-01-01", to = "2021-12-31",
-                                  units = "pc1")
-history[, c("date", "n_vintages", "first_value", "final_value", "revision_total")]
-#> # FRED: 1 series · 12 obs · units=pc1
-#>          date n_vintages first_value final_value revision_total
-#> 1  2021-01-01         11     1.52812     1.58937        0.06125
-#> 2  2021-02-01          9     1.41353     1.64644        0.23291
-#> 3  2021-03-01          9     1.83253     2.13415        0.30162
-#> 4  2021-04-01         10     3.06240     3.06828        0.00588
-#> 5  2021-05-01          9     3.39320     3.43576        0.04256
-#> 6  2021-06-01          8     3.54037     3.78425        0.24388
-#> 7  2021-07-01         10     3.61764     3.84421        0.22657
-#> 8  2021-08-01          9     3.62197     3.89290        0.27093
-#> 9  2021-09-01          8     3.64055     3.92562        0.28507
-#> 10 2021-10-01         10     4.12487     4.37127        0.24640
-#> 11 2021-11-01          9     4.67521     4.79712        0.12191
-#> 12 2021-12-01          8     4.85004     5.08423        0.23419
-```
-
-`n_vintages` counts the values an observation has had, not the
-publications: a release that left it alone is not counted. The latest
-value is only final until the next revision.
-
-Use growth rates (`units = "pc1"`, `"pch"` or `"pca"`) for this. A price
-index in levels jumps each time its base year moves, and that is not a
-revision to inflation.
-
-## Citing a vintage
+[`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md)
+lists the days on which a series changed. A monthly series usually
+changes once a month, when a new month is added:
 
 ``` r
 
-fred_cite_series("PCEPILFE", vintage_date = "2024-12-18", format = "text")
-#> [1] "Federal Reserve Bank of St. Louis. (2024). Personal Consumption Expenditures Excluding Food and Energy (Chain-Type Price Index) [PCEPILFE]. ALFRED, Federal Reserve Bank of St. Louis, vintage of 18 December 2024. https://alfred.stlouisfed.org/series?seid=PCEPILFE. Accessed 26 December 2026."
+days <- fred_vintages("PCEPILFE")$vintage_date
+tail(days, 3)
+#> [1] "2026-10-29" "2026-11-25" "2026-12-23"
 ```
 
-## Next
+Any of those days can go into
+[`fred_as_of()`](https://charlescoverdale.github.io/fred/reference/fred_as_of.md).
 
-- [`vignette("nowcasting-with-fred")`](https://charlescoverdale.github.io/fred/articles/nowcasting-with-fred.md):
-  testing a forecast on the data there were at the time.
+Use growth rates (`units = "pc1"`, `"pch"` or `"pca"`) for this kind of
+work. A price index in levels jumps each time its base year moves, and
+that is not a revision to inflation.

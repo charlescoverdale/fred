@@ -1,7 +1,10 @@
-# Search for FRED series
+# Search FRED for a series
 
-Searches the FRED database by keywords or series ID substring. Returns
-matching series with their metadata, ordered by relevance.
+Looks for words in the titles, units, frequencies, tags and notes of
+FRED's series, and returns a table of the matches. The IDs in its `id`
+column are what
+[`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
+wants.
 
 ## Usage
 
@@ -21,49 +24,49 @@ fred_search(
 
 - query:
 
-  Character. Search terms (e.g. `"GDP"`, `"unemployment rate"`).
+  Words to look for, such as `"unemployment rate"`.
 
 - type:
 
-  Character. Either `"full_text"` (default) for keyword search or
-  `"series_id"` for series ID substring matching (supports `*`
-  wildcards).
+  `"full_text"` (the default) searches for words. `"series_id"` searches
+  the IDs, and takes `*` for any characters: `"GDP*"`.
 
 - limit:
 
-  Maximum number of results to return. Default 100. `Inf` for every
-  match, which can be tens of thousands. A message says when there are
-  more matches than were returned.
+  Most matches to return. Default 100. `Inf` for as many as FRED gives.
 
 - order_by:
 
-  Character. How to order results. One of `"search_rank"` (default),
-  `"series_id"`, `"title"`, `"units"`, `"frequency"`,
-  `"seasonal_adjustment"`, `"last_updated"`, `"popularity"`,
-  `"group_popularity"`.
+  `"search_rank"` (best match first, the default) or `"popularity"`
+  (most popular first). Or `"series_id"`, `"title"`, `"units"`,
+  `"frequency"`, `"seasonal_adjustment"`, `"last_updated"` or
+  `"group_popularity"`, which start from the lowest: `"last_updated"`
+  puts the longest untouched first.
 
-- filter_variable:
+- filter_variable, filter_value:
 
-  Character. Optional variable to filter by. One of `"frequency"`,
-  `"units"`, or `"seasonal_adjustment"`.
-
-- filter_value:
-
-  Character. The value to filter on (e.g. `"Monthly"`, `"Quarterly"`).
-  Required if `filter_variable` is specified.
+  Keep only series of one kind. `filter_variable` is `"frequency"`,
+  `"units"` or `"seasonal_adjustment"`, and `filter_value` its value as
+  FRED writes it, capitals included: `"Monthly"`, `"Percent"`,
+  `"Seasonally Adjusted"`.
 
 - tag_names:
 
-  Character. Optional tag names: only series that carry all of them are
-  returned. A vector, or one string separated by semicolons (e.g.
-  `"gdp"`, `c("usa", "quarterly")`, `"usa;quarterly"`).
+  Keep only series that carry all of these tags, such as
+  `c("usa", "quarterly")`. A tag that FRED does not have is an error.
 
 ## Value
 
-A data frame of matching series with columns including `id`, `title`,
-`frequency`, `units`, `seasonal_adjustment`, `last_updated` (a time, US
-Central), `popularity` (a number from 0 to 100), and `notes`. No rows if
-nothing matches.
+A data frame of class `fred_tbl`, one row for each match, with the
+columns of
+[`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.md)
+and `group_popularity`. No rows if nothing matches.
+
+## Details
+
+FRED gives at most 5,000 matches for one search. A message says when
+there are more matches than were returned. To narrow a search, use
+`filter_variable` or `tag_names`.
 
 ## See also
 
@@ -71,29 +74,26 @@ Other series:
 [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.md),
 [`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md),
 [`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.md),
-[`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md),
-[`fred_updates()`](https://charlescoverdale.github.io/fred/reference/fred_updates.md),
-[`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md)
+[`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
 
 ## Examples
 
 ``` r
 # \donttest{
-op <- options(fred.cache_dir = tempdir())
 try({
-  # Keyword search
-  fred_search("unemployment rate")
+  found <- fred_search("consumer price index", order_by = "popularity")
+  head(found[, c("id", "title", "frequency")])
 
-  # Filter to monthly series only
-  fred_search("consumer price index", filter_variable = "frequency",
-              filter_value = "Monthly")
+  # Monthly series only
+  fred_search("house prices", filter_variable = "frequency",
+              filter_value = "Monthly", limit = 10)
 
-  # Search by series ID pattern
-  fred_search("GDP*", type = "series_id")
+  # IDs that start with GDPC
+  fred_search("GDPC*", type = "series_id")
 })
-#> Error in fred_get_key() : No FRED API key found.
-#> ℹ Set one with `fred_set_key()` or the `FRED_API_KEY` environment variable.
-#> ℹ Register for a free key at <https://fredaccount.stlouisfed.org/apikeys>.
-options(op)
+#> Error : FRED needs an API key, and none is set.
+#> ℹ Get a free one at <https://fredaccount.stlouisfed.org/apikeys>.
+#> ℹ Then use `fred_set_key("your_key")`, or put it in ~/.Renviron as
+#>   `FRED_API_KEY`.
 # }
 ```

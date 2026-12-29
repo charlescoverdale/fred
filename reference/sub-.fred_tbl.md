@@ -1,9 +1,7 @@
-# Subset method for fred_tbl
+# Take part of a FRED table
 
-Preserves the `fred_tbl` class and `fred_query` attribute when
-subsetting rows or columns. Falls back to a plain vector when
-`drop = TRUE` reduces the result to a single column (matching
-`data.frame` behaviour).
+Works as for any data frame, and keeps the line on top that says what
+the table holds.
 
 ## Usage
 
@@ -16,24 +14,28 @@ x[i, j, ..., drop = TRUE]
 
 - x:
 
-  A `fred_tbl`.
+  A data frame from this package.
 
-- i:
+- i, j:
 
-  Row selector.
-
-- j:
-
-  Column selector.
+  Rows and columns.
 
 - ...:
 
-  Other arguments passed to `[.data.frame`.
+  Passed on to `[.data.frame`.
 
 - drop:
 
-  Logical. As in `[.data.frame`.
+  As for any data frame: `TRUE`, the default, turns a single column into
+  a vector.
 
 ## Value
 
-A `fred_tbl` (or a vector if `drop` collapses the result).
+A data frame of class `fred_tbl`, or a vector.
+
+## See also
+
+Other fred_tbl methods:
+[`plot.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/plot.fred_tbl.md),
+[`print.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/print.fred_tbl.md),
+[`summary.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/summary.fred_tbl.md)

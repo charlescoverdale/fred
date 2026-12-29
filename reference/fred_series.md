@@ -1,8 +1,7 @@
-# Fetch observations for one or more FRED series
+# Download one or more FRED series
 
-The main function in the package. Downloads time series observations
-from FRED and returns a tidy data frame. Multiple series can be fetched
-in a single call, in either long or wide format.
+The main function in the package. Give it series IDs and it returns a
+data frame with a row for each date.
 
 ## Usage
 
@@ -24,94 +23,82 @@ fred_series(
 
 - series_id:
 
-  Character. One or more FRED series IDs (e.g. `"GDP"`,
-  `c("GDP", "UNRATE", "CPIAUCSL")`). Case does not matter; results use
+  One or more FRED series IDs, such as `"GDP"` or
+  `c("GDP", "UNRATE", "CPIAUCSL")`. Case does not matter; results use
   capitals, as FRED does.
 
-- from:
+- from, to:
 
-  Optional start date. Character (`"YYYY-MM-DD"`) or Date.
-
-- to:
-
-  Optional end date. Character (`"YYYY-MM-DD"`) or Date.
+  Optional first and last date: a `Date` or a `"YYYY-MM-DD"` string.
 
 - units:
 
-  Character. Raw FRED units code. Default `"lin"` (levels). Mutually
-  exclusive with `transform`.
+  FRED's code for a transformation. Default `"lin"`, for none.
 
 - transform:
 
-  Character. Readable transformation name. See Details.
+  A readable name for a transformation: see Details.
 
 - frequency:
 
-  Character. Frequency aggregation. One of `"d"` (daily), `"w"`
-  (weekly), `"bw"` (biweekly), `"m"` (monthly), `"q"` (quarterly),
-  `"sa"` (semiannual), `"a"` (annual), or `NULL` (native frequency, the
-  default). It must not be finer than the series' own frequency.
+  A lower frequency to turn the series into: `"d"` (daily), `"w"`
+  (weekly), `"bw"` (every two weeks), `"m"` (monthly), `"q"`
+  (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the
+  default, keeps the series' own. A higher frequency is an error.
 
 - aggregation:
 
-  Character. Aggregation method when `frequency` is specified. One of
-  `"avg"` (default), `"sum"`, or `"eop"` (end of period).
+  How to combine the values when `frequency` is given: `"avg"` (average,
+  the default), `"sum"` or `"eop"` (the last value of the period).
 
 - format:
 
-  Character. `"long"` (default) returns one row per `(series_id, date)`.
-  `"wide"` returns one row per date with one column per series, and `NA`
-  where a series has no value for that date. Series of different
-  frequencies are not aligned: a quarterly series has a value only in
-  the first month of each quarter.
+  `"long"` (the default) gives a row for each series and date. `"wide"`
+  gives a row for each date and a column for each series, with `NA`
+  where a series has no value. A quarterly series beside a monthly one
+  has a value only in the first month of each quarter.
 
 - cache:
 
-  Logical. If `TRUE` (the default), results are cached locally and
-  returned from the cache on subsequent calls for 24 hours, after which
-  they are downloaded again (set `options(fred.cache_ttl = )` to a
-  number of hours to change this). Set to `FALSE` to force a fresh
-  download from the API.
+  `TRUE` (the default) uses the copy on your computer if it is less than
+  24 hours old. `FALSE` downloads the data again and replaces that copy.
+  See
+  [`clear_cache()`](https://charlescoverdale.github.io/fred/reference/clear_cache.md).
 
 ## Value
 
-A `fred_tbl` (a `data.frame` subclass that prints with a one-line
-provenance header). In long format, columns are `date`, `series_id`,
-`value`. In wide format, columns are `date` plus one numeric column per
-series. Values FRED marks as missing are `NA`.
+A data frame of class `fred_tbl`, which prints with a line on top that
+says what it holds. Long: `date` (`Date`), `series_id` and `value`.
+Wide: `date` and a numeric column for each series. A value that FRED
+marks as missing is `NA`. FRED dates a period by its first day, so
+`2026-07-01` is the third quarter of 2026 in a quarterly series.
 
 ## Details
 
-FRED supports server-side unit transformations via the `units` argument.
-This avoids the need to compute growth rates or log transforms locally.
-For readability you can pass `transform` instead of `units`:
+FRED can transform a series before sending it, so there is no need to
+work out growth rates yourself. Use a name in `transform` or FRED's own
+code in `units`, not both:
 
-- `"level"`, `"raw"`: levels (the default)
+|  |  |  |
+|----|----|----|
+| `transform` | `units` | Gives |
+| `"level"`, `"raw"` | `"lin"` | The series as it is (the default) |
+| `"diff"`, `"change"` | `"chg"` | Change from the period before |
+| `"yoy_diff"` | `"ch1"` | Change from a year before |
+| `"pop_pct"`, `"qoq_pct"`, `"mom_pct"` | `"pch"` | Percent change from the period before |
+| `"yoy_pct"` | `"pc1"` | Percent change from a year before |
+| `"annualised"`, `"qoq_annualised"` | `"pca"` | Percent change from the period before, compounded to an annual rate |
+| `"log"` | `"log"` | Natural log |
+| `"log_diff"` | `"cch"` | 100 times the change in the log |
+| `"log_diff_annualised"` | `"cca"` | The same, at an annual rate |
 
-- `"diff"`, `"change"`: change from the previous period
-
-- `"yoy_diff"`: change from one year ago
-
-- `"qoq_pct"`, `"mom_pct"`, `"pop_pct"`: percent change from the
-  previous period. The three are the same: on a daily series all give
-  the change from the day before.
-
-- `"yoy_pct"`: percent change from one year ago
-
-- `"annualised"`, `"qoq_annualised"`: compounded annual rate of change
-
-- `"log"`: natural log
-
-- `"log_diff"`: continuously compounded rate of change
-
-- `"log_diff_annualised"`: continuously compounded annual rate of change
-
-Raw FRED `units` codes (`"lin"`, `"chg"`, `"ch1"`, `"pch"`, `"pc1"`,
-`"pca"`, `"cch"`, `"cca"`, `"log"`) are also accepted. FRED rounds
-transformed values to five decimal places.
+The period is the series' own: on a daily series, `"mom_pct"` is the
+change from the day before. FRED rounds transformed values to five
+decimal places.
 
 If FRED does not have one of the series, the call stops and says which.
-A series with no observations in the date range gives a warning.
+A series with no observations between the dates asked for gives a
+warning.
 
 ## See also
 
@@ -119,9 +106,7 @@ Other series:
 [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.md),
 [`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md),
 [`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.md),
-[`fred_search()`](https://charlescoverdale.github.io/fred/reference/fred_search.md),
-[`fred_updates()`](https://charlescoverdale.github.io/fred/reference/fred_updates.md),
-[`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md)
+[`fred_search()`](https://charlescoverdale.github.io/fred/reference/fred_search.md)
 
 ## Examples
 
@@ -129,24 +114,21 @@ Other series:
 # \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Single series
   gdp <- fred_series("GDP")
 
-  # Multiple series, long format
-  macro <- fred_series(c("GDP", "UNRATE", "CPIAUCSL"))
+  # Several series, a column for each
+  macro <- fred_series(c("GDP", "UNRATE"), format = "wide")
 
-  # Multiple series, wide format
-  macro_w <- fred_series(c("GDP", "UNRATE"), format = "wide")
-
-  # Readable transformation: year-on-year percent change
+  # Percent change on a year earlier
   gdp_growth <- fred_series("GDP", transform = "yoy_pct")
 
-  # Aggregate daily to monthly
+  # The monthly average of a daily series
   rates <- fred_series("DGS10", frequency = "m")
 })
-#> Error in fred_get_key() : No FRED API key found.
-#> ℹ Set one with `fred_set_key()` or the `FRED_API_KEY` environment variable.
-#> ℹ Register for a free key at <https://fredaccount.stlouisfed.org/apikeys>.
+#> Error : FRED needs an API key, and none is set.
+#> ℹ Get a free one at <https://fredaccount.stlouisfed.org/apikeys>.
+#> ℹ Then use `fred_set_key("your_key")`, or put it in ~/.Renviron as
+#>   `FRED_API_KEY`.
 options(op)
 # }
 ```

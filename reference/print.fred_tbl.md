@@ -1,9 +1,9 @@
-# Print method for fred_tbl
+# Print FRED data
 
-Adds a one-line provenance header above the data frame body. The header
-summarises the query: number of series, observation count,
-transformation in effect, vintage information, or for non-observation
-queries, the endpoint and result count.
+Prints a line that says what the table holds, such as the number of
+series and the transformation, and then the table. A table with more
+than 20 columns, such as FRED-MD, shows only its first 8 columns and 10
+rows.
 
 ## Usage
 
@@ -16,12 +16,20 @@ print(x, ...)
 
 - x:
 
-  A `fred_tbl`.
+  A data frame from this package.
 
 - ...:
 
-  Passed to the underlying `print.data.frame` method.
+  Passed on to
+  [`print.data.frame()`](https://rdrr.io/r/base/print.dataframe.html).
 
 ## Value
 
 `x`, invisibly.
+
+## See also
+
+Other fred_tbl methods:
+[`[.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/sub-.fred_tbl.md),
+[`plot.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/plot.fred_tbl.md),
+[`summary.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/summary.fred_tbl.md)

@@ -1,9 +1,8 @@
-# Fetch a series as it appeared on a given vintage date
+# Get a series as it stood on a past date
 
-Returns the values that were available in FRED on `date`, before any
-subsequent revisions. This is the standard real-time data access
-pattern. Useful for backtesting forecasting models against the data that
-was actually available at the time, not the revised series we see today.
+Economic figures are revised after they are published. `fred_as_of()`
+gives the figures that were in FRED at the end of a given day: what a
+forecaster or a policymaker could see then.
 
 ## Usage
 
@@ -24,54 +23,71 @@ fred_as_of(
 
 - series_id:
 
-  Character. One or more FRED series IDs.
+  One or more FRED series IDs, such as `"GDP"` or
+  `c("GDP", "UNRATE", "CPIAUCSL")`. Case does not matter; results use
+  capitals, as FRED does.
 
 - date:
 
-  Character or Date. The vintage date (`"YYYY-MM-DD"`).
+  The past date: a `Date` or a `"YYYY-MM-DD"` string.
 
 - from, to:
 
-  Optional observation date range.
+  Optional first and last date: a `Date` or a `"YYYY-MM-DD"` string.
 
 - units:
 
-  Character. Raw FRED units code. Default `"lin"` (levels). See
-  [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
-  for the codes. Growth rates use only the data of the same vintage.
+  FRED's code for a transformation, as in
+  [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md).
+  Default `"lin"`, for none. Growth rates use only the figures of that
+  day.
 
-- frequency, aggregation:
+- frequency:
 
-  Optional frequency aggregation arguments (see
-  [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)).
+  A lower frequency to turn the series into: `"d"` (daily), `"w"`
+  (weekly), `"bw"` (every two weeks), `"m"` (monthly), `"q"`
+  (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the
+  default, keeps the series' own. A higher frequency is an error.
+
+- aggregation:
+
+  How to combine the values when `frequency` is given: `"avg"` (average,
+  the default), `"sum"` or `"eop"` (the last value of the period).
 
 - cache:
 
-  Logical. Cache results locally for 24 hours (see the `cache` argument
-  of
-  [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)).
-  Default `TRUE`.
+  `TRUE` (the default) uses the copy on your computer if it is less than
+  24 hours old. `FALSE` downloads the data again and replaces that copy.
+  See
+  [`clear_cache()`](https://charlescoverdale.github.io/fred/reference/clear_cache.md).
 
 ## Value
 
-A `fred_tbl` with columns `date`, `series_id`, `value`,
-`realtime_start`, `realtime_end`. The last two both hold the vintage
-date.
+A data frame of class `fred_tbl` with the columns `date`, `series_id`,
+`value`, `realtime_start` and `realtime_end`. The last two both hold the
+date you asked for.
 
 ## Details
 
 A date between two releases gives the series as the earlier one left it.
-Dates before FRED's archive of a series begins are an error; see
-[`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md).
-Results are cached separately from the latest vintage, so
-`fred_series("GDP")` and `fred_as_of("GDP", "2020-01-15")` never mix.
+A date before FRED's archive of the series starts is an error;
+[`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md)
+lists the dates there are.
+
+To compare several dates, stack them:
+
+    days <- c("2020-04-30", "2020-07-31", "2021-01-31")
+    panel <- do.call(rbind, lapply(days, function(d) fred_as_of("GDP", d)))
+
+`realtime_start` then says which date a row belongs to, and
+`plot(panel)` draws a line for each.
 
 ## See also
 
 Other vintages:
-[`fred_all_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_all_vintages.md),
 [`fred_first_release()`](https://charlescoverdale.github.io/fred/reference/fred_first_release.md),
-[`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md)
+[`fred_release_dates()`](https://charlescoverdale.github.io/fred/reference/fred_release_dates.md),
+[`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md)
 
 ## Examples
 
@@ -82,9 +98,10 @@ try({
   # GDP as it looked on 1 March 2020
   gdp_2020 <- fred_as_of("GDP", "2020-03-01")
 })
-#> Error in fred_get_key() : No FRED API key found.
-#> ℹ Set one with `fred_set_key()` or the `FRED_API_KEY` environment variable.
-#> ℹ Register for a free key at <https://fredaccount.stlouisfed.org/apikeys>.
+#> Error : FRED needs an API key, and none is set.
+#> ℹ Get a free one at <https://fredaccount.stlouisfed.org/apikeys>.
+#> ℹ Then use `fred_set_key("your_key")`, or put it in ~/.Renviron as
+#>   `FRED_API_KEY`.
 options(op)
 # }
 ```

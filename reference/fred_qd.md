@@ -1,12 +1,9 @@
-# FRED-QD quarterly database for macroeconomic research
+# FRED-QD: about 245 quarterly US series in one table
 
-Download FRED-QD, the quarterly companion to
-[`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md):
-about 245 US macroeconomic series, with vintages back to May 2018. It
-works as
-[`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md)
-does, including vintages, transformation codes and caching, and needs no
-API key.
+FRED-QD is the quarterly companion of
+[`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md),
+with vintages back to May 2018. It works the same way: see there for
+vintages and codes. It needs no API key.
 
 ## Usage
 
@@ -19,45 +16,50 @@ fred_qd(
 )
 ```
 
+## Source
+
+[FRED
+Databases](https://www.stlouisfed.org/research/economists/mccracken/fred-databases),
+Federal Reserve Bank of St. Louis.
+
 ## Arguments
 
 - vintage:
 
-  The vintage to download: a `"YYYY-MM"` string or a `Date` (only its
-  year and month are used). `NULL`, the default, downloads the latest
-  vintage.
+  The vintage to download: a `"YYYY-MM"` string or a `Date`, of which
+  only the year and month count. `NULL`, the default, is the latest.
 
 - transform:
 
-  Logical. If `TRUE`, apply each series' transformation code (see
-  Details). Default `FALSE` returns the series as published.
+  `TRUE` applies the codes. `FALSE`, the default, gives the series as
+  published.
 
 - format:
 
-  Character. `"wide"` (the default) returns one row per date with one
-  column per series. `"long"` returns one row per `(date, series_id)`.
+  `"wide"` (the default) gives a row for each date and a column for each
+  series. `"long"` gives a row for each date and series.
 
 - cache:
 
-  Logical. If `TRUE` (the default), a vintage once downloaded is kept
-  and reused, and the list of available vintages is refreshed after 24
-  hours (see `options(fred.cache_ttl = )`). Set to `FALSE` to download
-  everything again.
+  `TRUE` (the default) keeps each vintage once it is downloaded, and
+  looks for a new one once a day. `FALSE` downloads again and replaces
+  the saved copy. See
+  [`clear_cache()`](https://charlescoverdale.github.io/fred/reference/clear_cache.md).
 
 ## Value
 
-A `fred_tbl`, as for
+As for
 [`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md).
-The transformation codes are in `attr(x, "fred_query")$tcode`, and
-`attr(x, "fred_query")$factors` flags the series McCracken and Ng use to
-estimate factors.
+`attr(x, "fred_query")$factors` is 1 for the series that Stock and
+Watson (2012) used to estimate factors, and 0 for the rest.
 
 ## Details
 
-FRED-QD dates a quarter by its last month (`3/1/1959` is 1959 Q1). The
-result dates it by its first day (`1959-01-01`), as
+The file dates a quarter by its last month, so that `3/1/1959` is the
+first quarter of 1959. The result dates it by its first day,
+`1959-01-01`, as
 [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
-does, so the two join directly.
+does, so the two can be joined.
 
 ## References
 
@@ -65,15 +67,17 @@ McCracken, M. W. and Ng, S. (2020). FRED-QD: A Quarterly Database for
 Macroeconomic Research. NBER Working Paper 26872.
 [doi:10.3386/w26872](https://doi.org/10.3386/w26872)
 
+Stock, J. H. and Watson, M. W. (2012). Disentangling the Channels of the
+2007-2009 Recession. NBER Working Paper 18094.
+[doi:10.3386/w18094](https://doi.org/10.3386/w18094)
+
 ## See also
 
 Other series:
 [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.md),
 [`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md),
 [`fred_search()`](https://charlescoverdale.github.io/fred/reference/fred_search.md),
-[`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md),
-[`fred_updates()`](https://charlescoverdale.github.io/fred/reference/fred_updates.md),
-[`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md)
+[`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
 
 ## Examples
 
@@ -81,10 +85,7 @@ Other series:
 # \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Latest vintage, long format
   qd <- fred_qd(format = "long")
-
-  # Stationary panel
   x <- fred_qd(transform = TRUE)
 })
 options(op)

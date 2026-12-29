@@ -1,7 +1,7 @@
-# Summary method for fred_tbl
+# Summarise FRED data
 
-Prints query metadata, dimensions, date range (when present), and value
-range (when present), and returns the standard `summary.data.frame`.
+Prints the series, the size of the table and the range of its dates and
+values.
 
 ## Usage
 
@@ -14,14 +14,22 @@ summary(object, ...)
 
 - object:
 
-  A `fred_tbl`.
+  A data frame from this package.
 
 - ...:
 
-  Passed to the underlying `summary.data.frame` method.
+  Passed on to
+  [`summary.data.frame()`](https://rdrr.io/r/base/summary.html).
 
 ## Value
 
-The standard data frame summary, invisibly.
-[`print()`](https://rdrr.io/r/base/print.html) it to see quartiles for
-each column.
+R's usual summary of a data frame, invisibly.
+[`print()`](https://rdrr.io/r/base/print.html) it to see the quartiles
+of each column.
+
+## See also
+
+Other fred_tbl methods:
+[`[.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/sub-.fred_tbl.md),
+[`plot.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/plot.fred_tbl.md),
+[`print.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/print.fred_tbl.md)

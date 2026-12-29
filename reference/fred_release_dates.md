@@ -1,8 +1,10 @@
-# Get release dates
+# List the dates on which a release came out
 
-Returns the past dates on which data for a release were published.
-Useful for understanding the data calendar and when revisions occurred.
-Dates still to come are not included.
+FRED groups series into releases: Gross Domestic Product is number 53,
+and the Consumer Price Index number 10. This gives the days on which
+each came out, as FRED lists them. Dates still to come are not included.
+A few are not days of publication: for GDP, FRED lists 13 December 2003,
+a Saturday.
 
 ## Usage
 
@@ -14,31 +16,37 @@ fred_release_dates(release_id)
 
 - release_id:
 
-  Integer. The release ID, as in
-  [`fred_releases()`](https://charlescoverdale.github.io/fred/reference/fred_releases.md).
+  The number of a release, such as `53`.
 
 ## Value
 
-A data frame with columns `release_id` and `date` (a `Date`), earliest
-first.
+A data frame of class `fred_tbl` with the columns `release_id` (integer)
+and `date` (`Date`), earliest first.
+
+## Details
+
+To find the number of a release, start from one of its series:
+
+    fred_request("series/release", series_id = "GDP")$releases[[1]]$id
 
 ## See also
 
-Other releases:
-[`fred_release_series()`](https://charlescoverdale.github.io/fred/reference/fred_release_series.md),
-[`fred_releases()`](https://charlescoverdale.github.io/fred/reference/fred_releases.md)
+Other vintages:
+[`fred_as_of()`](https://charlescoverdale.github.io/fred/reference/fred_as_of.md),
+[`fred_first_release()`](https://charlescoverdale.github.io/fred/reference/fred_first_release.md),
+[`fred_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_vintages.md)
 
 ## Examples
 
 ``` r
 # \donttest{
-op <- options(fred.cache_dir = tempdir())
 try({
-  fred_release_dates(53)
+  # When GDP came out
+  tail(fred_release_dates(53))
 })
-#> Error in fred_get_key() : No FRED API key found.
-#> ℹ Set one with `fred_set_key()` or the `FRED_API_KEY` environment variable.
-#> ℹ Register for a free key at <https://fredaccount.stlouisfed.org/apikeys>.
-options(op)
+#> Error : FRED needs an API key, and none is set.
+#> ℹ Get a free one at <https://fredaccount.stlouisfed.org/apikeys>.
+#> ℹ Then use `fred_set_key("your_key")`, or put it in ~/.Renviron as
+#>   `FRED_API_KEY`.
 # }
 ```

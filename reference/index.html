@@ -15,12 +15,11 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/fred.html">Get started</a></li>
-<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/economy.html">The US economy in five charts</a></li>
+    <li><a class="dropdown-item" href="../articles/inflation-revisions.html">How much does US inflation get revised?</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -38,9 +37,9 @@
     </div>
 
     <div class="section level2">
-      <h2 id="data-access">Data Access<a class="anchor" aria-label="anchor" href="#data-access"></a></h2>
+      <h2 id="series">Series<a class="anchor" aria-label="anchor" href="#series"></a></h2>
 
-      <div class="section-desc"><p>Fetch time series observations from FRED</p></div>
+      <div class="section-desc"><p>Find a series and download it</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -52,25 +51,25 @@
           <code><a href="fred_series.html">fred_series()</a></code>
 
         </dt>
-        <dd>Fetch observations for one or more FRED series</dd>
+        <dd>Download one or more FRED series</dd>
+
+        <dt>
+
+          <code><a href="fred_search.html">fred_search()</a></code>
+
+        </dt>
+        <dd>Search FRED for a series</dd>
 
         <dt>
 
           <code><a href="fred_info.html">fred_info()</a></code>
 
         </dt>
-        <dd>Get metadata for a FRED series</dd>
-
-        <dt>
-
-          <code><a href="fred_request.html">fred_request()</a></code>
-
-        </dt>
-        <dd>Make a raw request to the FRED API</dd>
+        <dd>Describe a FRED series</dd>
       </dl></div><div class="section level2">
-      <h2 id="vintage-data-alfred-">Vintage Data (ALFRED)<a class="anchor" aria-label="anchor" href="#vintage-data-alfred-"></a></h2>
+      <h2 id="past-versions">Past versions<a class="anchor" aria-label="anchor" href="#past-versions"></a></h2>
 
-      <div class="section-desc"><p>Real-time and vintage data via ALFRED</p></div>
+      <div class="section-desc"><p>The figures as they stood, from FRED’s archive</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -82,46 +81,32 @@
           <code><a href="fred_as_of.html">fred_as_of()</a></code>
 
         </dt>
-        <dd>Fetch a series as it appeared on a given vintage date</dd>
+        <dd>Get a series as it stood on a past date</dd>
 
         <dt>
 
           <code><a href="fred_first_release.html">fred_first_release()</a></code>
 
         </dt>
-        <dd>Fetch the first-release ("real-time") version of a series</dd>
-
-        <dt>
-
-          <code><a href="fred_all_vintages.html">fred_all_vintages()</a></code>
-
-        </dt>
-        <dd>Fetch every vintage of a series</dd>
-
-        <dt>
-
-          <code><a href="fred_real_time_panel.html">fred_real_time_panel()</a></code>
-
-        </dt>
-        <dd>Fetch a real-time panel of a series across selected vintages</dd>
+        <dd>Get the first figure published for each date</dd>
 
         <dt>
 
           <code><a href="fred_vintages.html">fred_vintages()</a></code>
 
         </dt>
-        <dd>Get vintage dates for a FRED series</dd>
+        <dd>List the dates on which a series changed</dd>
 
         <dt>
 
-          <code><a href="fred_vintage_revisions.html">fred_vintage_revisions()</a></code>
+          <code><a href="fred_release_dates.html">fred_release_dates()</a></code>
 
         </dt>
-        <dd>Summarise revision behaviour for a FRED series</dd>
+        <dd>List the dates on which a release came out</dd>
       </dl></div><div class="section level2">
       <h2 id="fred-md-and-fred-qd">FRED-MD and FRED-QD<a class="anchor" aria-label="anchor" href="#fred-md-and-fred-qd"></a></h2>
 
-      <div class="section-desc"><p>McCracken and Ng’s research databases, any vintage, no API key</p></div>
+      <div class="section-desc"><p>McCracken and Ng’s research databases. No key needed</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -133,18 +118,18 @@
           <code><a href="fred_md.html">fred_md()</a></code>
 
         </dt>
-        <dd>FRED-MD monthly database for macroeconomic research</dd>
+        <dd>FRED-MD: about 125 monthly US series in one table</dd>
 
         <dt>
 
           <code><a href="fred_qd.html">fred_qd()</a></code>
 
         </dt>
-        <dd>FRED-QD quarterly database for macroeconomic research</dd>
+        <dd>FRED-QD: about 245 quarterly US series in one table</dd>
       </dl></div><div class="section level2">
-      <h2 id="discoverability">Discoverability<a class="anchor" aria-label="anchor" href="#discoverability"></a></h2>
+      <h2 id="recessions">Recessions<a class="anchor" aria-label="anchor" href="#recessions"></a></h2>
 
-      <div class="section-desc"><p>Find series and browse the FRED structure</p></div>
+
 
       <dl></dl></div><div class="section level2">
 
@@ -152,43 +137,15 @@
 
 
       <dl><dt>
-
-          <code><a href="fred_catalogue.html">fred_catalogue()</a></code>
-
-        </dt>
-        <dd>Browse a curated catalogue of popular FRED series</dd>
-
-        <dt>
-
-          <code><a href="fred_browse.html">fred_browse()</a></code>
-
-        </dt>
-        <dd>Browse the FRED category tree</dd>
-
-        <dt>
-
-          <code><a href="fred_search.html">fred_search()</a></code>
-
-        </dt>
-        <dd>Search for FRED series</dd>
-
-        <dt>
 
           <code><a href="fred_recession_dates.html">fred_recession_dates()</a></code>
 
         </dt>
-        <dd>NBER US business-cycle reference dates</dd>
-
-        <dt>
-
-          <code><a href="fred_fomc_dates.html">fred_fomc_dates()</a></code>
-
-        </dt>
-        <dd>FOMC scheduled meeting dates and decisions</dd>
+        <dd>Dates of US recessions</dd>
       </dl></div><div class="section level2">
-      <h2 id="categories">Categories<a class="anchor" aria-label="anchor" href="#categories"></a></h2>
+      <h2 id="everything-else-fred-has">Everything else FRED has<a class="anchor" aria-label="anchor" href="#everything-else-fred-has"></a></h2>
 
-      <div class="section-desc"><p>Browse the FRED category tree</p></div>
+
 
       <dl></dl></div><div class="section level2">
 
@@ -197,199 +154,14 @@
 
       <dl><dt>
 
-          <code><a href="fred_category.html">fred_category()</a></code>
+          <code><a href="fred_request.html">fred_request()</a></code>
 
         </dt>
-        <dd>Get a FRED category</dd>
-
-        <dt>
-
-          <code><a href="fred_category_children.html">fred_category_children()</a></code>
-
-        </dt>
-        <dd>List child categories</dd>
-
-        <dt>
-
-          <code><a href="fred_category_series.html">fred_category_series()</a></code>
-
-        </dt>
-        <dd>List series in a category</dd>
+        <dd>Ask FRED for anything else</dd>
       </dl></div><div class="section level2">
-      <h2 id="releases-sources">Releases &amp; Sources<a class="anchor" aria-label="anchor" href="#releases-sources"></a></h2>
+      <h2 id="settings">Settings<a class="anchor" aria-label="anchor" href="#settings"></a></h2>
 
-      <div class="section-desc"><p>Explore data releases and their sources</p></div>
 
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="fred_releases.html">fred_releases()</a></code>
-
-        </dt>
-        <dd>List all FRED releases</dd>
-
-        <dt>
-
-          <code><a href="fred_release_series.html">fred_release_series()</a></code>
-
-        </dt>
-        <dd>List series in a release</dd>
-
-        <dt>
-
-          <code><a href="fred_release_dates.html">fred_release_dates()</a></code>
-
-        </dt>
-        <dd>Get release dates</dd>
-
-        <dt>
-
-          <code><a href="fred_sources.html">fred_sources()</a></code>
-
-        </dt>
-        <dd>List all FRED data sources</dd>
-
-        <dt>
-
-          <code><a href="fred_source_releases.html">fred_source_releases()</a></code>
-
-        </dt>
-        <dd>List releases from a source</dd>
-      </dl></div><div class="section level2">
-      <h2 id="tags">Tags<a class="anchor" aria-label="anchor" href="#tags"></a></h2>
-
-      <div class="section-desc"><p>Search and explore FRED tags</p></div>
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="fred_tags.html">fred_tags()</a></code>
-
-        </dt>
-        <dd>List or search FRED tags</dd>
-
-        <dt>
-
-          <code><a href="fred_related_tags.html">fred_related_tags()</a></code>
-
-        </dt>
-        <dd>Find tags related to a given tag</dd>
-
-        <dt>
-
-          <code><a href="fred_updates.html">fred_updates()</a></code>
-
-        </dt>
-        <dd>List recently updated FRED series</dd>
-      </dl></div><div class="section level2">
-      <h2 id="workflow-utilities">Workflow Utilities<a class="anchor" aria-label="anchor" href="#workflow-utilities"></a></h2>
-
-      <div class="section-desc"><p>Event windows, aggregation, interpolation</p></div>
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="fred_event_window.html">fred_event_window()</a></code>
-
-        </dt>
-        <dd>Extract data windows around event dates</dd>
-
-        <dt>
-
-          <code><a href="fred_aggregate.html">fred_aggregate()</a></code>
-
-        </dt>
-        <dd>Aggregate FRED observations to a coarser frequency</dd>
-
-        <dt>
-
-          <code><a href="fred_interpolate.html">fred_interpolate()</a></code>
-
-        </dt>
-        <dd>Fill missing values in a FRED series, or move it to a higher frequency</dd>
-      </dl></div><div class="section level2">
-      <h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a></h2>
-
-      <div class="section-desc"><p>Citations and manifests for paper-ready workflows</p></div>
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="fred_cite_series.html">fred_cite_series()</a></code>
-
-        </dt>
-        <dd>Generate a citation for a FRED series</dd>
-
-        <dt>
-
-          <code><a href="fred_manifest.html">fred_manifest()</a></code>
-
-        </dt>
-        <dd>Snapshot a session's FRED downloads as a YAML manifest</dd>
-      </dl></div><div class="section level2">
-      <h2 id="s-methods">S3 Methods<a class="anchor" aria-label="anchor" href="#s-methods"></a></h2>
-
-      <div class="section-desc"><p>Methods for fred_tbl and fred_manifest</p></div>
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="print.fred_tbl.html">print(<i>&lt;fred_tbl&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Print method for fred_tbl</dd>
-
-        <dt>
-
-          <code><a href="summary.fred_tbl.html">summary(<i>&lt;fred_tbl&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Summary method for fred_tbl</dd>
-
-        <dt>
-
-          <code><a href="plot.fred_tbl.html">plot(<i>&lt;fred_tbl&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Plot a fred_tbl</dd>
-
-        <dt>
-
-          <code><a href="sub-.fred_tbl.html">`[`(<i>&lt;fred_tbl&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Subset method for fred_tbl</dd>
-
-        <dt>
-
-          <code><a href="print.fred_manifest.html">print(<i>&lt;fred_manifest&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Print method for fred_manifest</dd>
-      </dl></div><div class="section level2">
-      <h2 id="configuration">Configuration<a class="anchor" aria-label="anchor" href="#configuration"></a></h2>
-
-      <div class="section-desc"><p>API key and cache management</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -405,24 +177,47 @@
 
         <dt>
 
-          <code><a href="fred_get_key.html">fred_get_key()</a></code>
-
-        </dt>
-        <dd>Get the current FRED API key</dd>
-
-        <dt>
-
-          <code><a href="fred_cache_info.html">fred_cache_info()</a></code>
-
-        </dt>
-        <dd>Inspect the local fred cache</dd>
-
-        <dt>
-
           <code><a href="clear_cache.html">clear_cache()</a></code>
 
         </dt>
-        <dd>Clear the fred cache</dd>
+        <dd>Delete the saved downloads</dd>
+      </dl></div><div class="section level2">
+      <h2 id="working-with-the-results">Working with the results<a class="anchor" aria-label="anchor" href="#working-with-the-results"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="plot.fred_tbl.html">plot(<i>&lt;fred_tbl&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot FRED data</dd>
+
+        <dt>
+
+          <code><a href="print.fred_tbl.html">print(<i>&lt;fred_tbl&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Print FRED data</dd>
+
+        <dt>
+
+          <code><a href="summary.fred_tbl.html">summary(<i>&lt;fred_tbl&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Summarise FRED data</dd>
+
+        <dt>
+
+          <code><a href="sub-.fred_tbl.html">`[`(<i>&lt;fred_tbl&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Take part of a FRED table</dd>
       </dl></div><div class="section level2">
       <h2 id="package">Package<a class="anchor" aria-label="anchor" href="#package"></a></h2>
 

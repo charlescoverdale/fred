@@ -15,12 +15,11 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/fred.html">Get started</a></li>
-<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/economy.html">The US economy in five charts</a></li>
+    <li><a class="dropdown-item" href="../articles/inflation-revisions.html">How much does US inflation get revised?</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -40,100 +39,114 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="fred-development-version">fred (development version)<a class="anchor" aria-label="anchor" href="#fred-development-version"></a></h2>
-<p>Every function was checked against what FRED, the NBER and the Federal Reserve publish. Several gave wrong answers, and results change.</p>
 <div class="section level3">
-<h3 id="past-vintages-development-version">Past vintages<a class="anchor" aria-label="anchor" href="#past-vintages-development-version"></a></h3>
+<h3 id="cut-to-thirteen-functions-development-version">Cut to thirteen functions<a class="anchor" aria-label="anchor" href="#cut-to-thirteen-functions-development-version"></a></h3>
+<p>The package had 36 functions. It now does the everyday jobs: find a series, get it as it is today or as it was on a past date, get FRED-MD and FRED-QD, and mark recessions. <code><a href="../reference/fred_request.html">fred_request()</a></code> reaches the rest of FRED’s main service. It gives a list, and its help page shows how to turn that into a data frame.</p>
+<table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Removed</th>
+<th>Use instead</th>
+</tr></thead><tbody><tr><td><code>fred_releases()</code></td>
+<td><code>fred_request("releases")$releases</code></td>
+</tr><tr><td><code>fred_release_series()</code></td>
+<td><code>fred_request("release/series", release_id = 53)$seriess</code></td>
+</tr><tr><td><code>fred_sources()</code></td>
+<td><code>fred_request("sources")$sources</code></td>
+</tr><tr><td><code>fred_source_releases()</code></td>
+<td><code>fred_request("source/releases", source_id = 18)$releases</code></td>
+</tr><tr><td><code>fred_category()</code></td>
+<td><code>fred_request("category", category_id = 106)$categories</code></td>
+</tr><tr><td>
+<code>fred_category_children()</code>, <code>fred_browse()</code>
+</td>
+<td><code>fred_request("category/children", category_id = 0)$categories</code></td>
+</tr><tr><td><code>fred_category_series()</code></td>
+<td><code>fred_request("category/series", category_id = 106)$seriess</code></td>
+</tr><tr><td><code>fred_tags()</code></td>
+<td><code>fred_request("tags", search_text = "inflation")$tags</code></td>
+</tr><tr><td><code>fred_related_tags()</code></td>
+<td><code>fred_request("related_tags", tag_names = "usa;quarterly")$tags</code></td>
+</tr><tr><td><code>fred_updates()</code></td>
+<td><code>fred_request("series/updates")$seriess</code></td>
+</tr><tr><td><code>fred_catalogue()</code></td>
+<td><code>fred_search("gdp", order_by = "popularity")</code></td>
+</tr><tr><td><code>fred_all_vintages()</code></td>
+<td><code>fred_request("series/observations", series_id = "GDPC1", realtime_start = "1776-07-04", realtime_end = "9999-12-31")$observations</code></td>
+</tr><tr><td><code>fred_real_time_panel()</code></td>
+<td><code>do.call(rbind, lapply(days, function(day) fred_as_of("GDPC1", day)))</code></td>
+</tr><tr><td><code>fred_vintage_revisions()</code></td>
+<td>
+<code><a href="../reference/fred_series.html">fred_series()</a></code> minus <code><a href="../reference/fred_first_release.html">fred_first_release()</a></code>, both with <code>units = "pca"</code> or another growth rate</td>
+</tr><tr><td><code>fred_aggregate()</code></td>
+<td>
+<code>fred_series("DGS10", frequency = "m")</code>, with <code>aggregation = "avg"</code>, <code>"sum"</code> or <code>"eop"</code>
+</td>
+</tr><tr><td><code>fred_interpolate()</code></td>
+<td>
+<code>approx(x$date, x$value, xout = x$date)</code>; add <code>method = "constant"</code> to carry the last value forward</td>
+</tr><tr><td><code>fred_event_window()</code></td>
+<td><code>x[abs(as.numeric(x$date - event)) &lt;= 5, ]</code></td>
+</tr><tr><td><code>fred_fomc_dates()</code></td>
+<td>The <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" class="external-link">Fed’s calendar</a>
+</td>
+</tr><tr><td><code>fred_cite_series()</code></td>
+<td>“Suggested citation” on the series’ page on the <a href="https://fred.stlouisfed.org/" class="external-link">FRED website</a>
+</td>
+</tr><tr><td><code>fred_manifest()</code></td>
+<td>
+<code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code> keeps the data and <code>attr(x, "fred_query")</code> says how they were asked for</td>
+</tr><tr><td><code>fred_cache_info()</code></td>
+<td><code>list.files(tools::R_user_dir("fred", "cache"))</code></td>
+</tr><tr><td><code>fred_get_key()</code></td>
+<td><code>Sys.getenv("FRED_API_KEY")</code></td>
+</tr></tbody></table><p>FRED sends at most 1,000 entries at a time. <code><a href="../reference/fred_request.html">?fred_request</a></code> shows how to ask for the next ones.</p>
+</div>
+<div class="section level3">
+<h3 id="if-you-used-a-removed-function-development-version">If you used a removed function<a class="anchor" aria-label="anchor" href="#if-you-used-a-removed-function-development-version"></a></h3>
+<p>These faults are in version 0.3.2:</p>
 <ul><li>
-<code><a href="../reference/fred_first_release.html">fred_first_release()</a></code>, <code><a href="../reference/fred_all_vintages.html">fred_all_vintages()</a></code> and <code><a href="../reference/fred_vintage_revisions.html">fred_vintage_revisions()</a></code> returned only missing values, because FRED names the columns of its reply after each vintage and the package looked for one called <code>value</code>. They now match FRED row for row. US real GDP growth in the four quarters of 2022 as first announced: -1.4%, -0.9%, 2.6% and 2.9% at an annual rate.</li>
+<code>fred_all_vintages()</code> and <code>fred_vintage_revisions()</code> returned only missing values.</li>
 <li>
-<code><a href="../reference/fred_all_vintages.html">fred_all_vintages()</a></code> has one row for each value an observation has had, with the days between which it stood.</li>
+<code>fred_real_time_panel()</code> gave an observation once, not once for each date asked for, if it had not changed between them. It labelled the others with the day they were published, not the date asked for.</li>
 <li>
-<code><a href="../reference/fred_first_release.html">fred_first_release()</a></code> gives the first number published, not the “missing” that sometimes stands before it. It warns when FRED’s archive starts after the observation was published, so that the first release is not known.</li>
+<code>fred_aggregate()</code> gave 0 as the sum of a period with no values, and <code>by = "week"</code> could fail.</li>
 <li>
-<code><a href="../reference/fred_real_time_panel.html">fred_real_time_panel()</a></code> returns one complete snapshot for each date, labelled in the new column <code>vintage_date</code>. It left out observations that had not changed since the previous vintage, and labelled the others with the release date, not the date asked for.</li>
-<li>Two panels with the same number of vintages and the same first and last date shared a cached file, so the second call returned the first call’s data.</li>
+<code>fred_interpolate(method = "linear")</code> went by row, not by date, so a gap of 31 days counted the same as one of 28.</li>
 <li>
-<code>frequency</code> is refused by the functions for which FRED cannot change it. Use <code><a href="../reference/fred_as_of.html">fred_as_of()</a></code> or <code><a href="../reference/fred_real_time_panel.html">fred_real_time_panel()</a></code>.</li>
+<code>fred_tags()</code> repeated some tags and missed others: asked for 3,000, it gave nearly 6,000 rows with about 5,000 different tags.</li>
 <li>
-<code><a href="../reference/fred_vintage_revisions.html">fred_vintage_revisions()</a></code> gains <code>units</code>, for revisions to growth rates. In levels, a new base year counts as a revision.</li>
+<code>fred_catalogue()</code> had consumer credit (<code>TOTALSL</code>) in billions of dollars. It is in millions.</li>
+<li>
+<code>fred_cite_series()</code> with <code>vintage_date</code> gave that date as the day the data were read.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="recessions-and-fed-meetings-development-version">Recessions and Fed meetings<a class="anchor" aria-label="anchor" href="#recessions-and-fed-meetings-development-version"></a></h3>
+<h3 id="corrections-results-change-development-version">Corrections: results change<a class="anchor" aria-label="anchor" href="#corrections-results-change-development-version"></a></h3>
 <ul><li>
+<code><a href="../reference/fred_first_release.html">fred_first_release()</a></code> returned only missing values. It now gives the first number published for each date, and warns when the date is older than FRED’s archive, so that the first number is not known. US growth in the four quarters of 2022 as first announced: -1.4%, -0.9%, 2.6% and 2.9% at an annual rate.</li>
+<li>
 <code><a href="../reference/fred_recession_dates.html">fred_recession_dates()</a></code> gave durations one month too long: the 2007 to 2009 recession lasted 18 months, not 19. They now match the NBER for all 34 recessions.</li>
-<li>The <code>flag</code> argument, and the shading in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>, stopped on the first day of the trough month. Days are now flagged from the month after the peak to the end of the trough month, as in FRED’s <code>USREC</code> and <code>USRECD</code>, which they match on every day since 1858.</li>
 <li>
-<code><a href="../reference/fred_fomc_dates.html">fred_fomc_dates()</a></code> has the 2027 meetings, and warns for years outside its table.</li>
+<code>fred_recession_dates(flag = )</code>, and the shading in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>, ended on the first day of the last month and began a month early. They now match FRED’s <code>USREC</code> and <code>USRECD</code>. A date before December 1854, where the NBER’s dates start, is <code>NA</code> with a warning. <code>flag</code> together with <code>from</code> or <code>to</code> is an error: it said that 1991 was not in a recession if <code>from</code> was 2000.</li>
+<li>
+<code><a href="../reference/fred_search.html">fred_search()</a></code> stopped at 1,000 series whatever <code>limit</code> said. It goes to 5,000, which is the most FRED allows, and says how many matches there are.</li>
+<li>In the results of <code><a href="../reference/fred_search.html">fred_search()</a></code>, <code><a href="../reference/fred_info.html">fred_info()</a></code> and <code><a href="../reference/fred_release_dates.html">fred_release_dates()</a></code>, dates are dates and counts are numbers. They were text, so popularity 9 sorted above
+<ol start="80" style="list-style-type: decimal"><li>The columns are the same when nothing is found.</li>
+</ol></li>
+<li>A release that does not exist is an error. It was an empty table.</li>
+<li>Series IDs come back in capitals, as FRED writes them, however they were typed. <code>fred_series("gdp")</code> gives <code>GDP</code> in <code>series_id</code>, or as the column name with <code>format = "wide"</code>.</li>
+<li>
+<code><a href="../reference/clear_cache.html">clear_cache()</a></code> deletes only files that the package saved. If <code>options(fred.cache_dir = )</code> pointed at a folder with your own work in it, it deleted that too. The usual folder was never affected.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="aggregating-and-filling-development-version">Aggregating and filling<a class="anchor" aria-label="anchor" href="#aggregating-and-filling-development-version"></a></h3>
+<h3 id="new-development-version">New<a class="anchor" aria-label="anchor" href="#new-development-version"></a></h3>
 <ul><li>
-<code>fred_aggregate(by = "week")</code> lost the first days of the year or failed. Weeks start on Monday.</li>
-<li>A period with no values is <code>NA</code>. The sum was 0, and the minimum and maximum were infinite.</li>
+<code><a href="../reference/fred_md.html">fred_md()</a></code> and <code><a href="../reference/fred_qd.html">fred_qd()</a></code> download FRED-MD and FRED-QD, McCracken and Ng’s research databases, in any edition since August 1999 and May 2018. <code>transform = TRUE</code> applies each series’ code as the authors’ own program does. No key is needed.</li>
+<li>When FRED cannot be reached, a saved copy is used even if it is more than a day old, with a warning that gives its date.</li>
+<li>Requests give up if FRED stops answering. They used to wait for ever. Passing faults are tried again, and the package stays within FRED’s limit of 120 requests a minute.</li>
+<li>Errors say which argument or series is at fault, and have classes such as <code>fred_error_not_found</code>. See <code><a href="../reference/fred_request.html">?fred_request</a></code>.</li>
 <li>
-<code>"first"</code> and <code>"last"</code> go by date, not by the order of the rows.</li>
-<li>
-<code>fred_interpolate(method = "linear")</code> goes by date. It went by row, so a gap of 31 days counted the same as one of 28.</li>
-<li>
-<code><a href="../reference/fred_interpolate.html">fred_interpolate()</a></code> gains <code>by</code>, to turn a quarterly series into a monthly one, which its help said it did.</li>
-<li>Both stop if a series has more than one value for a date, and treat the vintages of a panel apart.</li>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> puts dates at round years or months, keeps the legend off the lines, and draws a quarterly series that shares a table with a monthly one, which did not show.</li>
+<li>The guides are down to two, both run on FRED’s data. The one on revisions said that core CPI inflation changes a lot after it is published. It hardly changes. Core PCE inflation does.</li>
+<li>The package now needs httr2 1.2.2 or later, and rlang.</li>
 </ul></div>
-<div class="section level3">
-<h3 id="lists-from-fred-development-version">Lists from FRED<a class="anchor" aria-label="anchor" href="#lists-from-fred-development-version"></a></h3>
-<ul><li>
-<code><a href="../reference/fred_tags.html">fred_tags()</a></code> and <code><a href="../reference/fred_related_tags.html">fred_related_tags()</a></code> repeated some tags and missed others when there were more than 1,000. FRED’s own replies vary a little, so a few tags can still be missing from a long list; the help says so.</li>
-<li>
-<code>limit</code> was ignored by the category, release and tag functions, which are now complete by default.</li>
-<li>
-<code><a href="../reference/fred_updates.html">fred_updates()</a></code> returns at most 1,000 series. Beyond that FRED’s own pages repeat some and miss others.</li>
-<li>
-<code>popularity</code> and other counts are numbers, and <code>last_updated</code> is a time. They were text, so sorting by popularity put 9 above 80.</li>
-<li>A release, source, category or tag that does not exist is an error, not an empty result.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="series-citations-and-the-catalogue-development-version">Series, citations and the catalogue<a class="anchor" aria-label="anchor" href="#series-citations-and-the-catalogue-development-version"></a></h3>
-<ul><li>An error names the series at fault. Errors have classes, such as <code>fred_error_not_found</code>; see <code><a href="../reference/fred_request.html">?fred_request</a></code>.</li>
-<li>
-<code><a href="../reference/fred_cite_series.html">fred_cite_series()</a></code> with <code>vintage_date</code> gave that date as the day the data were read. It now cites ALFRED and the vintage, and the day of access separately. <code>fetch_metadata = TRUE</code> names the agency that produced the data, and stops for a series that does not exist.</li>
-<li>
-<code>citation("fred")</code> gives the installed version. It said 0.3.1.</li>
-<li>
-<code><a href="../reference/fred_catalogue.html">fred_catalogue()</a></code> has FRED’s own titles and units. It gave consumer credit (<code>TOTALSL</code>) in billions, not millions, and several index base years were out of date. It said that the Fed’s inflation target is for core PCE prices. The target is for headline PCE prices.</li>
-<li>
-<code><a href="../reference/fred_manifest.html">fred_manifest()</a></code> gave a different hash for the same data in different versions of R. Hashes from earlier versions of fred do not match the new ones.</li>
-<li>
-<code><a href="../reference/fred_browse.html">fred_browse()</a></code> reports a failed download. It printed an empty category.</li>
-<li>
-<code><a href="../reference/fred_qd.html">fred_qd()</a></code> finds the vintages of January to March 2019.</li>
-<li>
-<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> puts dates at round years or months, keeps the legend off the lines, draws a line for each vintage of a panel, and draws a quarterly series that shares a table with a monthly one, which was invisible.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="requests-development-version">Requests<a class="anchor" aria-label="anchor" href="#requests-development-version"></a></h3>
-<ul><li>Requests stay within FRED’s limit of 120 a minute. A long session could send twice as many in its first minute and be refused. If FRED does refuse, the request waits and tries again, unless it asks for more than a minute, which is an error.</li>
-<li>Failures at FRED’s end (HTTP 500, 502 and 504) are tried again too.</li>
-<li>A download that fails or stops half way no longer leaves a damaged file in the cache.</li>
-<li>fred now needs httr2 1.2.2 or later.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="guides-development-version">Guides<a class="anchor" aria-label="anchor" href="#guides-development-version"></a></h3>
-<ul><li>All four guides are rebuilt from FRED data. The charts in “Getting started” were drawn from made-up numbers, and that guide wrongly said that <code><a href="../reference/fred_set_key.html">fred_set_key()</a></code> saves the key. The guide on revisions said that core CPI inflation changes a lot after it is published. It hardly changes; core PCE inflation does. The guide on nowcasting said that errors in real time are 30% to 100% larger, with no source. It now runs the test.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="the-cache-development-version">The cache<a class="anchor" aria-label="anchor" href="#the-cache-development-version"></a></h3>
-<ul><li>
-<code><a href="../reference/clear_cache.html">clear_cache()</a></code> deletes only files that fred downloaded. If you had pointed <code>options(fred.cache_dir = )</code> at a folder that held your own work, it deleted everything in it, including subfolders. The default cache folder was never affected. <code><a href="../reference/fred_cache_info.html">fred_cache_info()</a></code> counts the same files. The package’s tests no longer clear your own cache.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="fred-md-and-fred-qd-development-version">FRED-MD and FRED-QD<a class="anchor" aria-label="anchor" href="#fred-md-and-fred-qd-development-version"></a></h3>
-<p><code><a href="../reference/fred_md.html">fred_md()</a></code> and <code><a href="../reference/fred_qd.html">fred_qd()</a></code> download McCracken and Ng’s monthly and quarterly databases for macroeconomic research from the St. Louis Fed website. No API key is needed. Any vintage can be requested, back to August 1999 for FRED-MD and May 2018 for FRED-QD, for pseudo-real-time forecasting; vintages from past years come from zip archives that are downloaded once and cached. <code>transform = TRUE</code> applies each series’ transformation code as the authors’ MATLAB code does; on the November 2026 vintages the result is identical to <code>BVAR::fred_transform()</code>. FRED-QD dates are moved to the first day of the quarter, so they join with <code><a href="../reference/fred_series.html">fred_series()</a></code> output.</p>
-<p>The latest vintage is read from the list of files on the St. Louis Fed page, not from the site’s <code>current.csv</code>, which on 2026-12-20 still held the October 2025 vintage.</p>
-<p>Wide results with more than 20 columns now print only their first 8 columns and 10 rows, and <code><a href="../reference/fred_manifest.html">fred_manifest()</a></code> records the dataset and source file of FRED-MD and FRED-QD results.</p>
-</div>
-<div class="section level3">
-<h3 id="stalled-requests-no-longer-hang-the-session-development-version">Stalled requests no longer hang the session<a class="anchor" aria-label="anchor" href="#stalled-requests-no-longer-hang-the-session-development-version"></a></h3>
-<p><code><a href="../reference/fred_request.html">fred_request()</a></code>, and every function built on it, set no HTTP timeout, so a FRED server that accepted the connection and then stalled hung the R session indefinitely (and would hang a CRAN check). Requests now give up if the connection takes over 20 seconds to open or the transfer stalls for 60 seconds, and report the usual “Failed to connect to the FRED API” error. Slow but progressing downloads are unaffected.</p>
-</div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.2" id="fred-032">fred 0.3.2<a class="anchor" aria-label="anchor" href="#fred-032"></a></h2><p class="text-muted">CRAN release: 2026-11-01</p>
@@ -154,7 +167,7 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.1" id="fred-031">fred 0.3.1<a class="anchor" aria-label="anchor" href="#fred-031"></a></h2><p class="text-muted">CRAN release: 2026-09-09</p>
 <p>Resubmission of 0.3.0, which CRAN’s incoming checks rejected on 2026-09-08. Two problems, both now fixed.</p>
-<ul><li><p>The <code>donttest</code> additional check ran <code><a href="../reference/fred_all_vintages.html">fred_all_vintages()</a></code> on a machine with no <code>FRED_API_KEY</code> and it aborted rather than failing gracefully. 0.3.0 wrapped 14 example blocks in <code><a href="https://rdrr.io/r/base/try.html" class="external-link">try()</a></code> but missed 14 more, including every vintage helper and <code><a href="../reference/fred_get_key.html">fred_get_key()</a></code> itself. All of them are wrapped now. Verified by extracting every generated example with <code>tools::Rd2ex(commentDonttest = FALSE)</code> and running all 35 with the API key unset: none errors.</p></li>
+<ul><li><p>The <code>donttest</code> additional check ran <code>fred_all_vintages()</code> on a machine with no <code>FRED_API_KEY</code> and it aborted rather than failing gracefully. 0.3.0 wrapped 14 example blocks in <code><a href="https://rdrr.io/r/base/try.html" class="external-link">try()</a></code> but missed 14 more, including every vintage helper and <code>fred_get_key()</code> itself. All of them are wrapped now. Verified by extracting every generated example with <code>tools::Rd2ex(commentDonttest = FALSE)</code> and running all 35 with the API key unset: none errors.</p></li>
 <li><p><code>inst/CITATION</code> carried <code>doi = "10.5281/zenodo.fred"</code>, a placeholder that was never replaced with a real deposit. It resolves to 404 on both CrossRef and DataCite, which CRAN flagged as an invalid DOI. There is no Zenodo record for this package, so the field has been removed rather than corrected.</p></li>
 </ul></div>
     <div class="section level2">
@@ -167,33 +180,33 @@
 </div>
 <div class="section level3">
 <h3 id="discoverability-and-reference-data-0-3-0">Discoverability and reference data<a class="anchor" aria-label="anchor" href="#discoverability-and-reference-data-0-3-0"></a></h3>
-<ul><li>New <code><a href="../reference/fred_catalogue.html">fred_catalogue()</a></code> returns an offline curated catalogue of around 50 widely used FRED series (GDP, employment, inflation, rates, housing, financial, money/credit, trade/FX, consumer, fiscal). Filter by category or free-text. No API call required.</li>
-<li>New <code><a href="../reference/fred_browse.html">fred_browse()</a></code> pretty-prints the FRED category tree. With no arguments, shows the eight top-level categories from a static reference (no API call). Pass a <code>category_id</code> to drill into children.</li>
+<ul><li>New <code>fred_catalogue()</code> returns an offline curated catalogue of around 50 widely used FRED series (GDP, employment, inflation, rates, housing, financial, money/credit, trade/FX, consumer, fiscal). Filter by category or free-text. No API call required.</li>
+<li>New <code>fred_browse()</code> pretty-prints the FRED category tree. With no arguments, shows the eight top-level categories from a static reference (no API call). Pass a <code>category_id</code> to drill into children.</li>
 <li>New <code><a href="../reference/fred_recession_dates.html">fred_recession_dates()</a></code> returns NBER business-cycle reference dates (peak, trough, duration) since 1857. Pass a vector of dates to <code>flag</code> to get back per-observation in-recession indicators for use as a regression covariate.</li>
-<li>New <code><a href="../reference/fred_fomc_dates.html">fred_fomc_dates()</a></code> returns FOMC scheduled meeting decision dates 2017 to 2026, including SEP-meeting flags. Selected unscheduled meetings during stress periods are included.</li>
+<li>New <code>fred_fomc_dates()</code> returns FOMC scheduled meeting decision dates 2017 to 2026, including SEP-meeting flags. Selected unscheduled meetings during stress periods are included.</li>
 <li>
-<code>fred_tbl</code> now threads through <code><a href="../reference/fred_search.html">fred_search()</a></code>, <code><a href="../reference/fred_category.html">fred_category()</a></code>, <code><a href="../reference/fred_category_children.html">fred_category_children()</a></code>, <code><a href="../reference/fred_category_series.html">fred_category_series()</a></code>, <code><a href="../reference/fred_releases.html">fred_releases()</a></code>, <code><a href="../reference/fred_release_series.html">fred_release_series()</a></code>, <code><a href="../reference/fred_release_dates.html">fred_release_dates()</a></code>, <code><a href="../reference/fred_sources.html">fred_sources()</a></code>, <code><a href="../reference/fred_source_releases.html">fred_source_releases()</a></code>, <code><a href="../reference/fred_tags.html">fred_tags()</a></code>, <code><a href="../reference/fred_related_tags.html">fred_related_tags()</a></code>, and <code><a href="../reference/fred_updates.html">fred_updates()</a></code>. Their print headers now show the endpoint and search query (where applicable).</li>
+<code>fred_tbl</code> now threads through <code><a href="../reference/fred_search.html">fred_search()</a></code>, <code>fred_category()</code>, <code>fred_category_children()</code>, <code>fred_category_series()</code>, <code>fred_releases()</code>, <code>fred_release_series()</code>, <code><a href="../reference/fred_release_dates.html">fred_release_dates()</a></code>, <code>fred_sources()</code>, <code>fred_source_releases()</code>, <code>fred_tags()</code>, <code>fred_related_tags()</code>, and <code>fred_updates()</code>. Their print headers now show the endpoint and search query (where applicable).</li>
 <li>New <code><a href="../reference/summary.fred_tbl.html">summary.fred_tbl()</a></code> prints query metadata, dimensions, date range, and value range before the standard <code>summary.data.frame</code> output.</li>
 <li>New <code>[.fred_tbl()</code> preserves the <code>fred_tbl</code> class and <code>fred_query</code> attribute when subsetting.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="workflow-utilities-and-plotting-0-3-0">Workflow utilities and plotting<a class="anchor" aria-label="anchor" href="#workflow-utilities-and-plotting-0-3-0"></a></h3>
-<ul><li>New <code><a href="../reference/fred_event_window.html">fred_event_window()</a></code> extracts data inside a <code>c(before, after)</code> day window around event dates. Works on both long and wide format. Handy for event studies around FOMC decisions, recession peaks, or release dates.</li>
-<li>New <code><a href="../reference/fred_aggregate.html">fred_aggregate()</a></code> aggregates long or wide format data to a coarser calendar frequency (week / month / quarter / year) using <code>mean</code>, <code>sum</code>, <code>first</code>, <code>last</code>, <code>median</code>, <code>min</code>, or <code>max</code>. Complements server-side aggregation in <code>fred_series(frequency = ...)</code>.</li>
-<li>New <code><a href="../reference/fred_interpolate.html">fred_interpolate()</a></code> fills <code>NA</code> values via last-observation-carry- forward (<code>"locf"</code>) or linear interpolation (<code>"linear"</code>). Useful for mixed-frequency analysis.</li>
+<ul><li>New <code>fred_event_window()</code> extracts data inside a <code>c(before, after)</code> day window around event dates. Works on both long and wide format. Handy for event studies around FOMC decisions, recession peaks, or release dates.</li>
+<li>New <code>fred_aggregate()</code> aggregates long or wide format data to a coarser calendar frequency (week / month / quarter / year) using <code>mean</code>, <code>sum</code>, <code>first</code>, <code>last</code>, <code>median</code>, <code>min</code>, or <code>max</code>. Complements server-side aggregation in <code>fred_series(frequency = ...)</code>.</li>
+<li>New <code>fred_interpolate()</code> fills <code>NA</code> values via last-observation-carry- forward (<code>"locf"</code>) or linear interpolation (<code>"linear"</code>). Useful for mixed-frequency analysis.</li>
 <li>New <code><a href="../reference/plot.fred_tbl.html">plot.fred_tbl()</a></code> default plot method. Detects long or wide format, draws one line per series, and shades NBER recession periods. Uses base graphics: no <code>ggplot2</code> dependency.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="reproducibility-helpers-0-3-0">Reproducibility helpers<a class="anchor" aria-label="anchor" href="#reproducibility-helpers-0-3-0"></a></h3>
-<ul><li>New <code><a href="../reference/fred_cite_series.html">fred_cite_series()</a></code> produces a citation for a FRED series in BibTeX, plain text, or <code>bibentry</code> form. Works offline (falls back to the series ID as the title); pass <code>fetch_metadata = TRUE</code> to use the official series title from <code><a href="../reference/fred_info.html">fred_info()</a></code>. Supports vintage-date pinning so cited data is reproducible even after revisions.</li>
-<li>New <code><a href="../reference/fred_manifest.html">fred_manifest()</a></code> snapshots one or more <code>fred_tbl</code> objects as a YAML manifest with query metadata, dimensions, date range, and an MD5 hash of each object. Saving the manifest alongside paper code lets reviewers verify that the underlying data is unchanged.</li>
-<li>New <code><a href="../reference/fred_vintage_revisions.html">fred_vintage_revisions()</a></code> returns per-observation revision summary statistics (n_vintages, first/final value, total revision, mean/SD of inter-vintage changes, days to final). Useful for choosing low-revision series for nowcasting and real-time analysis.</li>
+<ul><li>New <code>fred_cite_series()</code> produces a citation for a FRED series in BibTeX, plain text, or <code>bibentry</code> form. Works offline (falls back to the series ID as the title); pass <code>fetch_metadata = TRUE</code> to use the official series title from <code><a href="../reference/fred_info.html">fred_info()</a></code>. Supports vintage-date pinning so cited data is reproducible even after revisions.</li>
+<li>New <code>fred_manifest()</code> snapshots one or more <code>fred_tbl</code> objects as a YAML manifest with query metadata, dimensions, date range, and an MD5 hash of each object. Saving the manifest alongside paper code lets reviewers verify that the underlying data is unchanged.</li>
+<li>New <code>fred_vintage_revisions()</code> returns per-observation revision summary statistics (n_vintages, first/final value, total revision, mean/SD of inter-vintage changes, days to final). Useful for choosing low-revision series for nowcasting and real-time analysis.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="vignettes-0-3-0">Vignettes<a class="anchor" aria-label="anchor" href="#vignettes-0-3-0"></a></h3>
 <ul><li>New vignette <code>multi-series-workflows</code>: fetch, transform, widen, plot.</li>
 <li>New vignette <code>nowcasting-with-fred</code>: pseudo-real-time GDP nowcasting using monthly indicators, with vintage-aware backtesting (pairs with the <code>nowcast</code> package).</li>
-<li>New vignette <code>inflation-revisions</code>: tracking core inflation revisions using <code><a href="../reference/fred_real_time_panel.html">fred_real_time_panel()</a></code> aligned to FOMC SEP meeting dates.</li>
+<li>New vignette <code>inflation-revisions</code>: tracking core inflation revisions using <code>fred_real_time_panel()</code> aligned to FOMC SEP meeting dates.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="documentation-0-3-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-3-0"></a></h3>
@@ -215,11 +228,11 @@
 <li>
 <code><a href="../reference/fred_first_release.html">fred_first_release()</a></code> returns only the initial release of each observation, with no subsequent revisions.</li>
 <li>
-<code><a href="../reference/fred_all_vintages.html">fred_all_vintages()</a></code> returns the full revision history.</li>
+<code>fred_all_vintages()</code> returns the full revision history.</li>
 <li>
-<code><a href="../reference/fred_real_time_panel.html">fred_real_time_panel()</a></code> returns the values that were available on each of a chosen set of vintage dates.</li>
+<code>fred_real_time_panel()</code> returns the values that were available on each of a chosen set of vintage dates.</li>
 </ul></li>
-<li>New <code><a href="../reference/fred_cache_info.html">fred_cache_info()</a></code> reports the cache directory, file count, total size, and per-file metadata. Useful for debugging stale results.</li>
+<li>New <code>fred_cache_info()</code> reports the cache directory, file count, total size, and per-file metadata. Useful for debugging stale results.</li>
 <li>All observation results are now returned as <code>fred_tbl</code>, a thin <code>data.frame</code> subclass with a one-line provenance header showing the query (series count, observation count, units, transform, frequency, vintage). The header is informational; downstream code can keep treating the result as a plain data frame.</li>
 </ul></div>
 <div class="section level3">

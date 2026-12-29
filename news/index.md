@@ -2,186 +2,127 @@
 
 ## fred (development version)
 
-Every function was checked against what FRED, the NBER and the Federal
-Reserve publish. Several gave wrong answers, and results change.
+### Cut to thirteen functions
 
-### Past vintages
+The package had 36 functions. It now does the everyday jobs: find a
+series, get it as it is today or as it was on a past date, get FRED-MD
+and FRED-QD, and mark recessions.
+[`fred_request()`](https://charlescoverdale.github.io/fred/reference/fred_request.md)
+reaches the rest of FRED’s main service. It gives a list, and its help
+page shows how to turn that into a data frame.
 
-- [`fred_first_release()`](https://charlescoverdale.github.io/fred/reference/fred_first_release.md),
-  [`fred_all_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_all_vintages.md)
-  and
-  [`fred_vintage_revisions()`](https://charlescoverdale.github.io/fred/reference/fred_vintage_revisions.md)
-  returned only missing values, because FRED names the columns of its
-  reply after each vintage and the package looked for one called
-  `value`. They now match FRED row for row. US real GDP growth in the
-  four quarters of 2022 as first announced: -1.4%, -0.9%, 2.6% and 2.9%
-  at an annual rate.
-- [`fred_all_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_all_vintages.md)
-  has one row for each value an observation has had, with the days
-  between which it stood.
+| Removed | Use instead |
+|----|----|
+| `fred_releases()` | `fred_request("releases")$releases` |
+| `fred_release_series()` | `fred_request("release/series", release_id = 53)$seriess` |
+| `fred_sources()` | `fred_request("sources")$sources` |
+| `fred_source_releases()` | `fred_request("source/releases", source_id = 18)$releases` |
+| `fred_category()` | `fred_request("category", category_id = 106)$categories` |
+| `fred_category_children()`, `fred_browse()` | `fred_request("category/children", category_id = 0)$categories` |
+| `fred_category_series()` | `fred_request("category/series", category_id = 106)$seriess` |
+| `fred_tags()` | `fred_request("tags", search_text = "inflation")$tags` |
+| `fred_related_tags()` | `fred_request("related_tags", tag_names = "usa;quarterly")$tags` |
+| `fred_updates()` | `fred_request("series/updates")$seriess` |
+| `fred_catalogue()` | `fred_search("gdp", order_by = "popularity")` |
+| `fred_all_vintages()` | `fred_request("series/observations", series_id = "GDPC1", realtime_start = "1776-07-04", realtime_end = "9999-12-31")$observations` |
+| `fred_real_time_panel()` | `do.call(rbind, lapply(days, function(day) fred_as_of("GDPC1", day)))` |
+| `fred_vintage_revisions()` | [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md) minus [`fred_first_release()`](https://charlescoverdale.github.io/fred/reference/fred_first_release.md), both with `units = "pca"` or another growth rate |
+| `fred_aggregate()` | `fred_series("DGS10", frequency = "m")`, with `aggregation = "avg"`, `"sum"` or `"eop"` |
+| `fred_interpolate()` | `approx(x$date, x$value, xout = x$date)`; add `method = "constant"` to carry the last value forward |
+| `fred_event_window()` | `x[abs(as.numeric(x$date - event)) <= 5, ]` |
+| `fred_fomc_dates()` | The [Fed’s calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) |
+| `fred_cite_series()` | “Suggested citation” on the series’ page on the [FRED website](https://fred.stlouisfed.org/) |
+| `fred_manifest()` | [`saveRDS()`](https://rdrr.io/r/base/readRDS.html) keeps the data and `attr(x, "fred_query")` says how they were asked for |
+| `fred_cache_info()` | `list.files(tools::R_user_dir("fred", "cache"))` |
+| `fred_get_key()` | `Sys.getenv("FRED_API_KEY")` |
+
+FRED sends at most 1,000 entries at a time.
+[`?fred_request`](https://charlescoverdale.github.io/fred/reference/fred_request.md)
+shows how to ask for the next ones.
+
+### If you used a removed function
+
+These faults are in version 0.3.2:
+
+- `fred_all_vintages()` and `fred_vintage_revisions()` returned only
+  missing values.
+- `fred_real_time_panel()` gave an observation once, not once for each
+  date asked for, if it had not changed between them. It labelled the
+  others with the day they were published, not the date asked for.
+- `fred_aggregate()` gave 0 as the sum of a period with no values, and
+  `by = "week"` could fail.
+- `fred_interpolate(method = "linear")` went by row, not by date, so a
+  gap of 31 days counted the same as one of 28.
+- `fred_tags()` repeated some tags and missed others: asked for 3,000,
+  it gave nearly 6,000 rows with about 5,000 different tags.
+- `fred_catalogue()` had consumer credit (`TOTALSL`) in billions of
+  dollars. It is in millions.
+- `fred_cite_series()` with `vintage_date` gave that date as the day the
+  data were read.
+
+### Corrections: results change
+
 - [`fred_first_release()`](https://charlescoverdale.github.io/fred/reference/fred_first_release.md)
-  gives the first number published, not the “missing” that sometimes
-  stands before it. It warns when FRED’s archive starts after the
-  observation was published, so that the first release is not known.
-- [`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md)
-  returns one complete snapshot for each date, labelled in the new
-  column `vintage_date`. It left out observations that had not changed
-  since the previous vintage, and labelled the others with the release
-  date, not the date asked for.
-- Two panels with the same number of vintages and the same first and
-  last date shared a cached file, so the second call returned the first
-  call’s data.
-- `frequency` is refused by the functions for which FRED cannot change
-  it. Use
-  [`fred_as_of()`](https://charlescoverdale.github.io/fred/reference/fred_as_of.md)
-  or
-  [`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md).
-- [`fred_vintage_revisions()`](https://charlescoverdale.github.io/fred/reference/fred_vintage_revisions.md)
-  gains `units`, for revisions to growth rates. In levels, a new base
-  year counts as a revision.
-
-### Recessions and Fed meetings
-
+  returned only missing values. It now gives the first number published
+  for each date, and warns when the date is older than FRED’s archive,
+  so that the first number is not known. US growth in the four quarters
+  of 2022 as first announced: -1.4%, -0.9%, 2.6% and 2.9% at an annual
+  rate.
 - [`fred_recession_dates()`](https://charlescoverdale.github.io/fred/reference/fred_recession_dates.md)
   gave durations one month too long: the 2007 to 2009 recession lasted
   18 months, not 19. They now match the NBER for all 34 recessions.
-- The `flag` argument, and the shading in
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html), stopped on
-  the first day of the trough month. Days are now flagged from the month
-  after the peak to the end of the trough month, as in FRED’s `USREC`
-  and `USRECD`, which they match on every day since 1858.
-- [`fred_fomc_dates()`](https://charlescoverdale.github.io/fred/reference/fred_fomc_dates.md)
-  has the 2027 meetings, and warns for years outside its table.
-
-### Aggregating and filling
-
-- `fred_aggregate(by = "week")` lost the first days of the year or
-  failed. Weeks start on Monday.
-- A period with no values is `NA`. The sum was 0, and the minimum and
-  maximum were infinite.
-- `"first"` and `"last"` go by date, not by the order of the rows.
-- `fred_interpolate(method = "linear")` goes by date. It went by row, so
-  a gap of 31 days counted the same as one of 28.
-- [`fred_interpolate()`](https://charlescoverdale.github.io/fred/reference/fred_interpolate.md)
-  gains `by`, to turn a quarterly series into a monthly one, which its
-  help said it did.
-- Both stop if a series has more than one value for a date, and treat
-  the vintages of a panel apart.
-
-### Lists from FRED
-
-- [`fred_tags()`](https://charlescoverdale.github.io/fred/reference/fred_tags.md)
+- `fred_recession_dates(flag = )`, and the shading in
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html), ended on the
+  first day of the last month and began a month early. They now match
+  FRED’s `USREC` and `USRECD`. A date before December 1854, where the
+  NBER’s dates start, is `NA` with a warning. `flag` together with
+  `from` or `to` is an error: it said that 1991 was not in a recession
+  if `from` was 2000.
+- [`fred_search()`](https://charlescoverdale.github.io/fred/reference/fred_search.md)
+  stopped at 1,000 series whatever `limit` said. It goes to 5,000, which
+  is the most FRED allows, and says how many matches there are.
+- In the results of
+  [`fred_search()`](https://charlescoverdale.github.io/fred/reference/fred_search.md),
+  [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.md)
   and
-  [`fred_related_tags()`](https://charlescoverdale.github.io/fred/reference/fred_related_tags.md)
-  repeated some tags and missed others when there were more than 1,000.
-  FRED’s own replies vary a little, so a few tags can still be missing
-  from a long list; the help says so.
-- `limit` was ignored by the category, release and tag functions, which
-  are now complete by default.
-- [`fred_updates()`](https://charlescoverdale.github.io/fred/reference/fred_updates.md)
-  returns at most 1,000 series. Beyond that FRED’s own pages repeat some
-  and miss others.
-- `popularity` and other counts are numbers, and `last_updated` is a
-  time. They were text, so sorting by popularity put 9 above 80.
-- A release, source, category or tag that does not exist is an error,
-  not an empty result.
-
-### Series, citations and the catalogue
-
-- An error names the series at fault. Errors have classes, such as
-  `fred_error_not_found`; see
-  [`?fred_request`](https://charlescoverdale.github.io/fred/reference/fred_request.md).
-- [`fred_cite_series()`](https://charlescoverdale.github.io/fred/reference/fred_cite_series.md)
-  with `vintage_date` gave that date as the day the data were read. It
-  now cites ALFRED and the vintage, and the day of access separately.
-  `fetch_metadata = TRUE` names the agency that produced the data, and
-  stops for a series that does not exist.
-- `citation("fred")` gives the installed version. It said 0.3.1.
-- [`fred_catalogue()`](https://charlescoverdale.github.io/fred/reference/fred_catalogue.md)
-  has FRED’s own titles and units. It gave consumer credit (`TOTALSL`)
-  in billions, not millions, and several index base years were out of
-  date. It said that the Fed’s inflation target is for core PCE prices.
-  The target is for headline PCE prices.
-- [`fred_manifest()`](https://charlescoverdale.github.io/fred/reference/fred_manifest.md)
-  gave a different hash for the same data in different versions of R.
-  Hashes from earlier versions of fred do not match the new ones.
-- [`fred_browse()`](https://charlescoverdale.github.io/fred/reference/fred_browse.md)
-  reports a failed download. It printed an empty category.
-- [`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.md)
-  finds the vintages of January to March 2019.
-- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) puts dates at
-  round years or months, keeps the legend off the lines, draws a line
-  for each vintage of a panel, and draws a quarterly series that shares
-  a table with a monthly one, which was invisible.
-
-### Requests
-
-- Requests stay within FRED’s limit of 120 a minute. A long session
-  could send twice as many in its first minute and be refused. If FRED
-  does refuse, the request waits and tries again, unless it asks for
-  more than a minute, which is an error.
-- Failures at FRED’s end (HTTP 500, 502 and 504) are tried again too.
-- A download that fails or stops half way no longer leaves a damaged
-  file in the cache.
-- fred now needs httr2 1.2.2 or later.
-
-### Guides
-
-- All four guides are rebuilt from FRED data. The charts in “Getting
-  started” were drawn from made-up numbers, and that guide wrongly said
-  that
-  [`fred_set_key()`](https://charlescoverdale.github.io/fred/reference/fred_set_key.md)
-  saves the key. The guide on revisions said that core CPI inflation
-  changes a lot after it is published. It hardly changes; core PCE
-  inflation does. The guide on nowcasting said that errors in real time
-  are 30% to 100% larger, with no source. It now runs the test.
-
-### The cache
-
+  [`fred_release_dates()`](https://charlescoverdale.github.io/fred/reference/fred_release_dates.md),
+  dates are dates and counts are numbers. They were text, so popularity
+  9 sorted above
+  80. The columns are the same when nothing is found.
+- A release that does not exist is an error. It was an empty table.
+- Series IDs come back in capitals, as FRED writes them, however they
+  were typed. `fred_series("gdp")` gives `GDP` in `series_id`, or as the
+  column name with `format = "wide"`.
 - [`clear_cache()`](https://charlescoverdale.github.io/fred/reference/clear_cache.md)
-  deletes only files that fred downloaded. If you had pointed
-  `options(fred.cache_dir = )` at a folder that held your own work, it
-  deleted everything in it, including subfolders. The default cache
-  folder was never affected.
-  [`fred_cache_info()`](https://charlescoverdale.github.io/fred/reference/fred_cache_info.md)
-  counts the same files. The package’s tests no longer clear your own
-  cache.
+  deletes only files that the package saved. If
+  `options(fred.cache_dir = )` pointed at a folder with your own work in
+  it, it deleted that too. The usual folder was never affected.
 
-### FRED-MD and FRED-QD
+### New
 
-[`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md)
-and
-[`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.md)
-download McCracken and Ng’s monthly and quarterly databases for
-macroeconomic research from the St. Louis Fed website. No API key is
-needed. Any vintage can be requested, back to August 1999 for FRED-MD
-and May 2018 for FRED-QD, for pseudo-real-time forecasting; vintages
-from past years come from zip archives that are downloaded once and
-cached. `transform = TRUE` applies each series’ transformation code as
-the authors’ MATLAB code does; on the November 2026 vintages the result
-is identical to `BVAR::fred_transform()`. FRED-QD dates are moved to the
-first day of the quarter, so they join with
-[`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
-output.
-
-The latest vintage is read from the list of files on the St. Louis Fed
-page, not from the site’s `current.csv`, which on 2026-12-20 still held
-the October 2025 vintage.
-
-Wide results with more than 20 columns now print only their first 8
-columns and 10 rows, and
-[`fred_manifest()`](https://charlescoverdale.github.io/fred/reference/fred_manifest.md)
-records the dataset and source file of FRED-MD and FRED-QD results.
-
-### Stalled requests no longer hang the session
-
-[`fred_request()`](https://charlescoverdale.github.io/fred/reference/fred_request.md),
-and every function built on it, set no HTTP timeout, so a FRED server
-that accepted the connection and then stalled hung the R session
-indefinitely (and would hang a CRAN check). Requests now give up if the
-connection takes over 20 seconds to open or the transfer stalls for 60
-seconds, and report the usual “Failed to connect to the FRED API” error.
-Slow but progressing downloads are unaffected.
+- [`fred_md()`](https://charlescoverdale.github.io/fred/reference/fred_md.md)
+  and
+  [`fred_qd()`](https://charlescoverdale.github.io/fred/reference/fred_qd.md)
+  download FRED-MD and FRED-QD, McCracken and Ng’s research databases,
+  in any edition since August 1999 and May 2018. `transform = TRUE`
+  applies each series’ code as the authors’ own program does. No key is
+  needed.
+- When FRED cannot be reached, a saved copy is used even if it is more
+  than a day old, with a warning that gives its date.
+- Requests give up if FRED stops answering. They used to wait for ever.
+  Passing faults are tried again, and the package stays within FRED’s
+  limit of 120 requests a minute.
+- Errors say which argument or series is at fault, and have classes such
+  as `fred_error_not_found`. See
+  [`?fred_request`](https://charlescoverdale.github.io/fred/reference/fred_request.md).
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) puts dates at
+  round years or months, keeps the legend off the lines, and draws a
+  quarterly series that shares a table with a monthly one, which did not
+  show.
+- The guides are down to two, both run on FRED’s data. The one on
+  revisions said that core CPI inflation changes a lot after it is
+  published. It hardly changes. Core PCE inflation does.
+- The package now needs httr2 1.2.2 or later, and rlang.
 
 ## fred 0.3.2
 
@@ -225,16 +166,14 @@ CRAN release: 2026-09-09
 Resubmission of 0.3.0, which CRAN’s incoming checks rejected on
 2026-09-08. Two problems, both now fixed.
 
-- The `donttest` additional check ran
-  [`fred_all_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_all_vintages.md)
-  on a machine with no `FRED_API_KEY` and it aborted rather than failing
-  gracefully. 0.3.0 wrapped 14 example blocks in
+- The `donttest` additional check ran `fred_all_vintages()` on a machine
+  with no `FRED_API_KEY` and it aborted rather than failing gracefully.
+  0.3.0 wrapped 14 example blocks in
   [`try()`](https://rdrr.io/r/base/try.html) but missed 14 more,
-  including every vintage helper and
-  [`fred_get_key()`](https://charlescoverdale.github.io/fred/reference/fred_get_key.md)
-  itself. All of them are wrapped now. Verified by extracting every
-  generated example with `tools::Rd2ex(commentDonttest = FALSE)` and
-  running all 35 with the API key unset: none errors.
+  including every vintage helper and `fred_get_key()` itself. All of
+  them are wrapped now. Verified by extracting every generated example
+  with `tools::Rd2ex(commentDonttest = FALSE)` and running all 35 with
+  the API key unset: none errors.
 
 - `inst/CITATION` carried `doi = "10.5281/zenodo.fred"`, a placeholder
   that was never replaced with a real deposit. It resolves to 404 on
@@ -265,44 +204,30 @@ is the rule obr was archived under on 2026-08-22.
 
 ### Discoverability and reference data
 
-- New
-  [`fred_catalogue()`](https://charlescoverdale.github.io/fred/reference/fred_catalogue.md)
-  returns an offline curated catalogue of around 50 widely used FRED
-  series (GDP, employment, inflation, rates, housing, financial,
-  money/credit, trade/FX, consumer, fiscal). Filter by category or
-  free-text. No API call required.
-- New
-  [`fred_browse()`](https://charlescoverdale.github.io/fred/reference/fred_browse.md)
-  pretty-prints the FRED category tree. With no arguments, shows the
-  eight top-level categories from a static reference (no API call). Pass
-  a `category_id` to drill into children.
+- New `fred_catalogue()` returns an offline curated catalogue of around
+  50 widely used FRED series (GDP, employment, inflation, rates,
+  housing, financial, money/credit, trade/FX, consumer, fiscal). Filter
+  by category or free-text. No API call required.
+- New `fred_browse()` pretty-prints the FRED category tree. With no
+  arguments, shows the eight top-level categories from a static
+  reference (no API call). Pass a `category_id` to drill into children.
 - New
   [`fred_recession_dates()`](https://charlescoverdale.github.io/fred/reference/fred_recession_dates.md)
   returns NBER business-cycle reference dates (peak, trough, duration)
   since 1857. Pass a vector of dates to `flag` to get back
   per-observation in-recession indicators for use as a regression
   covariate.
-- New
-  [`fred_fomc_dates()`](https://charlescoverdale.github.io/fred/reference/fred_fomc_dates.md)
-  returns FOMC scheduled meeting decision dates 2017 to 2026, including
-  SEP-meeting flags. Selected unscheduled meetings during stress periods
-  are included.
+- New `fred_fomc_dates()` returns FOMC scheduled meeting decision dates
+  2017 to 2026, including SEP-meeting flags. Selected unscheduled
+  meetings during stress periods are included.
 - `fred_tbl` now threads through
   [`fred_search()`](https://charlescoverdale.github.io/fred/reference/fred_search.md),
-  [`fred_category()`](https://charlescoverdale.github.io/fred/reference/fred_category.md),
-  [`fred_category_children()`](https://charlescoverdale.github.io/fred/reference/fred_category_children.md),
-  [`fred_category_series()`](https://charlescoverdale.github.io/fred/reference/fred_category_series.md),
-  [`fred_releases()`](https://charlescoverdale.github.io/fred/reference/fred_releases.md),
-  [`fred_release_series()`](https://charlescoverdale.github.io/fred/reference/fred_release_series.md),
+  `fred_category()`, `fred_category_children()`,
+  `fred_category_series()`, `fred_releases()`, `fred_release_series()`,
   [`fred_release_dates()`](https://charlescoverdale.github.io/fred/reference/fred_release_dates.md),
-  [`fred_sources()`](https://charlescoverdale.github.io/fred/reference/fred_sources.md),
-  [`fred_source_releases()`](https://charlescoverdale.github.io/fred/reference/fred_source_releases.md),
-  [`fred_tags()`](https://charlescoverdale.github.io/fred/reference/fred_tags.md),
-  [`fred_related_tags()`](https://charlescoverdale.github.io/fred/reference/fred_related_tags.md),
-  and
-  [`fred_updates()`](https://charlescoverdale.github.io/fred/reference/fred_updates.md).
-  Their print headers now show the endpoint and search query (where
-  applicable).
+  `fred_sources()`, `fred_source_releases()`, `fred_tags()`,
+  `fred_related_tags()`, and `fred_updates()`. Their print headers now
+  show the endpoint and search query (where applicable).
 - New
   [`summary.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/summary.fred_tbl.md)
   prints query metadata, dimensions, date range, and value range before
@@ -312,22 +237,17 @@ is the rule obr was archived under on 2026-08-22.
 
 ### Workflow utilities and plotting
 
-- New
-  [`fred_event_window()`](https://charlescoverdale.github.io/fred/reference/fred_event_window.md)
-  extracts data inside a `c(before, after)` day window around event
-  dates. Works on both long and wide format. Handy for event studies
-  around FOMC decisions, recession peaks, or release dates.
-- New
-  [`fred_aggregate()`](https://charlescoverdale.github.io/fred/reference/fred_aggregate.md)
-  aggregates long or wide format data to a coarser calendar frequency
-  (week / month / quarter / year) using `mean`, `sum`, `first`, `last`,
-  `median`, `min`, or `max`. Complements server-side aggregation in
-  `fred_series(frequency = ...)`.
-- New
-  [`fred_interpolate()`](https://charlescoverdale.github.io/fred/reference/fred_interpolate.md)
-  fills `NA` values via last-observation-carry- forward (`"locf"`) or
-  linear interpolation (`"linear"`). Useful for mixed-frequency
-  analysis.
+- New `fred_event_window()` extracts data inside a `c(before, after)`
+  day window around event dates. Works on both long and wide format.
+  Handy for event studies around FOMC decisions, recession peaks, or
+  release dates.
+- New `fred_aggregate()` aggregates long or wide format data to a
+  coarser calendar frequency (week / month / quarter / year) using
+  `mean`, `sum`, `first`, `last`, `median`, `min`, or `max`. Complements
+  server-side aggregation in `fred_series(frequency = ...)`.
+- New `fred_interpolate()` fills `NA` values via last-observation-carry-
+  forward (`"locf"`) or linear interpolation (`"linear"`). Useful for
+  mixed-frequency analysis.
 - New
   [`plot.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/plot.fred_tbl.md)
   default plot method. Detects long or wide format, draws one line per
@@ -336,27 +256,21 @@ is the rule obr was archived under on 2026-08-22.
 
 ### Reproducibility helpers
 
-- New
-  [`fred_cite_series()`](https://charlescoverdale.github.io/fred/reference/fred_cite_series.md)
-  produces a citation for a FRED series in BibTeX, plain text, or
-  `bibentry` form. Works offline (falls back to the series ID as the
-  title); pass `fetch_metadata = TRUE` to use the official series title
-  from
+- New `fred_cite_series()` produces a citation for a FRED series in
+  BibTeX, plain text, or `bibentry` form. Works offline (falls back to
+  the series ID as the title); pass `fetch_metadata = TRUE` to use the
+  official series title from
   [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.md).
   Supports vintage-date pinning so cited data is reproducible even after
   revisions.
-- New
-  [`fred_manifest()`](https://charlescoverdale.github.io/fred/reference/fred_manifest.md)
-  snapshots one or more `fred_tbl` objects as a YAML manifest with query
-  metadata, dimensions, date range, and an MD5 hash of each object.
-  Saving the manifest alongside paper code lets reviewers verify that
-  the underlying data is unchanged.
-- New
-  [`fred_vintage_revisions()`](https://charlescoverdale.github.io/fred/reference/fred_vintage_revisions.md)
-  returns per-observation revision summary statistics (n_vintages,
-  first/final value, total revision, mean/SD of inter-vintage changes,
-  days to final). Useful for choosing low-revision series for nowcasting
-  and real-time analysis.
+- New `fred_manifest()` snapshots one or more `fred_tbl` objects as a
+  YAML manifest with query metadata, dimensions, date range, and an MD5
+  hash of each object. Saving the manifest alongside paper code lets
+  reviewers verify that the underlying data is unchanged.
+- New `fred_vintage_revisions()` returns per-observation revision
+  summary statistics (n_vintages, first/final value, total revision,
+  mean/SD of inter-vintage changes, days to final). Useful for choosing
+  low-revision series for nowcasting and real-time analysis.
 
 ### Vignettes
 
@@ -365,9 +279,7 @@ is the rule obr was archived under on 2026-08-22.
   using monthly indicators, with vintage-aware backtesting (pairs with
   the `nowcast` package).
 - New vignette `inflation-revisions`: tracking core inflation revisions
-  using
-  [`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md)
-  aligned to FOMC SEP meeting dates.
+  using `fred_real_time_panel()` aligned to FOMC SEP meeting dates.
 
 ### Documentation
 
@@ -396,15 +308,11 @@ CRAN release: 2026-04-11
   - [`fred_first_release()`](https://charlescoverdale.github.io/fred/reference/fred_first_release.md)
     returns only the initial release of each observation, with no
     subsequent revisions.
-  - [`fred_all_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_all_vintages.md)
-    returns the full revision history.
-  - [`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md)
-    returns the values that were available on each of a chosen set of
-    vintage dates.
-- New
-  [`fred_cache_info()`](https://charlescoverdale.github.io/fred/reference/fred_cache_info.md)
-  reports the cache directory, file count, total size, and per-file
-  metadata. Useful for debugging stale results.
+  - `fred_all_vintages()` returns the full revision history.
+  - `fred_real_time_panel()` returns the values that were available on
+    each of a chosen set of vintage dates.
+- New `fred_cache_info()` reports the cache directory, file count, total
+  size, and per-file metadata. Useful for debugging stale results.
 - All observation results are now returned as `fred_tbl`, a thin
   `data.frame` subclass with a one-line provenance header showing the
   query (series count, observation count, units, transform, frequency,

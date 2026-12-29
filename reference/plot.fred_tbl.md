@@ -1,8 +1,9 @@
-# Plot a fred_tbl
+# Plot FRED data
 
-Time-series plot for a `fred_tbl`. Detects long or wide format, draws
-one line per series, and optionally shades NBER recession periods. Uses
-base graphics so no extra dependencies are pulled in.
+Draws a line for each series, with recessions shaded in grey. It uses
+R's own graphics, so you can add to it with
+[`graphics::abline()`](https://rdrr.io/r/graphics/abline.html) and the
+like.
 
 ## Usage
 
@@ -25,38 +26,36 @@ plot(
 
 - x:
 
-  A `fred_tbl`.
+  A data frame from this package with a `date` column.
 
 - recessions:
 
-  Logical. If `TRUE` (default), shade NBER recession periods that
-  overlap the plotted date range.
+  `TRUE` (the default) shades recessions.
 
 - legend:
 
-  Logical. If `TRUE` (default) and there are multiple series, add a
-  top-left legend.
+  `TRUE` (the default) adds a legend if there are several lines, in the
+  emptiest corner.
 
 - col:
 
-  Character. Optional vector of colours, one per series. Default uses a
-  fixed six-colour qualitative palette, or HCL colours for \>6 series.
+  Optional colours, one for each line.
 
 - type:
 
-  Character. Plot type, passed to
+  Type of line, as in
   [`graphics::lines()`](https://rdrr.io/r/graphics/lines.html). Default
-  `"l"` (line).
+  `"l"`.
 
 - main, xlab, ylab:
 
-  Plot labels. Sensible defaults are inferred.
+  Title and axis labels.
 
 - ...:
 
-  Other arguments passed to the initial
-  [`graphics::plot()`](https://rdrr.io/r/graphics/plot.default.html)
-  call.
+  Passed on to
+  [`graphics::plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  such as `ylim` or `las`.
 
 ## Value
 
@@ -64,20 +63,23 @@ plot(
 
 ## Details
 
-For long-format input (`date`, `series_id`, `value`), one line per
-`series_id`, or one per series and vintage for the result of
-[`fred_real_time_panel()`](https://charlescoverdale.github.io/fred/reference/fred_real_time_panel.md).
-For wide-format input (`date` plus one numeric column per series), one
-line per numeric column. The result of
-[`fred_all_vintages()`](https://charlescoverdale.github.io/fred/reference/fred_all_vintages.md)
-has many values for each date, so it cannot be drawn as it is.
+It takes the long or the wide result of
+[`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md).
+If results of
+[`fred_as_of()`](https://charlescoverdale.github.io/fred/reference/fred_as_of.md)
+for several dates have been stacked, each date gets a line.
 
-Recessions are shaded from the end of the peak month to the end of the
-trough month, the days that
+Recessions are shaded on the days that
 [`fred_recession_dates()`](https://charlescoverdale.github.io/fred/reference/fred_recession_dates.md)
-flags. Series with missing values in between are drawn with gaps, except
-where a series of lower frequency shares a wide table with one of higher
-frequency.
+flags. A gap in a series is a gap in its line, except where a quarterly
+series shares a wide table with a monthly one.
+
+## See also
+
+Other fred_tbl methods:
+[`[.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/sub-.fred_tbl.md),
+[`print.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/print.fred_tbl.md),
+[`summary.fred_tbl()`](https://charlescoverdale.github.io/fred/reference/summary.fred_tbl.md)
 
 ## Examples
 
@@ -85,17 +87,13 @@ frequency.
 # \donttest{
 op <- options(fred.cache_dir = tempdir())
 try({
-  # Needs an API key
   gdp <- fred_series("GDPC1", from = "2000-01-01")
-  plot(gdp)
-
-  panel <- fred_series(c("UNRATE", "CIVPART"), from = "2000-01-01",
-                       format = "wide")
-  plot(panel)
+  plot(gdp, main = "US real GDP", ylab = "Billions of 2017 dollars")
 })
-#> Error in fred_get_key() : No FRED API key found.
-#> ℹ Set one with `fred_set_key()` or the `FRED_API_KEY` environment variable.
-#> ℹ Register for a free key at <https://fredaccount.stlouisfed.org/apikeys>.
+#> Error : FRED needs an API key, and none is set.
+#> ℹ Get a free one at <https://fredaccount.stlouisfed.org/apikeys>.
+#> ℹ Then use `fred_set_key("your_key")`, or put it in ~/.Renviron as
+#>   `FRED_API_KEY`.
 options(op)
 # }
 ```

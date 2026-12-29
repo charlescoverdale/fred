@@ -30,13 +30,12 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/fred.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
+<li><a class="dropdown-item" href="../articles/economy.html">The US economy in five charts</a></li>
+    <li><a class="dropdown-item" href="../articles/inflation-revisions.html">How much does US inflation get revised?</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -77,7 +76,7 @@ economists keep reaching for, such as
 with the data running to late 2026. Each starts from the fred calls that
 fetch it. The chart styling is left out to keep the page readable; the
 <a href="https://github.com/charlescoverdale/fred/blob/main/vignettes/articles/economy.Rmd.orig" class="external-link">full
-source</a> has every line. The data were downloaded from FRED on 15
+source</a> has every line. The data were downloaded from FRED on 29
 December 2026. FRED series are revised with each release, so later
 downloads may differ slightly.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
@@ -108,7 +107,8 @@ the most watched charts in finance.</p>
 <p><img src="figures/economy-curve-chart-1.png" alt="Heat map of the daily spread between the 10-year and 2-year US Treasury yields, one row per year from 1976 to 2026 and one column per week, with NBER recessions outlined. Red marks an inverted curve. Red runs appear before every recession, between 6 and 24 months ahead. The longest, 537 trading days from July 2022 to August 2024, reached −1.08 percentage points and has not been followed by a recession." width="100%"></p>
 <p>The curve inverted ahead of each of the six recessions since 1976,
 between 6 and 24 months before it began (the 1980 and 1981 recessions
-shared one long inversion). The 2020 entry is generous: the curve was
+count as one: the curve was inverted for most of the time from August
+1978 to October 1981). The 2020 entry is generous: the curve was
 inverted for only three trading days in August 2019, six months before a
 recession caused by a pandemic rather than by the business cycle. Then
 in July 2022 it inverted for 537 trading days in a row, the longest run
@@ -141,9 +141,11 @@ causes, and different speeds of retreat.</p>
 0.7%. Shelter took until March 2023 to peak, at 8.2%, and is still 3.7%.
 Overall inflation, 9.0% at its peak in June 2022 (the highest since
 1981), fell to 2.4% in January 2026 but has since climbed back to 3.7%.
-The gaps in the lines are October 2025 and October 2026: the BLS
-collected no prices in October 2025 during the federal government
-shutdown, so neither month has a year-on-year change.</p>
+These series are adjusted for the seasons. The figure in the headlines
+is not, and it peaked at 9.1%. The gaps in the lines are October 2025
+and October 2026: the BLS did not run its price survey in October 2025,
+during the federal government shutdown, so neither month has a
+year-on-year change.</p>
 </div>
 <div class="section level2">
 <h2 id="from-the-lowest-real-rate-on-record-to-a-17-year-high">3. From the lowest real rate on record to a 17-year high<a class="anchor" aria-label="anchor" href="#from-the-lowest-real-rate-on-record-to-a-17-year-high"></a>
@@ -160,14 +162,15 @@ funds rate and the 2021-24 cycle stands out.</p>
 <span><span class="va">real</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.min</a></span><span class="op">(</span><span class="va">real</span><span class="op">$</span><span class="va">real_rate</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">real</span><span class="op">)</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt;           date real_rate</span></span>
 <span><span class="co">#&gt; 758 2022-02-01  -5.48866</span></span>
-<span><span class="co">#&gt; 814 2026-10-01   0.61888</span></span></code></pre></div>
-<p><img src="figures/economy-real-chart-1.png" alt="Monthly US real policy rate, the federal funds rate minus core PCE inflation, 1960 to 2026, shown as bars above and below zero. It fell to −5.5% in February 2022, the lowest since the series began, then rose to 2.6% in June 2024, the highest since 2007. It was 0.6% in October 2026." width="100%"></p>
+<span><span class="co">#&gt; 815 2026-11-01   0.46692</span></span></code></pre></div>
+<p><img src="figures/economy-real-chart-1.png" alt="Monthly US real policy rate, the federal funds rate minus core PCE inflation, 1960 to 2026, shown as bars above and below zero. It fell to −5.5% in February 2022, the lowest since the series began, then rose to 2.6% in June 2024, the highest since 2007. It was 0.5% in November 2026." width="100%"></p>
 <p>In February 2022, with the funds rate still near zero and core
 inflation above 5%, the real rate hit −5.5%, the lowest since the series
 starts in 1960 and below even the −4.4% of March 1975. By June 2024 it
-was 2.6%, the tightest since 2007. It has since eased to 0.6% (October
-2026): the Fed cut to 3.63% by May 2026 while core inflation stayed near
-3%, and the funds rate was back up to 3.88% in November 2026.</p>
+was 2.6%, the tightest since 2007. It has since eased to 0.5% (November
+2026): the Fed cut to 3.6% by January 2026 while core inflation stayed
+close to 3%, and the funds rate was back up to 3.9% in November
+2026.</p>
 </div>
 <div class="section level2">
 <h2 id="the-mortgage-squeeze">4. The mortgage squeeze<a class="anchor" aria-label="anchor" href="#the-mortgage-squeeze"></a>

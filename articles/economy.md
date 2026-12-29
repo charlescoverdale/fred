@@ -13,7 +13,7 @@ with the data running to late 2026. Each starts from the fred calls that
 fetch it. The chart styling is left out to keep the page readable; the
 [full
 source](https://github.com/charlescoverdale/fred/blob/main/vignettes/articles/economy.Rmd.orig)
-has every line. The data were downloaded from FRED on 15 December 2026.
+has every line. The data were downloaded from FRED on 29 December 2026.
 FRED series are revised with each release, so later downloads may differ
 slightly.
 
@@ -58,7 +58,8 @@ recession.](figures/economy-curve-chart-1.png)
 
 The curve inverted ahead of each of the six recessions since 1976,
 between 6 and 24 months before it began (the 1980 and 1981 recessions
-shared one long inversion). The 2020 entry is generous: the curve was
+count as one: the curve was inverted for most of the time from August
+1978 to October 1981). The 2020 entry is generous: the curve was
 inverted for only three trading days in August 2019, six months before a
 recession caused by a pandemic rather than by the business cycle. Then
 in July 2022 it inverted for 537 trading days in a row, the longest run
@@ -100,9 +101,11 @@ Core goods inflation peaked at 12.5% in February 2022 and is now 0.7%.
 Shelter took until March 2023 to peak, at 8.2%, and is still 3.7%.
 Overall inflation, 9.0% at its peak in June 2022 (the highest since
 1981), fell to 2.4% in January 2026 but has since climbed back to 3.7%.
-The gaps in the lines are October 2025 and October 2026: the BLS
-collected no prices in October 2025 during the federal government
-shutdown, so neither month has a year-on-year change.
+These series are adjusted for the seasons. The figure in the headlines
+is not, and it peaked at 9.1%. The gaps in the lines are October 2025
+and October 2026: the BLS did not run its price survey in October 2025,
+during the federal government shutdown, so neither month has a
+year-on-year change.
 
 ## 3. From the lowest real rate on record to a 17-year high
 
@@ -120,21 +123,21 @@ real <- real[!is.na(real$real_rate), c("date", "real_rate")]
 real[c(which.min(real$real_rate), nrow(real)), ]
 #>           date real_rate
 #> 758 2022-02-01  -5.48866
-#> 814 2026-10-01   0.61888
+#> 815 2026-11-01   0.46692
 ```
 
 ![Monthly US real policy rate, the federal funds rate minus core PCE
 inflation, 1960 to 2026, shown as bars above and below zero. It fell to
 −5.5% in February 2022, the lowest since the series began, then rose to
-2.6% in June 2024, the highest since 2007. It was 0.6% in October
+2.6% in June 2024, the highest since 2007. It was 0.5% in November
 2026.](figures/economy-real-chart-1.png)
 
 In February 2022, with the funds rate still near zero and core inflation
 above 5%, the real rate hit −5.5%, the lowest since the series starts in
 1960 and below even the −4.4% of March 1975. By June 2024 it was 2.6%,
-the tightest since 2007. It has since eased to 0.6% (October 2026): the
-Fed cut to 3.63% by May 2026 while core inflation stayed near 3%, and
-the funds rate was back up to 3.88% in November 2026.
+the tightest since 2007. It has since eased to 0.5% (November 2026): the
+Fed cut to 3.6% by January 2026 while core inflation stayed close to 3%,
+and the funds rate was back up to 3.9% in November 2026.
 
 ## 4. The mortgage squeeze
 
