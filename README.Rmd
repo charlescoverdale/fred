@@ -8,8 +8,10 @@ output:
 <!-- README.md is made from README.Rmd by vignettes/precompute.R. Edit README.Rmd. -->
 
 ```{r, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, fig.path = "man/figures/README-",
-                      dev.args = list(type = "cairo"))
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, fig.path = "man/figures/README-")
+# The style of the charts. Their code is in the chunks with echo = FALSE
+source(".github/chart-style.R")
+knitr::opts_chunk$set(dev = "ragg_png", dpi = 200, fig.width = 8, fig.height = 4.6)
 options(width = 100)
 library(fred)
 one <- function(x) formatC(x, format = "f", digits = 1)
@@ -26,25 +28,18 @@ stopifnot(round(then$value, 1) == -3.8, then$realtime_start == as.Date("2009-01-
 # fred
 
 <!-- badges: start -->
-[![CRAN status](https://www.r-pkg.org/badges/version/fred)](https://CRAN.R-project.org/package=fred) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/fred)](https://CRAN.R-project.org/package=fred) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/fred)](https://CRAN.R-project.org/package=fred) [![R-CMD-check](https://github.com/charlescoverdale/fred/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/fred/actions/workflows/R-CMD-check.yaml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![CRAN status](https://www.r-pkg.org/badges/version/fred)](https://CRAN.R-project.org/package=fred) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/fred)](https://CRAN.R-project.org/package=fred) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/fred)](https://CRAN.R-project.org/package=fred) [![R-CMD-check](https://github.com/charlescoverdale/fred/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/fred/actions/workflows/R-CMD-check.yaml) [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-Download US economic data into R from FRED, the database of the Federal Reserve Bank of St. Louis, as it is today or as it stood on a past date.
+Download US economic data into R from FRED, the database of the Federal Reserve Bank of St. Louis. You can get a series as it is today, or as it stood on a past date.
 
-## The past keeps changing
+## About the data
 
-On 30 January 2009 the US government said how the economy had done in the worst months of the financial crisis: it had shrunk at an annual rate of `r one(-then$value)`%. Less than three weeks later a stimulus plan that was expected to add [USD 787 billion](https://www.everycrsreport.com/reports/R40537.html) to the deficit became law. Today the figure for the same three months is `r one(-now$value)`%.
+[FRED](https://fred.stlouisfed.org/) holds hundreds of thousands of economic series, most of them for the United States. An archive called [ALFRED](https://alfred.stlouisfed.org/) keeps earlier versions of many of them. This is useful because figures are revised. In January 2009 the US economy was reported to have shrunk at an annual rate of `r one(-then$value)`% in the previous quarter. Today's figure for that quarter is `r one(-now$value)`%. To test a forecast or study a past decision, you need the numbers that were available at the time.
 
-Nobody made a mistake. The first figure for a quarter is an estimate, and it is revised for years as tax records, surveys and new methods come in. But it means that a chart drawn from today's data shows something that nobody could see at the time. Test a forecast on it, or judge a decision by it, and you are cheating a little.
+`fred` downloads both kinds of data and returns data frames. It also reads FRED-MD and FRED-QD, two databases for research that are published as separate files.
 
-[FRED](https://fred.stlouisfed.org/) solves this. It holds hundreds of thousands of series, and an archive called [ALFRED](https://alfred.stlouisfed.org/) keeps the old versions of many of them. The data are free for personal and non-commercial use. Getting at them takes some care:
-
-- **Every series has a code.** Unemployment is `UNRATE`. The price index that the Fed's inflation target is set in is `PCEPI`
-- **Numbers arrive as text,** with a full stop where a value is missing
-- **The archive has its own rules,** such as how many versions a request may cover
-- **Two well-known research databases, FRED-MD and FRED-QD,** are not in the service at all. They are files on another website, with past years in large zip archives
-
-`fred` handles this and gives you a data frame.
+You need a free API key from FRED. The data are free for personal and non-commercial use.
 
 ## How is this different from what already exists?
 
@@ -99,16 +94,40 @@ How bad was 2008, and who knew? Each example adds a piece to the answer.
 
 ### 1. What did the crisis do to jobs?
 
-```{r jobs, fig.width = 8, fig.height = 4.2, dpi = 150, fig.cap = "", fig.alt = "Line chart of the US unemployment rate since 2000, with recessions shaded"}
+```{r}
 library(fred)
 
 jobs <- fred_series("UNRATE", from = "2000-01-01")
 tail(jobs, 3)
 
-par(mar = c(2.5, 4, 2.5, 1), las = 1, bty = "l")
-plot(jobs, main = "US unemployment rate, with recessions shaded",
-     ylab = "% of the labour force", ylim = c(0, 16), yaxs = "i")
+# plot(jobs) draws a quick version of this chart
 ```
+
+```{r jobs, echo = FALSE, fig.cap = "", fig.alt = "Line chart of the US unemployment rate since 2000, with recessions shaded. It peaks at 14.8 per cent in April 2020."}
+local({
+  slumps <- data.frame(from = as.Date(c("2001-03-01", "2007-12-01", "2020-02-01")), to = as.Date(c("2001-11-01", "2009-06-01", "2020-04-01")))
+  top <- jobs[which.max(jobs$value), ]
+  stopifnot(top$value == 14.8, format(top$date, "%Y-%m") == "2020-04")
+  now <- jobs[max(which(!is.na(jobs$value))), ]
+  ggplot(jobs, aes(date, value)) +
+    geom_rect(data = slumps, aes(xmin = from, xmax = to, ymin = 0, ymax = 16), inherit.aes = FALSE, fill = "#e6eaee") +
+    geom_hline(yintercept = 0, colour = ink, linewidth = 0.4) +
+    geom_line(colour = blue, linewidth = 1, na.rm = TRUE) +
+    geom_point(data = rbind(top, now), colour = blue, size = 2.4) +
+    tag(top$date + 150, top$value, paste0(top$value, "% in ", format(top$date, "%B %Y")), blue) +
+    tag(now$date, now$value + 0.9, sprintf("%.1f%%", now$value), blue, hjust = 0.5) +
+    tag(as.Date("2009-08-15"), 14.9, "Recession", muted, bold = FALSE, size = 3.8) +
+    scale_y_continuous(breaks = seq(0, 15, 5), limits = c(0, 16), expand = c(0, 0)) +
+    scale_x_date(breaks = as.Date(paste0(seq(2000, 2025, 5), "-01-01")), date_labels = "%Y") +
+    coord_cartesian(clip = "off") +
+    words("US unemployment reached 14.8% in the pandemic",
+          "Unemployment rate, per cent of the labour force, seasonally adjusted. Recessions shaded",
+          "US Bureau of Labor Statistics and NBER, from FRED (UNRATE, USREC)") +
+    theme_readme(right = 22)
+})
+```
+
+<sub>The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/fred/blob/main/README.Rmd).</sub>
 
 ```{r, include = FALSE}
 before <- jobs$value[jobs$date == as.Date("2007-12-01")]
@@ -146,18 +165,32 @@ The first figures, from `fred_first_release()`, said that the economy was still 
 
 `fred_vintages()` lists the days on which a series changed, and `fred_as_of()` gives it as it stood on any day. Together they show one quarter through time:
 
-```{r revisions, fig.width = 8, fig.height = 4.2, dpi = 150, fig.cap = "", fig.alt = "Step chart of the growth rate for the last quarter of 2008 as published on each date since January 2009"}
+```{r}
 days <- fred_vintages("GDPC1")$vintage_date
 days <- days[days >= as.Date("2009-01-30") & days <= as.Date("2012-12-31")]
 
 q4 <- do.call(rbind, lapply(days, function(day) {
   fred_as_of("GDPC1", day, from = "2008-10-01", to = "2008-12-31", units = "pca")
 }))
+```
 
-par(mar = c(2.5, 4, 2.5, 1), las = 1, bty = "l")
-plot(q4$realtime_start, q4$value, type = "s", lwd = 2, col = "#1f4e79",
-     main = "Growth in the last quarter of 2008, by the date you looked",
-     xlab = "", ylab = "% at an annual rate", ylim = c(-10, 0), yaxs = "i")
+```{r revisions, echo = FALSE, fig.cap = "", fig.alt = "Step chart of the growth rate for the last quarter of 2008 as published on each date since January 2009"}
+local({
+  r <- q4[order(q4$realtime_start), c("realtime_start", "value")]
+  r <- rbind(r, data.frame(realtime_start = as.Date("2012-12-31"), value = last(r$value)))
+  ggplot(r, aes(realtime_start, value)) +
+    geom_hline(yintercept = 0, colour = ink, linewidth = 0.4) +
+    geom_step(colour = blue, linewidth = 1.2) +
+    geom_point(data = r[c(1, nrow(r)), ], colour = blue, size = 2.6) +
+    tag(r$realtime_start[1] + 45, r$value[1] + 0.05, paste0(minus(sprintf("%.1f%%", r$value[1])), ", first estimate"), blue) +
+    tag(as.Date("2012-12-31"), last(r$value) + 0.6, paste0(minus(sprintf("%.1f%%", last(r$value))), " by the end of 2012"), blue, hjust = 1) +
+    scale_y_continuous(breaks = seq(-10, 0, 2), limits = c(-10, 0.2), expand = c(0, 0), labels = minus) +
+    scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
+    words("The slump at the end of 2008 was far worse than first reported",
+          "US GDP growth in the last quarter of 2008, per cent a year, by date of publication",
+          "US Bureau of Economic Analysis, from ALFRED (GDPC1)") +
+    theme_readme(right = 20)
+})
 ```
 
 ```{r, include = FALSE}

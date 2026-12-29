@@ -12,44 +12,33 @@ downloads](https://cranlogs.r-pkg.org/badges/fred)](https://CRAN.R-project.org/p
 [![Total
 Downloads](https://cranlogs.r-pkg.org/badges/grand-total/fred)](https://CRAN.R-project.org/package=fred)
 [![R-CMD-check](https://github.com/charlescoverdale/fred/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/fred/actions/workflows/R-CMD-check.yaml)
+[![Lifecycle:
+stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 [![License:
 MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
 Download US economic data into R from FRED, the database of the Federal
-Reserve Bank of St. Louis, as it is today or as it stood on a past date.
+Reserve Bank of St. Louis. You can get a series as it is today, or as it
+stood on a past date.
 
-## The past keeps changing
+## About the data
 
-On 30 January 2009 the US government said how the economy had done in
-the worst months of the financial crisis: it had shrunk at an annual
-rate of 3.8%. Less than three weeks later a stimulus plan that was
-expected to add [USD 787
-billion](https://www.everycrsreport.com/reports/R40537.html) to the
-deficit became law. Today the figure for the same three months is 8.5%.
+[FRED](https://fred.stlouisfed.org/) holds hundreds of thousands of
+economic series, most of them for the United States. An archive called
+[ALFRED](https://alfred.stlouisfed.org/) keeps earlier versions of many
+of them. This is useful because figures are revised. In January 2009 the
+US economy was reported to have shrunk at an annual rate of 3.8% in the
+previous quarter. Today’s figure for that quarter is 8.5%. To test a
+forecast or study a past decision, you need the numbers that were
+available at the time.
 
-Nobody made a mistake. The first figure for a quarter is an estimate,
-and it is revised for years as tax records, surveys and new methods come
-in. But it means that a chart drawn from today’s data shows something
-that nobody could see at the time. Test a forecast on it, or judge a
-decision by it, and you are cheating a little.
+`fred` downloads both kinds of data and returns data frames. It also
+reads FRED-MD and FRED-QD, two databases for research that are published
+as separate files.
 
-[FRED](https://fred.stlouisfed.org/) solves this. It holds hundreds of
-thousands of series, and an archive called
-[ALFRED](https://alfred.stlouisfed.org/) keeps the old versions of many
-of them. The data are free for personal and non-commercial use. Getting
-at them takes some care:
-
-- **Every series has a code.** Unemployment is `UNRATE`. The price index
-  that the Fed’s inflation target is set in is `PCEPI`
-- **Numbers arrive as text,** with a full stop where a value is missing
-- **The archive has its own rules,** such as how many versions a request
-  may cover
-- **Two well-known research databases, FRED-MD and FRED-QD,** are not in
-  the service at all. They are files on another website, with past years
-  in large zip archives
-
-`fred` handles this and gives you a data frame.
+You need a free API key from FRED. The data are free for personal and
+non-commercial use.
 
 ## How is this different from what already exists?
 
@@ -132,12 +121,13 @@ tail(jobs, 3)
 #> 322 2026-10-01    UNRATE   4.1
 #> 323 2026-11-01    UNRATE   4.0
 
-par(mar = c(2.5, 4, 2.5, 1), las = 1, bty = "l")
-plot(jobs, main = "US unemployment rate, with recessions shaded",
-     ylab = "% of the labour force", ylim = c(0, 16), yaxs = "i")
+# plot(jobs) draws a quick version of this chart
 ```
 
-<img src="man/figures/README-jobs-1.png" alt="Line chart of the US unemployment rate since 2000, with recessions shaded"  />
+<img src="man/figures/README-jobs-1.png" alt="Line chart of the US unemployment rate since 2000, with recessions shaded. It peaks at 14.8 per cent in April 2020."  />
+
+<sub>The code for the charts on this page is in
+[README.Rmd](https://github.com/charlescoverdale/fred/blob/main/README.Rmd).</sub>
 
 Unemployment doubled, from 5.0% in December 2007 to 10.0% in October
 2009. The recession, shaded, was over by then.
@@ -186,11 +176,6 @@ days <- days[days >= as.Date("2009-01-30") & days <= as.Date("2012-12-31")]
 q4 <- do.call(rbind, lapply(days, function(day) {
   fred_as_of("GDPC1", day, from = "2008-10-01", to = "2008-12-31", units = "pca")
 }))
-
-par(mar = c(2.5, 4, 2.5, 1), las = 1, bty = "l")
-plot(q4$realtime_start, q4$value, type = "s", lwd = 2, col = "#1f4e79",
-     main = "Growth in the last quarter of 2008, by the date you looked",
-     xlab = "", ylab = "% at an annual rate", ylim = c(-10, 0), yaxs = "i")
 ```
 
 <img src="man/figures/README-revisions-1.png" alt="Step chart of the growth rate for the last quarter of 2008 as published on each date since January 2009"  />
