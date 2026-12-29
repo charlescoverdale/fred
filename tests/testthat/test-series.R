@@ -46,9 +46,17 @@ test_that("a message says when the newest period is not over", {
   expect_true(open("2027-01-01", "w"))
   expect_false(open("2026-12-25", "w"))
   expect_false(open("2026-12-28", "d"))
-  expect_message(say_unfinished(one("2026-12-01"), "m", "sum", day), "\"X\".*it is the sum of the data so far")
+  expect_message(say_unfinished(one("2026-12-01"), "m", "sum", day), "\"X\".*it is the sum of the data FRED")
   # FRED marks an unfinished year of a monthly series as missing
   expect_no_message(say_unfinished(one("2026-01-01", NA_real_), "a", "avg", day))
+  # Projections go on past today: the newest year of GDPPOT is ten years ahead, and whole
+  for (f in c("m", "q", "sa", "a")) expect_false(open(c("2026-01-01", "2036-01-01"), f))
+  expect_false(open("2026-12-30", "d"))
+  expect_false(open("2027-01-08", "w"))
+  expect_true(open("2027-01-08", "bw"))
+  # One series that goes on past today does not silence another
+  both <- rbind(one(c("2026-01-01", "2036-01-01")), transform(one("2026-01-01"), series_id = "Y"))
+  expect_message(say_unfinished(both, "a", "avg", day), "period of \"Y\" was")
 
   this_month <- format(Sys.Date(), "%Y-%m-01")
   local_fred("series/observations" = obs_reply(c("2024-01-01", this_month), c("1", "2")))

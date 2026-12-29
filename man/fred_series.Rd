@@ -35,6 +35,7 @@ have an earlier date: a quarterly series from \code{2026-06-15} starts on
 (quarterly), \code{"sa"} (twice a year) or \code{"a"} (annual). \code{NULL}, the default,
 keeps the series' own. A higher frequency is an error. FRED works out the
 newest period from the data so far, and a message says so if it is not over.
+Projections, which run past today, get no message.
 Missing values within a period are skipped.}
 
 \item{aggregation}{How to combine the values when \code{frequency} is given:

@@ -41,6 +41,7 @@
 #'   (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the default,
 #'   keeps the series' own. A higher frequency is an error. FRED works out the
 #'   newest period from the data so far, and a message says so if it is not over.
+#'   Projections, which run past today, get no message.
 #'   Missing values within a period are skipped.
 #' @param aggregation How to combine the values when `frequency` is given:
 #'   `"avg"` (average, the default), `"sum"` or `"eop"` (the last value of the
@@ -121,7 +122,8 @@ fred_series <- function(series_id, from = NULL, to = NULL,
 #'
 #' FRED sends the average, sum or last value of the days so far, and nothing in
 #' its reply marks it. Weeks are dated by their last day, other periods by their
-#' first.
+#' first. A series with a period that starts after today is a projection, so its
+#' newest period is not cut short.
 #' @noRd
 say_unfinished <- function(df, frequency, aggregation, today = Sys.Date()) {
   df <- df[!is.na(df$value), , drop = FALSE]
@@ -135,10 +137,12 @@ say_unfinished <- function(df, frequency, aggregation, today = Sys.Date()) {
     n <- at$year * 12L + at$mon + months
     as.Date(sprintf("%04d-%02d-01", as.integer(1900L + n %/% 12L), as.integer(n %% 12L + 1L)))
   }
-  open <- unique(df$series_id[first_after > today])
+  days <- c(w = 6, bw = 13)[frequency]
+  starts <- if (is.na(days)) df$date else df$date - days
+  open <- setdiff(df$series_id[first_after > today], df$series_id[starts > today])
   if (length(open)) {
     how <- c(avg = "average", sum = "sum", eop = "last value")[[aggregation]]
-    cli::cli_inform(c("i" = "The newest period of {.val {open}} was not over{if (today < Sys.Date()) ' on that day'}: it is the {how} of the data so far."))
+    cli::cli_inform(c("i" = "The newest period of {.val {open}} was not over{if (today < Sys.Date()) ' on that day'}: it is the {how} of the data FRED {if (today < Sys.Date()) 'had' else 'has'} so far."))
   }
 }
 
