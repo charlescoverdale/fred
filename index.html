@@ -82,7 +82,7 @@
 <span></span>
 <span><span class="co"># With fred</span></span>
 <span><span class="va">gdp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fred_as_of.html">fred_as_of</a></span><span class="op">(</span><span class="st">"GDPC1"</span>, <span class="st">"2009-01-30"</span>, units <span class="op">=</span> <span class="st">"pca"</span><span class="op">)</span></span></code></pre></div>
-<p>There are other packages, and one may suit you better:</p>
+<p>There are several other good packages:</p>
 <ul>
 <li>
 <a href="https://CRAN.R-project.org/package=fredr" class="external-link">fredr</a> has a function for each kind of question that FRED’s main service answers, so it is the better choice for browsing categories, tags and sources. It takes one series at a time and does not save downloads. Its last release was in January 2021</li>
@@ -95,7 +95,7 @@
 <li>
 <a href="https://github.com/cykbennie/fbi" class="external-link">fbi</a> reads a FRED-MD or FRED-QD file, applies those codes, and can remove outliers and fill gaps</li>
 </ul>
-<p><code>fred</code> is for the everyday job. It takes several series at once, works out growth rates, saves what it downloads, gives the first figure published for each date, and finds any past edition of FRED-MD and FRED-QD.</p>
+<p>We built <code>fred</code> for everyday work. It takes several series at once, works out growth rates, saves what it downloads, gives the first figure published for each date, and finds any past edition of FRED-MD and FRED-QD.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
