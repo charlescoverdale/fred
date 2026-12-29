@@ -25,6 +25,7 @@ Version: 0.3.2.9000. License: MIT.
 ## Guides
 
 - [How much does US inflation get revised?](https://charlescoverdale.github.io/fred/articles/inflation-revisions.html)
+- [The US economy in five charts](https://charlescoverdale.github.io/fred/articles/economy.html)
 
 ## Documentation
 
