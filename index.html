@@ -63,7 +63,7 @@
 </h2>
 <p>On 30 January 2009 the US government said how the economy had done in the worst months of the financial crisis: it had shrunk at an annual rate of 3.8%. Less than three weeks later a stimulus plan that was expected to add <a href="https://www.everycrsreport.com/reports/R40537.html" class="external-link">USD 787 billion</a> to the deficit became law. Today the figure for the same three months is 8.5%.</p>
 <p>Nobody made a mistake. The first figure for a quarter is an estimate, and it is revised for years as tax records, surveys and new methods come in. But it means that a chart drawn from today’s data shows something that nobody could see at the time. Test a forecast on it, or judge a decision by it, and you are cheating a little.</p>
-<p><a href="https://fred.stlouisfed.org/" class="external-link">FRED</a> solves this. It holds hundreds of thousands of series, and an archive called <a href="https://alfred.stlouisfed.org/" class="external-link">ALFRED</a> keeps the old versions of many of them. The data are free. Getting at them takes some care:</p>
+<p><a href="https://fred.stlouisfed.org/" class="external-link">FRED</a> solves this. It holds hundreds of thousands of series, and an archive called <a href="https://alfred.stlouisfed.org/" class="external-link">ALFRED</a> keeps the old versions of many of them. The data are free for personal and non-commercial use. Getting at them takes some care:</p>
 <ul>
 <li>
 <strong>Every series has a code.</strong> Unemployment is <code>UNRATE</code>. The price index that the Fed’s inflation target is set in is <code>PCEPI</code>
@@ -103,7 +103,9 @@
 <li>
 <a href="https://CRAN.R-project.org/package=alfred" class="external-link">alfred</a> gives every version of a series between two dates</li>
 <li>
-<a href="https://github.com/cykbennie/fbi" class="external-link">fbi</a> reads a FRED-MD or FRED-QD file that you have downloaded, and can remove its outliers and fill its gaps</li>
+<a href="https://CRAN.R-project.org/package=BVAR" class="external-link">BVAR</a> comes with one edition of FRED-MD and FRED-QD, less some series it had no permission for, and can apply the databases’ own transformations</li>
+<li>
+<a href="https://github.com/cykbennie/fbi" class="external-link">fbi</a> reads a FRED-MD or FRED-QD file, applies those codes, and can remove outliers and fill gaps</li>
 </ul>
 <p><code>fred</code> is for the everyday job. It takes several series at once, works out growth rates, saves what it downloads, gives the first figure published for each date, and finds any past edition of FRED-MD and FRED-QD.</p>
 </div>
@@ -445,7 +447,7 @@
 <div class="section level2">
 <h2 id="licence">Licence<a class="anchor" aria-label="anchor" href="#licence"></a>
 </h2>
-<p>The package is under the MIT licence. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. FRED’s <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" class="external-link">terms of use</a> apply to the data. Some series belong to others, such as share price indexes, and need the owner’s permission for anything but personal use. Their notes, in <code><a href="reference/fred_info.html">fred_info()</a></code>, contain the word “Copyright”.</p>
+<p>The package is under the MIT licence. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. FRED’s <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" class="external-link">terms for its API</a> and its <a href="https://fred.stlouisfed.org/legal/terms/" class="external-link">legal terms</a> apply to the data. They allow personal, non-commercial and educational use, limit commercial use, and don’t allow FRED’s content to be used to train machine learning or AI systems. Some series belong to others, such as share price indexes, and need the owner’s permission for anything but personal use. Their notes, in <code><a href="reference/fred_info.html">fred_info()</a></code>, contain the word “Copyright”.</p>
 <p>Please report problems at <a href="https://github.com/charlescoverdale/fred/issues" class="external-link">GitHub Issues</a>.</p>
 </div>
 <div class="section level2">

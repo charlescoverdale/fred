@@ -64,9 +64,9 @@ inverted for only three trading days in August 2019, six months before a
 recession caused by a pandemic rather than by the business cycle. Then
 in July 2022 it inverted for 537 trading days in a row, the longest run
 since the series began in 1976, and at −1.08 points the deepest since
-1981. It turned positive in August 2024 and no NBER recession has
-followed. Only one earlier inversion, a few weeks in 1998, came to
-nothing.
+1981. It ended in August 2024, the curve has been positive since early
+September of that year, and no NBER recession has followed. Only one
+earlier inversion, a few weeks in 1998, came to nothing.
 
 ## 2. Goods lit the fire, shelter kept it burning
 
@@ -196,21 +196,23 @@ sahm <- fred_series("SAHMREALTIME")
 sahm <- sahm[!is.na(sahm$value), ]
 recessions_60 <- fred_recession_dates(from = "1959-01-01")
 
-triggered <- sahm$date[sahm$value >= 0.5]
-# For each recession, the first trigger from six months before its start
+# The rule fires in a month when the indicator reaches 0.5 from below
+fired <- sahm$date[sahm$value >= 0.5 & c(NA, head(sahm$value, -1)) < 0.5]
+fired <- fired[!is.na(fired)]
+# For each recession, the first time from six months before its start
 lag <- sapply(seq_len(nrow(recessions_60)), function(k) {
-  hit <- triggered[triggered >= recessions_60$peak[k] - 183 &
-                   triggered <= recessions_60$trough[k]]
+  hit <- fired[fired >= recessions_60$peak[k] - 183 &
+               fired <= recessions_60$trough[k]]
   if (!length(hit)) return(NA)
   round(as.numeric(min(hit) - recessions_60$peak[k]) / 30.44)
 })
 data.frame(recession = format(recessions_60$peak, "%Y"), months_after = lag)
 #>   recession months_after
-#> 1      1960           -4
+#> 1      1960            4
 #> 2      1969           -2
 #> 3      1973            4
 #> 4      1980            3
-#> 5      1981           -6
+#> 5      1981            4
 #> 6      1990            4
 #> 7      2001            3
 #> 8      2007            4
@@ -224,14 +226,16 @@ within 4 months of the start of all 9 recessions. It also crossed in
 November 2026.](figures/economy-sahm-chart-1.png)
 
 The rule had fired by four months into each of the nine recessions since
-1960, often before the NBER had dated them. It has fired without a
-recession twice. The first was a single month, November 1976, with no
-downturn to follow. Then in July 2024 it fired for three months, peaking
-at 0.57, after unemployment drifted up from 3.4% in April 2023 to 4.2%.
-No recession followed, and the indicator fell back below the trigger
-within months. A slow, steady rise in unemployment can trip the rule
-without the sudden job losses of a downturn: it is a rule of thumb, not
-a law. The indicator stood at −0.03 in November 2026.
+1960, often before the NBER had dated them. In October 1969 it fired two
+months early, but only for a month, and then again in February 1970. It
+has fired without a recession twice. The first was a single month,
+November 1976, with no downturn to follow. Then in July 2024 it fired
+for three months, peaking at 0.57, after unemployment drifted up from
+3.4% in April 2023 to 4.3%, as first published. No recession followed,
+and the indicator fell back below the trigger within months. A slow,
+steady rise in unemployment can trip the rule without the sudden job
+losses of a downturn: it is a rule of thumb, not a law. The indicator
+stood at −0.03 in November 2026.
 
 For more,
 [`fred_search()`](https://charlescoverdale.github.io/fred/reference/fred_search.md)

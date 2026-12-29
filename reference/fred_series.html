@@ -72,7 +72,9 @@ capitals, as FRED does.</p></dd>
 
 <dt id="arg-from-to">from, to<a class="anchor" aria-label="anchor" href="#arg-from-to"></a></dt>
 <dd><p>Optional first and last date: a <code>Date</code> or a <code>"YYYY-MM-DD"</code>
-string.</p></dd>
+string. FRED includes the period that <code>from</code> falls in, so the first row can
+have an earlier date: a quarterly series from <code>2026-06-15</code> starts on
+<code>2026-04-01</code>.</p></dd>
 
 
 <dt id="arg-units">units<a class="anchor" aria-label="anchor" href="#arg-units"></a></dt>
@@ -87,7 +89,9 @@ string.</p></dd>
 <dd><p>A lower frequency to turn the series into: <code>"d"</code> (daily),
 <code>"w"</code> (weekly), <code>"bw"</code> (every two weeks), <code>"m"</code> (monthly), <code>"q"</code>
 (quarterly), <code>"sa"</code> (twice a year) or <code>"a"</code> (annual). <code>NULL</code>, the default,
-keeps the series' own. A higher frequency is an error.</p></dd>
+keeps the series' own. A higher frequency is an error. FRED works out the
+newest period from the data so far, and a message says so if it is not over.
+Missing values within a period are skipped.</p></dd>
 
 
 <dt id="arg-aggregation">aggregation<a class="anchor" aria-label="anchor" href="#arg-aggregation"></a></dt>

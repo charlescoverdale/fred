@@ -113,9 +113,9 @@ inverted for only three trading days in August 2019, six months before a
 recession caused by a pandemic rather than by the business cycle. Then
 in July 2022 it inverted for 537 trading days in a row, the longest run
 since the series began in 1976, and at −1.08 points the deepest since
-1981. It turned positive in August 2024 and no NBER recession has
-followed. Only one earlier inversion, a few weeks in 1998, came to
-nothing.</p>
+1981. It ended in August 2024, the curve has been positive since early
+September of that year, and no NBER recession has followed. Only one
+earlier inversion, a few weeks in 1998, came to nothing.</p>
 </div>
 <div class="section level2">
 <h2 id="goods-lit-the-fire-shelter-kept-it-burning">2. Goods lit the fire, shelter kept it burning<a class="anchor" aria-label="anchor" href="#goods-lit-the-fire-shelter-kept-it-burning"></a>
@@ -220,35 +220,39 @@ from unrevised data.</p>
 <span><span class="va">sahm</span> <span class="op">&lt;-</span> <span class="va">sahm</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">sahm</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">recessions_60</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fred_recession_dates.html">fred_recession_dates</a></span><span class="op">(</span>from <span class="op">=</span> <span class="st">"1959-01-01"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">triggered</span> <span class="op">&lt;-</span> <span class="va">sahm</span><span class="op">$</span><span class="va">date</span><span class="op">[</span><span class="va">sahm</span><span class="op">$</span><span class="va">value</span> <span class="op">&gt;=</span> <span class="fl">0.5</span><span class="op">]</span></span>
-<span><span class="co"># For each recession, the first trigger from six months before its start</span></span>
+<span><span class="co"># The rule fires in a month when the indicator reaches 0.5 from below</span></span>
+<span><span class="va">fired</span> <span class="op">&lt;-</span> <span class="va">sahm</span><span class="op">$</span><span class="va">date</span><span class="op">[</span><span class="va">sahm</span><span class="op">$</span><span class="va">value</span> <span class="op">&gt;=</span> <span class="fl">0.5</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sahm</span><span class="op">$</span><span class="va">value</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.5</span><span class="op">]</span></span>
+<span><span class="va">fired</span> <span class="op">&lt;-</span> <span class="va">fired</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">fired</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co"># For each recession, the first time from six months before its start</span></span>
 <span><span class="va">lag</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">recessions_60</span><span class="op">)</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">hit</span> <span class="op">&lt;-</span> <span class="va">triggered</span><span class="op">[</span><span class="va">triggered</span> <span class="op">&gt;=</span> <span class="va">recessions_60</span><span class="op">$</span><span class="va">peak</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="fl">183</span> <span class="op">&amp;</span></span>
-<span>                   <span class="va">triggered</span> <span class="op">&lt;=</span> <span class="va">recessions_60</span><span class="op">$</span><span class="va">trough</span><span class="op">[</span><span class="va">k</span><span class="op">]</span><span class="op">]</span></span>
+<span>  <span class="va">hit</span> <span class="op">&lt;-</span> <span class="va">fired</span><span class="op">[</span><span class="va">fired</span> <span class="op">&gt;=</span> <span class="va">recessions_60</span><span class="op">$</span><span class="va">peak</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="fl">183</span> <span class="op">&amp;</span></span>
+<span>               <span class="va">fired</span> <span class="op">&lt;=</span> <span class="va">recessions_60</span><span class="op">$</span><span class="va">trough</span><span class="op">[</span><span class="va">k</span><span class="op">]</span><span class="op">]</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">hit</span><span class="op">)</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NA</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">hit</span><span class="op">)</span> <span class="op">-</span> <span class="va">recessions_60</span><span class="op">$</span><span class="va">peak</span><span class="op">[</span><span class="va">k</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="fl">30.44</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>recession <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">recessions_60</span><span class="op">$</span><span class="va">peak</span>, <span class="st">"%Y"</span><span class="op">)</span>, months_after <span class="op">=</span> <span class="va">lag</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   recession months_after</span></span>
-<span><span class="co">#&gt; 1      1960           -4</span></span>
+<span><span class="co">#&gt; 1      1960            4</span></span>
 <span><span class="co">#&gt; 2      1969           -2</span></span>
 <span><span class="co">#&gt; 3      1973            4</span></span>
 <span><span class="co">#&gt; 4      1980            3</span></span>
-<span><span class="co">#&gt; 5      1981           -6</span></span>
+<span><span class="co">#&gt; 5      1981            4</span></span>
 <span><span class="co">#&gt; 6      1990            4</span></span>
 <span><span class="co">#&gt; 7      2001            3</span></span>
 <span><span class="co">#&gt; 8      2007            4</span></span>
 <span><span class="co">#&gt; 9      2020            2</span></span></code></pre></div>
 <p><img src="figures/economy-sahm-chart-1.png" alt="Real-time Sahm rule recession indicator, monthly, 1959 to 2026, with NBER recessions shaded and a line at the 0.5 trigger. It crossed 0.5 within 4 months of the start of all 9 recessions. It also crossed in 1976 and 2024 with no recession, reaching 0.57 in 2024, and was −0.03 in November 2026." width="100%"></p>
 <p>The rule had fired by four months into each of the nine recessions
-since 1960, often before the NBER had dated them. It has fired without a
-recession twice. The first was a single month, November 1976, with no
-downturn to follow. Then in July 2024 it fired for three months, peaking
-at 0.57, after unemployment drifted up from 3.4% in April 2023 to 4.2%.
-No recession followed, and the indicator fell back below the trigger
-within months. A slow, steady rise in unemployment can trip the rule
-without the sudden job losses of a downturn: it is a rule of thumb, not
-a law. The indicator stood at −0.03 in November 2026.</p>
+since 1960, often before the NBER had dated them. In October 1969 it
+fired two months early, but only for a month, and then again in February
+1970. It has fired without a recession twice. The first was a single
+month, November 1976, with no downturn to follow. Then in July 2024 it
+fired for three months, peaking at 0.57, after unemployment drifted up
+from 3.4% in April 2023 to 4.3%, as first published. No recession
+followed, and the indicator fell back below the trigger within months. A
+slow, steady rise in unemployment can trip the rule without the sudden
+job losses of a downturn: it is a rule of thumb, not a law. The
+indicator stood at −0.03 in November 2026.</p>
 <p>For more, <code><a href="../reference/fred_search.html">fred_search()</a></code> finds any of FRED’s series, and
 the <a href="inflation-revisions.html">revisions guide</a> shows what
 forecasters saw at the time, the same idea as the real-time Sahm

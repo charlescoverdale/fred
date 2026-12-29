@@ -30,6 +30,9 @@ fred_series(
 - from, to:
 
   Optional first and last date: a `Date` or a `"YYYY-MM-DD"` string.
+  FRED includes the period that `from` falls in, so the first row can
+  have an earlier date: a quarterly series from `2026-06-15` starts on
+  `2026-04-01`.
 
 - units:
 
@@ -44,7 +47,9 @@ fred_series(
   A lower frequency to turn the series into: `"d"` (daily), `"w"`
   (weekly), `"bw"` (every two weeks), `"m"` (monthly), `"q"`
   (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the
-  default, keeps the series' own. A higher frequency is an error.
+  default, keeps the series' own. A higher frequency is an error. FRED
+  works out the newest period from the data so far, and a message says
+  so if it is not over. Missing values within a period are skipped.
 
 - aggregation:
 

@@ -40,6 +40,13 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="fred-development-version">fred (development version)<a class="anchor" aria-label="anchor" href="#fred-development-version"></a></h2>
 <div class="section level3">
+<h3 id="unfinished-periods-and-the-sahm-rule-in-the-guide-development-version">Unfinished periods, and the Sahm rule in the guide<a class="anchor" aria-label="anchor" href="#unfinished-periods-and-the-sahm-rule-in-the-guide-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/fred_series.html">fred_series()</a></code> and <code><a href="../reference/fred_as_of.html">fred_as_of()</a></code> say so when you ask for a lower frequency and the newest period is not over. FRED works it out from the days so far and does not mark it: monthly jobless claims seem to collapse each month until the month is over.</li>
+<li>The guide to the US economy said that the Sahm rule fired six months before the 1981 recession. It was still on from the 1980 one. It switched off, and fired again four months after the start.</li>
+<li>The README says that FRED’s terms limit commercial use and forbid training AI on its content.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="cut-to-thirteen-functions-development-version">Cut to thirteen functions<a class="anchor" aria-label="anchor" href="#cut-to-thirteen-functions-development-version"></a></h3>
 <p>The package had 36 functions. It now does the everyday jobs: find a series, get it as it is today or as it was on a past date, get FRED-MD and FRED-QD, and mark recessions. <code><a href="../reference/fred_request.html">fred_request()</a></code> reaches the rest of FRED’s main service. It gives a list, and its help page shows how to turn that into a data frame.</p>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Removed</th>

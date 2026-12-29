@@ -21,7 +21,8 @@ decision by it, and you are cheating a little.
 [FRED](https://fred.stlouisfed.org/) solves this. It holds hundreds of
 thousands of series, and an archive called
 [ALFRED](https://alfred.stlouisfed.org/) keeps the old versions of many
-of them. The data are free. Getting at them takes some care:
+of them. The data are free for personal and non-commercial use. Getting
+at them takes some care:
 
 - **Every series has a code.** Unemployment is `UNRATE`. The price index
   that the Fed’s inflation target is set in is `PCEPI`
@@ -67,9 +68,11 @@ There are other packages, and one may suit you better:
   measure for every US state. It was updated in October 2026
 - [alfred](https://CRAN.R-project.org/package=alfred) gives every
   version of a series between two dates
+- [BVAR](https://CRAN.R-project.org/package=BVAR) comes with one edition
+  of FRED-MD and FRED-QD, less some series it had no permission for, and
+  can apply the databases’ own transformations
 - [fbi](https://github.com/cykbennie/fbi) reads a FRED-MD or FRED-QD
-  file that you have downloaded, and can remove its outliers and fill
-  its gaps
+  file, applies those codes, and can remove outliers and fill gaps
 
 `fred` is for the everyday job. It takes several series at once, works
 out growth rates, saves what it downloads, gives the first figure
@@ -345,11 +348,14 @@ revised?](https://charlescoverdale.github.io/fred/articles/inflation-revisions.h
 
 The package is under the MIT licence. This product uses the FRED® API
 but is not endorsed or certified by the Federal Reserve Bank of
-St. Louis. FRED’s [terms of
-use](https://fred.stlouisfed.org/docs/api/terms_of_use.html) apply to
-the data. Some series belong to others, such as share price indexes, and
-need the owner’s permission for anything but personal use. Their notes,
-in
+St. Louis. FRED’s [terms for its
+API](https://fred.stlouisfed.org/docs/api/terms_of_use.html) and its
+[legal terms](https://fred.stlouisfed.org/legal/terms/) apply to the
+data. They allow personal, non-commercial and educational use, limit
+commercial use, and don’t allow FRED’s content to be used to train
+machine learning or AI systems. Some series belong to others, such as
+share price indexes, and need the owner’s permission for anything but
+personal use. Their notes, in
 [`fred_info()`](https://charlescoverdale.github.io/fred/reference/fred_info.md),
 contain the word “Copyright”.
 

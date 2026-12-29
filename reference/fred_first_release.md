@@ -30,6 +30,9 @@ fred_first_release(
 - from, to:
 
   Optional first and last date: a `Date` or a `"YYYY-MM-DD"` string.
+  FRED includes the period that `from` falls in, so the first row can
+  have an earlier date: a quarterly series from `2026-06-15` starts on
+  `2026-04-01`.
 
 - units:
 

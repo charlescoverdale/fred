@@ -73,7 +73,9 @@ capitals, as FRED does.</p></dd>
 
 <dt id="arg-from-to">from, to<a class="anchor" aria-label="anchor" href="#arg-from-to"></a></dt>
 <dd><p>Optional first and last date: a <code>Date</code> or a <code>"YYYY-MM-DD"</code>
-string.</p></dd>
+string. FRED includes the period that <code>from</code> falls in, so the first row can
+have an earlier date: a quarterly series from <code>2026-06-15</code> starts on
+<code>2026-04-01</code>.</p></dd>
 
 
 <dt id="arg-units">units<a class="anchor" aria-label="anchor" href="#arg-units"></a></dt>
