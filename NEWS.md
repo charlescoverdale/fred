@@ -2,9 +2,10 @@
 
 ## Headings of stacked tables
 
-`rbind()` of two tables kept only the first one's heading, so a table with GDP and
-unemployment was labelled GDP. The heading now names both series, and leaves out units
-or a transformation that they do not share.
+`rbind()` of two tables kept only the first one's details. A table with GDP and
+unemployment was GDP alone in `summary()` and in the title of a chart, and the first line
+could give units, a transformation or a vintage that the second table did not have. A
+stack now has the names of all its series, and only the details that its tables share.
 
 ## Unfinished periods, and the Sahm rule in the guide
 

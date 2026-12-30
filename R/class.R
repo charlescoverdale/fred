@@ -129,8 +129,10 @@ rbind.fred_tbl <- function(..., deparse.level = 1, make.row.names = TRUE,
     } else if (f == "series_id") {
       query[[f]] <- unique(unlist(values))
     } else if (f == "vintage" && !any(vapply(values, is.null, NA)) &&
-               !"first_release" %in% unlist(values)) {
-      # Several days of fred_as_of(): the rows say which, and plot() draws a line for each
+               !"first_release" %in% unlist(values) &&
+               !any(vapply(queries, function(q) "dataset" %in% names(q), NA))) {
+      # Several days of fred_as_of(): the rows say which, and plot() draws a line for each.
+      # The rows of FRED-MD and FRED-QD do not say, so there the line leaves it out.
       query[[f]] <- values[[1L]]
     }
   }
