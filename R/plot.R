@@ -99,6 +99,9 @@ plot.fred_tbl <- function(x, recessions = TRUE, legend = TRUE,
   if (!any(is.finite(y))) {
     cli::cli_abort("All values are missing; nothing to plot.")
   }
+  # A log axis has no room for zero or less. plot() leaves those points out and says so
+  on_log <- grepl("y", paste(list(...)$log, collapse = ""), fixed = TRUE)
+  if (on_log && any(y > 0, na.rm = TRUE)) y <- y[!is.na(y) & y > 0]
   yrng <- range(y, finite = TRUE)
 
   if (is.null(main)) {

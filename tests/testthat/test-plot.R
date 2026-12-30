@@ -107,4 +107,9 @@ test_that("shading fills the plot on a log axis, and years that xlim adds", {
   two <- rbind(x, new_fred_tbl(data.frame(date = d, series_id = "B", value = rep(c(-50, 200, -50), each = 16))))
   drawn <- local_drawing()
   expect_no_error(suppressWarnings(plot(two, log = "y", ylim = c(1, 1000))))
+  # and without limits, the axis covers the values that it can show
+  drawn <- local_drawing()
+  suppressWarnings(plot(two, log = "y"))
+  expect_gt(drawn()$bands$low, 0)
+  expect_gte(drawn()$bands$high, 1000)
 })
