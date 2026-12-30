@@ -1,5 +1,11 @@
 # fred (development version)
 
+## Headings of stacked tables
+
+`rbind()` of two tables kept only the first one's heading, so a table with GDP and
+unemployment was labelled GDP. The heading now names both series, and leaves out units
+or a transformation that they do not share.
+
 ## Unfinished periods, and the Sahm rule in the guide
 
 * `fred_series()` and `fred_as_of()` say so when you ask for a lower frequency and the

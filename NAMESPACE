@@ -3,6 +3,7 @@
 S3method("[",fred_tbl)
 S3method(plot,fred_tbl)
 S3method(print,fred_tbl)
+S3method(rbind,fred_tbl)
 S3method(summary,fred_tbl)
 export(clear_cache)
 export(fred_as_of)

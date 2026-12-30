@@ -86,14 +86,15 @@ FRED-QD.
 ## Installation
 
 ``` r
-install.packages("fred")
-
-# Or install the development version from GitHub
+# The version this page describes
 # install.packages("devtools")
 devtools::install_github("charlescoverdale/fred")
+
+# The version on CRAN
+install.packages("fred")
 ```
 
-This page describes the development version. The [change
+The examples on this page need the version on GitHub. The [change
 log](https://charlescoverdale.github.io/fred/news/) lists what differs
 from the version on CRAN.
 

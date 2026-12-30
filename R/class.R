@@ -110,6 +110,35 @@ summary.fred_tbl <- function(object, ...) {
 }
 
 
+# rbind() would leave the first table's line on top of all the rows. The line of a stack
+# leaves out what is not the same for all its tables, such as the transformation.
+#' @export
+rbind.fred_tbl <- function(..., deparse.level = 1, make.row.names = TRUE,
+                           stringsAsFactors = FALSE, factor.exclude = TRUE) {
+  out     <- rbind.data.frame(..., make.row.names = make.row.names,
+                              stringsAsFactors = stringsAsFactors,
+                              factor.exclude = factor.exclude)
+  tables  <- Filter(length, list(...))
+  queries <- lapply(tables, attr, "fred_query")
+  fields  <- unique(unlist(lapply(queries, names)))
+  query   <- list()
+  for (f in fields) {
+    values <- lapply(queries, `[[`, f)
+    if (length(unique(values)) == 1L) {
+      query[[f]] <- values[[1L]]
+    } else if (f == "series_id") {
+      query[[f]] <- unique(unlist(values))
+    } else if (f == "vintage" && !any(vapply(values, is.null, NA)) &&
+               !"first_release" %in% unlist(values)) {
+      # Several days of fred_as_of(): the rows say which, and plot() draws a line for each
+      query[[f]] <- values[[1L]]
+    }
+  }
+  attr(out, "fred_query") <- query
+  out
+}
+
+
 #' Build the one-line header for a fred_tbl
 #'
 #' Detects the query type from the metadata and assembles a compact header
