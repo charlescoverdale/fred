@@ -101,12 +101,13 @@
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fred"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Or install the development version from GitHub</span></span>
+<code class="sourceCode R"><span><span class="co"># The version this page describes</span></span>
 <span><span class="co"># install.packages("devtools")</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"charlescoverdale/fred"</span><span class="op">)</span></span></code></pre></div>
-<p>This page describes the development version. The <a href="https://charlescoverdale.github.io/fred/news/">change log</a> lists what differs from the version on CRAN.</p>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"charlescoverdale/fred"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># The version on CRAN</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fred"</span><span class="op">)</span></span></code></pre></div>
+<p>The examples on this page need the version on GitHub. The <a href="https://charlescoverdale.github.io/fred/news/">change log</a> lists what differs from the version on CRAN.</p>
 <p>FRED needs a key, which is free: <a href="https://fredaccount.stlouisfed.org/apikeys" class="external-link">ask for one here</a>. Then open the file <code>.Renviron</code> with <code>file.edit("~/.Renviron")</code>, add this line, and restart R:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>FRED_API_KEY<span class="ot">=</span>your_key_here</span></code></pre></div>
 </div>

@@ -40,6 +40,10 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="fred-development-version">fred (development version)<a class="anchor" aria-label="anchor" href="#fred-development-version"></a></h2>
 <div class="section level3">
+<h3 id="headings-of-stacked-tables-development-version">Headings of stacked tables<a class="anchor" aria-label="anchor" href="#headings-of-stacked-tables-development-version"></a></h3>
+<p><code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code> of two tables kept only the first one’s heading, so a table with GDP and unemployment was labelled GDP. The heading now names both series, and leaves out units or a transformation that they do not share.</p>
+</div>
+<div class="section level3">
 <h3 id="unfinished-periods-and-the-sahm-rule-in-the-guide-development-version">Unfinished periods, and the Sahm rule in the guide<a class="anchor" aria-label="anchor" href="#unfinished-periods-and-the-sahm-rule-in-the-guide-development-version"></a></h3>
 <ul><li>
 <code><a href="../reference/fred_series.html">fred_series()</a></code> and <code><a href="../reference/fred_as_of.html">fred_as_of()</a></code> say so when you ask for a lower frequency and the newest period is not over. FRED works it out from the days so far and does not mark it: monthly jobless claims seem to collapse each month until the month is over. Projections that run past today, such as <code>GDPPOT</code>, get no message: their newest period is whole.</li>

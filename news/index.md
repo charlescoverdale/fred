@@ -2,6 +2,13 @@
 
 ## fred (development version)
 
+### Headings of stacked tables
+
+[`rbind()`](https://rdrr.io/r/base/cbind.html) of two tables kept only
+the first one’s heading, so a table with GDP and unemployment was
+labelled GDP. The heading now names both series, and leaves out units or
+a transformation that they do not share.
+
 ### Unfinished periods, and the Sahm rule in the guide
 
 - [`fred_series()`](https://charlescoverdale.github.io/fred/reference/fred_series.md)
