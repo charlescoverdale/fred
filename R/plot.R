@@ -181,15 +181,16 @@ plot.fred_tbl <- function(x, recessions = TRUE, legend = TRUE,
 #' @noRd
 .free_corner <- function(series_data, box) {
   corners <- c("topleft", "topright", "bottomleft", "bottomright")
+  ylog <- graphics::par("ylog")
   points <- do.call(rbind, lapply(series_data, function(s) {
-    s <- s[is.finite(s$value), , drop = FALSE]
+    s <- s[is.finite(s$value) & (!ylog | s$value > 0), , drop = FALSE] # a log axis has no room for the rest
     if (nrow(s) < 2L) return(data.frame(x = as.numeric(s$date), y = s$value))
     stats::setNames(as.data.frame(stats::approx(as.numeric(s$date), s$value, n = 500L)),
                     c("x", "y"))
   }))
   inside <- vapply(corners, function(where) {
     b <- box(where)
-    if (graphics::par("ylog")) points$y <- log10(points$y)
+    if (ylog) points$y <- log10(points$y)
     sum(points$x >= b$left & points$x <= b$left + b$w &
           points$y <= b$top & points$y >= b$top - b$h)
   }, numeric(1L))

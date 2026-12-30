@@ -103,4 +103,8 @@ test_that("shading fills the plot on a log axis, and years that xlim adds", {
   drawn <- local_drawing()
   plot(x, xlim = c("2000-01-01", "2010-12-01"))
   expect_equal(format(as.Date(drawn()$bands$from)), c("2001-04-01", "2008-01-01"))
+  # A series with values below zero, and a legend to place
+  two <- rbind(x, new_fred_tbl(data.frame(date = d, series_id = "B", value = rep(c(-50, 200, -50), each = 16))))
+  drawn <- local_drawing()
+  expect_no_error(suppressWarnings(plot(two, log = "y", ylim = c(1, 1000))))
 })
