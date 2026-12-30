@@ -131,12 +131,13 @@ plot.fred_tbl <- function(x, recessions = TRUE, legend = TRUE,
     rec <- .fred_nber_recessions()
     start <- .next_month(rec$peak)
     end <- .next_month(rec$trough)
-    overlap <- end > xrng[1L] & start <= xrng[2L]
+    overlap <- end > min(args$xlim) & start <= max(args$xlim)
     start <- start[overlap]
     end <- end[overlap]
     if (length(start) > 0L) {
       shade <- grDevices::adjustcolor("grey50", alpha.f = 0.2)
       edge <- graphics::par("usr")
+      if (graphics::par("ylog")) edge[3:4] <- 10^edge[3:4]
       for (i in seq_along(start)) {
         graphics::rect(start[i], edge[3L], end[i], edge[4L], col = shade, border = NA)
       }
@@ -188,6 +189,7 @@ plot.fred_tbl <- function(x, recessions = TRUE, legend = TRUE,
   }))
   inside <- vapply(corners, function(where) {
     b <- box(where)
+    if (graphics::par("ylog")) points$y <- log10(points$y)
     sum(points$x >= b$left & points$x <= b$left + b$w &
           points$y <= b$top & points$y >= b$top - b$h)
   }, numeric(1L))

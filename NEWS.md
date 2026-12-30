@@ -6,6 +6,8 @@
   newest period is not over. FRED works it out from the days so far and does not mark it:
   monthly jobless claims seem to collapse each month until the month is over. Projections
   that run past today, such as `GDPPOT`, get no message: their newest period is whole.
+* `plot()` shades recessions on a log axis, `log = "y"`, and in the years that `xlim`
+  adds before or after the data. It left them out without a message.
 * The guide to the US economy said that the Sahm rule fired six months before the 1981
   recession. It was still on from the 1980 one. It switched off, and fired again four
   months after the start.

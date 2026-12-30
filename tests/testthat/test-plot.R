@@ -9,7 +9,7 @@ local_drawing <- function(env = parent.frame()) {
     lines = function(x, y, ...) drawn$lines[[length(drawn$lines) + 1L]] <<- y,
     points = function(x, y, ...) drawn$dots <<- drawn$dots + length(x),
     rect = function(xleft, ybottom, xright, ytop, ...) {
-      drawn$bands <<- rbind(drawn$bands, data.frame(from = xleft, to = xright))
+      drawn$bands <<- rbind(drawn$bands, data.frame(from = xleft, to = xright, low = ybottom, high = ytop))
     },
     axis.Date = function(side, ...) drawn$ticks <<- list(...)$at,
     .package = "graphics", .env = env
@@ -91,4 +91,16 @@ test_that("taking part of a table works as for any data frame, and keeps the hea
   expect_match(top(x[x$series_id == "A", ]), "1 series . 2 obs")
   expect_output(expect_equal(unclass(summary(x)), unclass(summary(plain))), "date range: 2024-01-01 to 2024-01-04")
   expect_output(summary(x[0, ]), "rows: 0")
+})
+
+test_that("shading fills the plot on a log axis, and years that xlim adds", {
+  drawn <- local_drawing()
+  d <- seq(as.Date("2007-01-01"), as.Date("2010-12-01"), by = "month")
+  x <- new_fred_tbl(data.frame(date = d, series_id = "A", value = seq(100, 1000, length.out = length(d))))
+  plot(x, log = "y")
+  expect_lte(drawn()$bands$low, 100)
+  expect_gte(drawn()$bands$high, 1000)
+  drawn <- local_drawing()
+  plot(x, xlim = c("2000-01-01", "2010-12-01"))
+  expect_equal(format(as.Date(drawn()$bands$from)), c("2001-04-01", "2008-01-01"))
 })
