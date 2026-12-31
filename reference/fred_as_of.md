@@ -50,10 +50,14 @@ fred_as_of(
   A lower frequency to turn the series into: `"d"` (daily), `"w"`
   (weekly), `"bw"` (every two weeks), `"m"` (monthly), `"q"`
   (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the
-  default, keeps the series' own. A higher frequency is an error. FRED
-  works out the newest period from the data so far, and a message says
-  so if it is not over. Projections, which run past today, get no
-  message. Missing values within a period are skipped.
+  default, keeps the series' own. A higher frequency is an error. For a
+  daily or weekly series, FRED fills in the newest period once most of
+  its figures are in. A message says so if that period is not over, or
+  if it is over but its last figures do not seem to be out yet. After a
+  bank holiday that can be a false alarm. For a monthly or quarterly
+  series the newest period is `NA` until all of it is in. Projections,
+  which run past today, get no message. Missing values within a period
+  are skipped.
 
 - aggregation:
 
