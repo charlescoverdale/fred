@@ -33,9 +33,12 @@ have an earlier date: a quarterly series from \code{2026-06-15} starts on
 \item{frequency}{A lower frequency to turn the series into: \code{"d"} (daily),
 \code{"w"} (weekly), \code{"bw"} (every two weeks), \code{"m"} (monthly), \code{"q"}
 (quarterly), \code{"sa"} (twice a year) or \code{"a"} (annual). \code{NULL}, the default,
-keeps the series' own. A higher frequency is an error. FRED works out the
-newest period from the data so far, and a message says so if it is not over.
-Projections, which run past today, get no message.
+keeps the series' own. A higher frequency is an error. For a daily or weekly
+series, FRED fills in the newest period once most of its figures are in. A
+message says so if that period is not over, or if it is over but its last
+figures do not seem to be out yet. After a bank holiday that can be a false
+alarm. For a monthly or quarterly series the newest period is \code{NA} until all of
+it is in. Projections, which run past today, get no message.
 Missing values within a period are skipped.}
 
 \item{aggregation}{How to combine the values when \code{frequency} is given:

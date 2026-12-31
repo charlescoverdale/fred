@@ -39,9 +39,12 @@
 #' @param frequency A lower frequency to turn the series into: `"d"` (daily),
 #'   `"w"` (weekly), `"bw"` (every two weeks), `"m"` (monthly), `"q"`
 #'   (quarterly), `"sa"` (twice a year) or `"a"` (annual). `NULL`, the default,
-#'   keeps the series' own. A higher frequency is an error. FRED works out the
-#'   newest period from the data so far, and a message says so if it is not over.
-#'   Projections, which run past today, get no message.
+#'   keeps the series' own. A higher frequency is an error. For a daily or weekly
+#'   series, FRED fills in the newest period once most of its figures are in. A
+#'   message says so if that period is not over, or if it is over but its last
+#'   figures do not seem to be out yet. After a bank holiday that can be a false
+#'   alarm. For a monthly or quarterly series the newest period is `NA` until all of
+#'   it is in. Projections, which run past today, get no message.
 #'   Missing values within a period are skipped.
 #' @param aggregation How to combine the values when `frequency` is given:
 #'   `"avg"` (average, the default), `"sum"` or `"eop"` (the last value of the
@@ -102,7 +105,11 @@ fred_series <- function(series_id, from = NULL, to = NULL,
                  frequency = frequency, from = from, to = to, cache = cache)
   })
 
-  if (!is.null(frequency)) say_unfinished(long, frequency, aggregation)
+  if (!is.null(frequency)) {
+    say_unfinished(long, frequency, aggregation)
+    say_short(long, frequency)
+  }
+  attr(long, "newest") <- NULL
 
   out <- if (format == "wide") pivot_to_wide(long, series_id) else long
   new_fred_tbl(out, query = list(
@@ -126,24 +133,92 @@ fred_series <- function(series_id, from = NULL, to = NULL,
 #' newest period is not cut short.
 #' @noRd
 say_unfinished <- function(df, frequency, aggregation, today = Sys.Date()) {
+  if (frequency == "d") return(invisible())
   df <- df[!is.na(df$value), , drop = FALSE]
-  months <- c(m = 1L, q = 3L, sa = 6L, a = 12L)[frequency]
-  first_after <- if (frequency %in% c("w", "bw")) {
-    df$date + 1
-  } else if (is.na(months)) {
-    df$date
-  } else {
-    at <- as.POSIXlt(df$date)
-    n <- at$year * 12L + at$mon + months
-    as.Date(sprintf("%04d-%02d-01", as.integer(1900L + n %/% 12L), as.integer(n %% 12L + 1L)))
-  }
   days <- c(w = 6, bw = 13)[frequency]
   starts <- if (is.na(days)) df$date else df$date - days
-  open <- setdiff(df$series_id[first_after > today], df$series_id[starts > today])
+  open <- setdiff(df$series_id[period_end(df$date, frequency) >= today],
+                  df$series_id[starts > today])
   if (length(open)) {
     how <- c(avg = "average", sum = "sum", eop = "last value")[[aggregation]]
     cli::cli_inform(c("i" = "The newest period of {.val {open}} was not over{if (today < Sys.Date()) ' on that day'}: it is the {how} of the data FRED {if (today < Sys.Date()) 'had' else 'has'} so far."))
   }
+}
+
+
+#' The last day of a period, from the date FRED gives it
+#' @noRd
+period_end <- function(date, frequency) {
+  months <- c(m = 1L, q = 3L, sa = 6L, a = 12L)[frequency]
+  if (is.na(months)) return(date)
+  at <- as.POSIXlt(date)
+  n <- at$year * 12L + at$mon + months
+  as.Date(sprintf("%04d-%02d-01", as.integer(1900L + n %/% 12L), as.integer(n %% 12L + 1L))) - 1
+}
+
+
+#' Say if the newest period is over but its last figures are not in
+#'
+#' A month of weekly jobless claims is over on the 30th, and its last week is
+#' published days later. Until then FRED sends the sum of the weeks it has, and
+#' again nothing marks it. So the date of the series' newest figure is saved with
+#' the data, and this works out if another was due within the period. A bank
+#' holiday at the end of a period looks the same as a missing day, until the next
+#' figure is out, which is why the message says "may".
+#' @noRd
+say_short <- function(df, frequency, today = Sys.Date()) {
+  if (frequency == "d") return(invisible())
+  newest <- attr(df, "newest")
+  df <- df[!is.na(df$value), , drop = FALSE]
+  short <- unknown <- character(0L)
+  for (sid in unique(df$series_id)) {
+    end <- max(period_end(df$date[df$series_id == sid], frequency))
+    last <- newest[[sid]]
+    if (end >= today) next
+    if (is.null(last)) {
+      unknown <- c(unknown, sid)
+    } else if (isTRUE(next_due(last$date, last$frequency) <= end)) {
+      short <- c(short, sprintf(
+        "The newest period of \"%s\" may be incomplete: it ends on %s, and the newest figure in it is for %s.",
+        sid, format(end), format(last$date)
+      ))
+    }
+  }
+  if (length(short)) cli::cli_inform(stats::setNames(cli_text(short), rep("i", length(short))))
+  if (length(unknown)) {
+    cli::cli_inform(c("i" = "Could not check that the newest period of {.val {unknown}} is complete."))
+  }
+}
+
+# Braces mean code to cli
+cli_text <- function(x) gsub("}", "}}", gsub("{", "{{", x, fixed = TRUE), fixed = TRUE)
+
+
+#' The date of a series' newest observation, and how often it comes
+#'
+#' `NULL` if FRED does not say: the data are still worth having.
+#' @noRd
+fred_newest <- function(sid, vintage = NULL) {
+  tryCatch({
+    x <- fred_request("series", series_id = sid, realtime_start = vintage,
+                      realtime_end = vintage)[["seriess"]]
+    list(date = as.Date(fred_field(x, "observation_end")), frequency = fred_field(x, "frequency"))
+  }, fred_error = function(e) NULL)
+}
+
+
+#' The day the next observation of a daily or weekly series is for
+#'
+#' `NA` for a lower frequency: FRED leaves an incomplete period of those empty.
+#' @param frequency FRED's words for it, such as `"Weekly, Ending Saturday"`.
+#' @noRd
+next_due <- function(date, frequency) {
+  if (grepl("^Daily, 7-Day", frequency)) return(date + 1)
+  if (grepl("^Daily", frequency)) {
+    ahead <- date + 1:3
+    return(ahead[!as.POSIXlt(ahead)$wday %in% c(0L, 6L)][1L])
+  }
+  date + if (grepl("^Weekly", frequency)) 7 else if (grepl("^Biweekly", frequency)) 14 else NA
 }
 
 
@@ -202,6 +277,9 @@ fred_each <- function(series_id, fetch, extra = character(0L)) {
   long <- do.call(rbind, results)
   rownames(long) <- NULL
   attr(long, "archive_start") <- attr(long, "known_from") <- NULL
+  # For say_short(), which the callers use and then take this off
+  attr(long, "newest") <- stats::setNames(lapply(results, attr, "newest"),
+                                          vapply(results, function(x) x$series_id[1L], character(1L)))
   long
 }
 
@@ -217,6 +295,8 @@ fred_obs_one <- function(sid, units = "lin", aggregation = "avg",
   key <- fred_cache_key(sid, units, aggregation, frequency, from, to,
                         vintage, vintage)
   out <- fred_cached(key, cache, what = sprintf("the series \"%s\"", sid), download = function() {
+    # First, so that a figure that comes out in between is never missed
+    newest <- if (!is.null(frequency) && frequency != "d") fred_newest(sid, vintage)
     obs <- fred_observations(
       sid, units = units, aggregation_method = aggregation,
       frequency = frequency, observation_start = from, observation_end = to,
@@ -233,6 +313,8 @@ fred_obs_one <- function(sid, units = "lin", aggregation = "avg",
       df$realtime_start <- as.Date(fred_field(obs, "realtime_start"))
       df$realtime_end <- as.Date(fred_field(obs, "realtime_end"))
     }
+    # In the same file as the data, so that the two never disagree
+    attr(df, "newest") <- newest
     df
   })
   if (is.null(out)) warn_no_observations(sid)

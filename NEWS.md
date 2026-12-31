@@ -10,9 +10,13 @@ stack now has the names of all its series, and only the details that its tables 
 ## Unfinished periods, and the Sahm rule in the guide
 
 * `fred_series()` and `fred_as_of()` say so when you ask for a lower frequency and the
-  newest period is not over. FRED works it out from the days so far and does not mark it:
-  monthly jobless claims seem to collapse each month until the month is over. Projections
+  newest period is not over. FRED fills it in once most of its figures are in, and does
+  not mark it, so monthly jobless claims can seem to collapse. Projections
   that run past today, such as `GDPPOT`, get no message: their newest period is whole.
+* They also say so when the period is over but its last figures are not out. On 2 December
+  2026 jobless claims for November came to 593,000 without the last week, and to 776,000
+  the day after. The help said that FRED works out part of a period for every series. It
+  does that for daily and weekly ones, and leaves the others empty until all of it is in.
 * `plot()` shades recessions on a log axis, `log = "y"`, and in the years that `xlim`
   adds before or after the data. It left them out without a message. With values of
   zero or less on a log axis it stopped. It now shows the rest.
